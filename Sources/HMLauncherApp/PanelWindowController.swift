@@ -241,7 +241,8 @@ final class PanelWindowController {
     /// An entry dragged to a new slot: saved to the category (or the open folder) right away.
     private func reorder(from: Int, to: Int) {
         let state = viewModel.state
-        guard state.filter.isEmpty, case .category(let id, _) = state.tabs[state.selectedTab] else { return }
+        guard state.filter.isEmpty, state.tabs.indices.contains(state.selectedTab),
+              case .category(let id, _) = state.tabs[state.selectedTab] else { return }
         let folder = state.openFolderID
         model.config.moveEntry(in: id, folder: folder, from: from, to: to)
         var fresh = PanelState(config: model.config, index: model.searchIndex, selectedTab: state.selectedTab, usage: model.usage.counts)

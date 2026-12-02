@@ -404,8 +404,14 @@ struct PanelView: View {
             .shadow(color: on ? lit.opacity(0.9) : .clear, radius: 4)
     }
 
+    /// The tab at `index`, nil when it is gone. SwiftUI can still draw a row of the tab list from before the panel
+    /// got fewer tabs (switching to "Categories off" leaves one), so the tabs are never read by a bare subscript.
+    private func tab(_ index: Int) -> PanelTab? {
+        viewModel.state.tabs.indices.contains(index) ? viewModel.state.tabs[index] : nil
+    }
+
     private func tabStyle(_ index: Int) -> (icon: String?, color: String?)? {
-        guard case .category(let id, _) = viewModel.state.tabs[index] else { return nil }
+        guard case .category(let id, _)? = tab(index) else { return nil }
         return viewModel.categoryStyles[id]
     }
 
@@ -417,7 +423,7 @@ struct PanelView: View {
             Image.icon(IconCatalog.symbolName(for: icon), size: 12)
                 .font(.themed(11))
                 .foregroundColor(tabColor(index) ?? (selected ? .accent : DS.textTertiary))
-        } else if case .category(let id, _) = viewModel.state.tabs[index], viewModel.isFavorites(id) {
+        } else if case .category(let id, _)? = tab(index), viewModel.isFavorites(id) {
             Image(systemName: "star.fill").font(.themed(9.5)).foregroundColor(selected ? .accent : DS.textTertiary)
         }
     }
@@ -429,7 +435,7 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: Self.categorySpacing) {
-                    ForEach(viewModel.state.tabs.indices, id: \.self) { i in categoryButton(i) }
+                    ForEach(Array(viewModel.state.tabs.enumerated()), id: \.element) { i, _ in categoryButton(i) }
                 }
             }
             Spacer(minLength: 4)
@@ -453,9 +459,8 @@ struct PanelView: View {
     }
 
     private func title(of index: Int) -> String {
-        switch viewModel.state.tabs[index] {
-        case .category(_, let name): return name
-        }
+        guard case .category(_, let name)? = tab(index) else { return "" }
+        return name
     }
 
     private func categoryButton(_ index: Int) -> some View {
@@ -617,7 +622,7 @@ struct PanelView: View {
     }
 
     private var categoryTitle: String {
-        if case .category(_, let name) = viewModel.state.tabs[viewModel.state.selectedTab] { return name }
+        if case .category(_, let name)? = tab(viewModel.state.selectedTab) { return name }
         return ""
     }
 

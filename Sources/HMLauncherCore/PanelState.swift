@@ -44,7 +44,7 @@ extension PanelRow {
 
 /// One tab per category. (An "All" tab drew every installed plugin at once and froze the panel;
 /// typing searches all plugins instead.)
-public enum PanelTab: Equatable, Sendable {
+public enum PanelTab: Hashable, Sendable {
     case category(UUID, String)
 }
 
@@ -172,7 +172,7 @@ public struct PanelState {
     }
 
     private var categoryEntries: [Entry] {
-        guard case .category(let id, _) = tabs[selectedTab] else { return [] }
+        guard tabs.indices.contains(selectedTab), case .category(let id, _) = tabs[selectedTab] else { return [] }
         return config.categories.first { $0.id == id }?.entries ?? []
     }
 

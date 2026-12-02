@@ -226,7 +226,7 @@ public sealed class PanelState
     {
         get
         {
-            if (Tabs[selectedTab] is not PanelTab.Category tab) return new();
+            if (selectedTab < 0 || selectedTab >= Tabs.Count || Tabs[selectedTab] is not PanelTab.Category tab) return new();
             return config.Categories.FirstOrDefault(c => c.Id == tab.Id)?.Entries ?? new();
         }
     }

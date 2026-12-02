@@ -299,7 +299,7 @@ sealed class PanelWindow : Overlay
     UIElement CategoryHeader()
     {
         var line = new StackPanel { Orientation = Orientation.Horizontal, Height = 24, Margin = new Thickness(2, 0, 0, 6) };
-        var name = state!.Tabs[state.SelectedTab] is PanelTab.Category c ? c.Name : "";
+        var name = state!.Tabs.ElementAtOrDefault(state.SelectedTab) is PanelTab.Category c ? c.Name : "";
         line.Children.Add(new TextBlock { Text = name, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Theme.TextPrimary, VerticalAlignment = VerticalAlignment.Center });
         line.Children.Add(new TextBlock { Text = state.Rows.Count.ToString(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Theme.TextTertiary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
         return line;
