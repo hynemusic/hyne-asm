@@ -261,12 +261,17 @@ final class SharedFixtureTests: XCTestCase {
             case "reset": c.resetColorLabels()
             case "preset": c.applyColorPreset(try string(op["id"]))
             case "custom": c.applyCustomPalette(try strings(op["colors"]))
+            case "save": added.append(optional(c.savePalette(named: try string(op["name"]))))
+            case "unsave": c.removeSavedPalette(try string(op["id"]))
+            case "load": c.applySavedPalette(try string(op["id"]))
             default: throw FixtureError(description: "colors.hex: unknown op")
             }
         }
         var out: [String: JSONValue] = [
             "added": .array(added),
             "preset": optional(c.activeColorPreset),
+            "saved": .array(c.savedPalettes.map { p in .object(["id": .string(p.id), "name": .string(p.name), "hexes": .array(p.colors.map { .string($0.hex) })]) }),
+            "activeSaved": optional(c.activeSavedPalette),
             "stored": .bool(c.colorLabels != nil),
             "labels": .array(c.labelList.map { .object(["id": .string($0.id), "name": .string($0.name), "hex": .string($0.hex)]) }),
         ]

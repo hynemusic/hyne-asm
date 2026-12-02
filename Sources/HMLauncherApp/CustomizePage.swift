@@ -7,6 +7,8 @@ import HMLauncherCore
 struct CustomizePage: View {
     @ObservedObject var model: AppModel
     @State private var customPalette = false
+    @State private var savingPalette = false
+    @State private var paletteName = ""
     @State private var paletteStart = "#0B3D91"
     @State private var paletteEnd = "#F472B6"
 
@@ -357,10 +359,51 @@ struct CustomizePage: View {
 
     /// Ready-made colour sets: picking one recolours and renames the nine built-in colours (own colours stay).
     private var paletteChooser: some View {
-        let active = model.config.activeColorPreset
+        let saved = model.config.activeSavedPalette
+        let active = saved ?? model.config.activeColorPreset
         return VStack(alignment: .leading, spacing: DS.Space.s) {
-            Text(Loc.t("Palette", "Palette")).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
-            HStack(spacing: DS.Space.s) {
+            HStack {
+                Text(Loc.t("Palette", "Palette")).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
+                Spacer()
+                Button { paletteName = ""; savingPalette = true } label: {
+                    Label(Loc.t("Palette speichern …", "Save palette …"), systemImage: "square.and.arrow.down")
+                }
+                .controlSize(.small)
+                .disabled(active != nil)
+                .help(active != nil ? Loc.t("Ändere zuerst Farben oder Namen, dann kannst du sie als eigene Palette speichern.",
+                                            "Change colours or names first, then save them as a palette of your own.")
+                                    : Loc.t("Die aktuellen neun Grundfarben (Namen und Farben) als Palette speichern", "Save the current nine base colours (names and colours) as a palette"))
+                .popover(isPresented: $savingPalette, arrowEdge: .bottom) {
+                    VStack(alignment: .leading, spacing: DS.Space.s) {
+                        Text(Loc.t("Palette speichern", "Save palette")).font(DS.Font.bodyStrong)
+                        TextField(Loc.t("Name, z. B. Meine Drums", "Name, e.g. My drums"), text: $paletteName)
+                            .textFieldStyle(.roundedBorder).frame(width: 220)
+                            .onSubmit(savePalette)
+                        HStack {
+                            Spacer()
+                            Button(Loc.t("Speichern", "Save"), action: savePalette)
+                                .keyboardShortcut(.defaultAction)
+                                .disabled(paletteName.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+                    }
+                    .padding(DS.Space.m)
+                }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: DS.Space.s)], alignment: .leading, spacing: DS.Space.s) {
+                ForEach(model.config.savedPalettes) { palette in
+                    let on = palette.id == saved
+                    Button { model.config.applySavedPalette(palette.id) } label: {
+                        paletteTile(name: palette.name, hexes: palette.colors.map(\.hex), on: on, icon: "bookmark.fill")
+                    }
+                    .buttonStyle(.plain)
+                    .help(Loc.t("Deine gespeicherte Palette. Rechtsklick zum Löschen.", "Your saved palette. Right-click to delete."))
+                    .contextMenu {
+                        Button(Loc.t("Mit aktuellen Farben überschreiben", "Overwrite with the current colours")) {
+                            model.config.savePalette(named: palette.name)
+                        }
+                        Button(Loc.t("Palette löschen", "Delete palette"), role: .destructive) { model.config.removeSavedPalette(palette.id) }
+                    }
+                }
                 ForEach(ColorPreset.all) { preset in
                     let on = preset.id == active
                     Button { model.config.applyColorPreset(preset.id) } label: {
@@ -411,6 +454,32 @@ struct CustomizePage: View {
                 }
             }
         }
+    }
+
+    private func savePalette() {
+        guard model.config.savePalette(named: paletteName) != nil else { return }
+        savingPalette = false
+    }
+
+    private func paletteTile(name: String, hexes: [String], on: Bool, icon: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 0) {
+                ForEach(Array(hexes.enumerated()), id: \.offset) { _, hex in
+                    Rectangle().fill(Palette.rgb(hex).map { Color(nsColor: $0) } ?? .clear)
+                }
+            }
+            .frame(height: 18)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            HStack(spacing: 4) {
+                if let icon { Image(systemName: icon).font(.system(size: 9)).foregroundColor(.accent) }
+                Text(name).font(DS.Font.caption.weight(.semibold)).foregroundColor(on ? DS.textPrimary : DS.textSecondary).lineLimit(1)
+            }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .plate(lit: on, radius: DS.Radius.m, filled: true)
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.m).stroke(on ? Color.accent.opacity(0.7) : DS.hairline))
+        .contentShape(Rectangle())
     }
 
     /// The colours of the right-click colour menu, in menu order: rename them, change their colour, add, remove, sort.

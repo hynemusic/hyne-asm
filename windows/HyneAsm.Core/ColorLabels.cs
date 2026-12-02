@@ -375,3 +375,67 @@ public sealed partial record LauncherConfig
         ColorLabels = list;
     }
 }
+
+/// <summary>A palette the user saved: the names and colours of the nine built-in colours at that moment.</summary>
+public sealed record SavedPalette
+{
+    [System.Text.Json.Serialization.JsonRequired] public string Id { get; set; } = "";
+    [System.Text.Json.Serialization.JsonRequired] public string Name { get; set; } = "";
+    /// <summary>One per built-in colour, in <see cref="ColorPalette.All"/> order.</summary>
+    [System.Text.Json.Serialization.JsonRequired] public List<ColorLabel> Colors { get; set; } = new();
+
+    public SavedPalette() { }
+
+    public SavedPalette(string id, string name, List<ColorLabel> colors) { Id = id; Name = name; Colors = colors; }
+}
+
+public sealed partial record LauncherConfig
+{
+    /// <summary>Saves the nine built-in colours as they are now under <paramref name="name"/> (a palette of that name is
+    /// replaced). Returns its id ("p1", "p2" …).</summary>
+    public string? SavePalette(string name)
+    {
+        var title = Text.TrimWhitespaces(name);
+        if (title.Length == 0) return null;
+        var list = LabelList;
+        var colors = ColorPalette.All.Select(d => list.FirstOrDefault(l => Text.Equal(l.Id, d.Id)) is { } l ? l with { }
+            : new ColorLabel(d.Id, d.Label, ColorHex.Format((d.Red, d.Green, d.Blue)))).ToList();
+        var i = SavedPalettes.FindIndex(p => string.Compare(p.Name, title, StringComparison.CurrentCultureIgnoreCase) == 0);
+        if (i >= 0) { SavedPalettes[i].Colors = colors; return SavedPalettes[i].Id; }
+        var highest = SavedPalettes.Select(p => p.Id.StartsWith('p') && int.TryParse(p.Id[1..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0)
+            .DefaultIfEmpty(0).Max();
+        var id = "p" + (highest + 1);
+        SavedPalettes.Add(new SavedPalette(id, title, colors));
+        return id;
+    }
+
+    public void RemoveSavedPalette(string id) => SavedPalettes.RemoveAll(p => p.Id == id);
+
+    /// <summary>Puts a saved palette's names and colours back on the built-in colours (own colours stay).</summary>
+    public void ApplySavedPalette(string id)
+    {
+        if (SavedPalettes.FirstOrDefault(p => p.Id == id) is not { } palette) return;
+        var list = LabelList;
+        foreach (var saved in palette.Colors)
+        {
+            var j = list.FindIndex(l => Text.Equal(l.Id, saved.Id));
+            if (j < 0) continue;
+            list[j].Name = saved.Name;
+            list[j].Hex = saved.Hex;
+        }
+        ColorLabels = list;
+    }
+
+    /// <summary>The saved palette the built-in colours currently match (names and colours), if any.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ActiveSavedPalette
+    {
+        get
+        {
+            var list = LabelList;
+            return SavedPalettes.FirstOrDefault(p => p.Colors.All(saved =>
+                list.FirstOrDefault(l => Text.Equal(l.Id, saved.Id)) is not { } l
+                || (string.Equals(l.Hex, saved.Hex, StringComparison.OrdinalIgnoreCase) && l.Name == saved.Name)))?.Id;
+        }
+    }
+}

@@ -257,6 +257,8 @@ public sealed partial record LauncherConfig
     public List<ColorLabel>? ColorLabels { get; set; }
     /// <summary>Highest number given to a colour of the user's own ("c7" → 7), so a removed colour's id is never reused.</summary>
     public int LastColorNumber { get; set; }
+    /// <summary>Palettes the user saved from the colour menu (shown next to the ready-made ones).</summary>
+    public List<SavedPalette> SavedPalettes { get; set; } = new();
     /// <summary>The theme's base colours changed by the user; null = the theme as designed.</summary>
     public ThemeColors? ThemeColors { get; set; }
     /// <summary>Short forms for the search ("c1" → "console 1").</summary>
@@ -330,6 +332,7 @@ public sealed partial record LauncherConfig
                 PanelOverflow = SwiftJson.Lenient(c, "panelOverflow", o, () => PanelOverflow.Pages),
                 ColorLabels = SwiftJson.Lenient<List<ColorLabel>?>(c, "colorLabels", o, () => null),
                 LastColorNumber = SwiftJson.Lenient(c, "lastColorNumber", o, () => 0),
+                SavedPalettes = SwiftJson.Lenient(c, "savedPalettes", o, () => new List<SavedPalette>()),
                 ThemeColors = SwiftJson.Lenient<ThemeColors?>(c, "themeColors", o, () => null),
                 SearchAliases = SwiftJson.Lenient(c, "searchAliases", o, () => new List<SearchAlias>()),
                 OnboardingDone = SwiftJson.IfPresent(c, "onboardingDone", o, () => false),
@@ -339,7 +342,7 @@ public sealed partial record LauncherConfig
                 PluginWindows = SwiftJson.Lenient<PluginWindowSettings?>(c, "pluginWindows", o, () => null),
             };
             SwiftJson.RejectNullElements(nameof(LauncherConfig), config.Categories, config.ColorRules.Values,
-                config.SearchRules, config.ItemShortcuts, config.Profiles, config.SearchAliases);
+                config.SearchRules, config.ItemShortcuts, config.Profiles, config.SearchAliases, config.SavedPalettes);
             config.EnsureProfile();
             return config;
         }

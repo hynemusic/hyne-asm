@@ -341,3 +341,62 @@ public extension LauncherConfig {
         colorLabels = list
     }
 }
+
+/// A palette the user saved: the names and colours of the nine built-in colours at that moment.
+public struct SavedPalette: Codable, Equatable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    /// One per built-in colour, in `ColorPalette.all` order.
+    public var colors: [ColorLabel]
+
+    public init(id: String, name: String, colors: [ColorLabel]) {
+        self.id = id; self.name = name; self.colors = colors
+    }
+}
+
+public extension LauncherConfig {
+    /// Saves the nine built-in colours as they are now under `name` (a palette of that name is replaced).
+    /// Returns its id ("p1", "p2" …).
+    @discardableResult
+    mutating func savePalette(named name: String) -> String? {
+        let title = name.trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty else { return nil }
+        let list = labelList
+        let colors = ColorPalette.all.map { def in
+            list.first { $0.id == def.id } ?? ColorLabel(id: def.id, name: def.label, hex: ColorHex.format((def.red, def.green, def.blue)))
+        }
+        if let i = savedPalettes.firstIndex(where: { $0.name.caseInsensitiveCompare(title) == .orderedSame }) {
+            savedPalettes[i].colors = colors
+            return savedPalettes[i].id
+        }
+        let highest = savedPalettes.compactMap { $0.id.hasPrefix("p") ? Int($0.id.dropFirst()) : nil }.max() ?? 0
+        let id = "p\(highest + 1)"
+        savedPalettes.append(SavedPalette(id: id, name: title, colors: colors))
+        return id
+    }
+
+    mutating func removeSavedPalette(_ id: String) { savedPalettes.removeAll { $0.id == id } }
+
+    /// Puts a saved palette's names and colours back on the built-in colours (own colours stay).
+    mutating func applySavedPalette(_ id: String) {
+        guard let palette = savedPalettes.first(where: { $0.id == id }) else { return }
+        var list = labelList
+        for saved in palette.colors {
+            guard let j = list.firstIndex(where: { $0.id == saved.id }) else { continue }
+            list[j].name = saved.name
+            list[j].hex = saved.hex
+        }
+        colorLabels = list
+    }
+
+    /// The saved palette the built-in colours currently match (names and colours), if any.
+    var activeSavedPalette: String? {
+        let list = labelList
+        return savedPalettes.first { p in
+            p.colors.allSatisfy { saved in
+                guard let l = list.first(where: { $0.id == saved.id }) else { return true }
+                return l.hex.caseInsensitiveCompare(saved.hex) == .orderedSame && l.name == saved.name
+            }
+        }?.id
+    }
+}

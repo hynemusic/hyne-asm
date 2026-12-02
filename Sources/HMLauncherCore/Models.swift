@@ -167,6 +167,8 @@ public struct LauncherConfig: Codable, Sendable {
     public var colorLabels: [ColorLabel]?
     /// Highest number given to a colour of the user's own ("c7" → 7), so a removed colour's id is never reused.
     public var lastColorNumber = 0
+    /// Palettes the user saved from the colour menu (shown next to the ready-made ones).
+    public var savedPalettes: [SavedPalette] = []
     /// The theme's base colours changed by the user; nil = the theme as designed.
     public var themeColors: ThemeColors?
     /// Short forms for the search ("c1" → "console 1").
@@ -219,6 +221,7 @@ public struct LauncherConfig: Codable, Sendable {
         panelOverflow = (try? c.decodeIfPresent(PanelOverflow.self, forKey: .panelOverflow)) ?? .pages
         colorLabels = try? c.decodeIfPresent([ColorLabel].self, forKey: .colorLabels)
         lastColorNumber = (try? c.decodeIfPresent(Int.self, forKey: .lastColorNumber)) ?? 0
+        savedPalettes = (try? c.decodeIfPresent([SavedPalette].self, forKey: .savedPalettes)) ?? []
         themeColors = try? c.decodeIfPresent(ThemeColors.self, forKey: .themeColors)
         searchAliases = (try? c.decodeIfPresent([SearchAlias].self, forKey: .searchAliases)) ?? []
         onboardingDone = try c.decodeIfPresent(Bool.self, forKey: .onboardingDone) ?? false

@@ -327,24 +327,64 @@ sealed class CustomizePage : Page
     UIElement PaletteChooser()
     {
         var c = Model.Config;
-        var active = c.ActiveColorPreset;
-        var grid = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(16, 12, 6, 12) };
-        foreach (var preset in ColorPreset.All)
+        var saved = c.ActiveSavedPalette;
+        var active = saved ?? c.ActiveColorPreset;
+        var outer = new StackPanel { Margin = new Thickness(16, 12, 6, 12) };
+        var head = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 10, 8) };
+        head.Children.Add(UI.Text(Loc.T("Palette", "Palette"), 13.5, weight: FontWeights.SemiBold));
+        var save = UI.SmallButton(Loc.T("Palette speichern …", "Save palette …"), () =>
         {
-            var on = preset.Id == active;
+            if (UI.Ask(Window, Loc.T("Palette speichern", "Save palette"), "", Loc.T("Die aktuellen neun Grundfarben (Namen und Farben) bekommen einen Namen und erscheinen hier als eigene Palette.",
+                "The current nine base colours (names and colours) get a name and show up here as a palette of your own.")) is { Length: > 0 } name)
+            { c.SavePalette(name); Changed(); }
+        }, "\uE74E");
+        save.IsEnabled = active == null;
+        save.Opacity = active == null ? 1 : 0.4;
+        save.ToolTip = active == null ? Loc.T("Die aktuellen Farben als Palette speichern", "Save the current colours as a palette")
+                                      : Loc.T("Ändere zuerst Farben oder Namen, dann kannst du sie speichern.", "Change colours or names first, then you can save them.");
+        DockPanel.SetDock(save, Dock.Right);
+        head.Children.Add(save);
+        outer.Children.Add(head);
+        var grid = new WrapPanel();
+        outer.Children.Add(grid);
+        Border Tile(string title, IEnumerable<string> hexes, bool on, string tip, bool mine)
+        {
             var strip = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Height = 18 };
-            foreach (var col in preset.Colors) strip.Children.Add(new Border { Background = Theme.B(Theme.Hex(col.Hex) ?? Colors.Transparent) });
+            foreach (var hex in hexes) strip.Children.Add(new Border { Background = Theme.B(Theme.Hex(hex) ?? Colors.Transparent) });
             var stack = new StackPanel();
             stack.Children.Add(new Border { CornerRadius = new CornerRadius(4), ClipToBounds = true, Child = strip });
-            var name = UI.Text(preset.Name, 12, on ? Theme.TextPrimary : Theme.TextSecondary, FontWeights.SemiBold);
+            var name = UI.Text((mine ? "★ " : "") + title, 12, on ? Theme.TextPrimary : Theme.TextSecondary, FontWeights.SemiBold);
             name.Margin = new Thickness(0, 7, 0, 0);
+            name.TextTrimming = TextTrimming.CharacterEllipsis;
             stack.Children.Add(name);
-            var tile = new Border
+            return new Border
             {
-                Child = stack, Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 0), CornerRadius = new CornerRadius(Theme.Radius(8)),
-                Background = UI.Raised, BorderBrush = on ? Theme.Accent : Theme.Stroke, BorderThickness = new Thickness(on ? 1.5 : 1), Cursor = Cursors.Hand,
-                ToolTip = Loc.T("Färbt und benennt die neun Grundfarben neu. Deine eigenen Farben bleiben.", "Recolours and renames the nine base colours. Your own colours stay."),
+                Child = stack, Width = 132, Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 10), CornerRadius = new CornerRadius(Theme.Radius(8)),
+                Background = UI.Raised, BorderBrush = on ? Theme.Accent : Theme.Stroke, BorderThickness = new Thickness(on ? 1.5 : 1), Cursor = Cursors.Hand, ToolTip = tip,
             };
+        }
+        foreach (var palette in c.SavedPalettes.ToList())
+        {
+            var tile = Tile(palette.Name, palette.Colors.Select(x => x.Hex), palette.Id == saved,
+                Loc.T("Deine gespeicherte Palette. Rechtsklick zum Überschreiben oder Löschen.", "Your saved palette. Right-click to overwrite or delete."), true);
+            var pid = palette.Id;
+            var pname = palette.Name;
+            tile.MouseLeftButtonUp += (_, _) => { c.ApplySavedPalette(pid); Changed(); };
+            tile.MouseRightButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                UI.Menu(tile, new[]
+                {
+                    new UI.MenuItem(Loc.T("Mit aktuellen Farben überschreiben", "Overwrite with the current colours"), () => { c.SavePalette(pname); Changed(); }),
+                    new UI.MenuItem(Loc.T("Palette löschen", "Delete palette"), () => { c.RemoveSavedPalette(pid); Changed(); }),
+                });
+            };
+            grid.Children.Add(tile);
+        }
+        foreach (var preset in ColorPreset.All)
+        {
+            var tile = Tile(preset.Name, preset.Colors.Select(x => x.Hex), preset.Id == active,
+                Loc.T("Färbt und benennt die neun Grundfarben neu. Deine eigenen Farben bleiben.", "Recolours and renames the nine base colours. Your own colours stay."), false);
             var id = preset.Id;
             tile.MouseLeftButtonUp += (_, _) => { c.ApplyColorPreset(id); Changed(); };
             grid.Children.Add(tile);
@@ -362,13 +402,13 @@ sealed class CustomizePage : Page
         custom.Children.Add(customName);
         var customTile = new Border
         {
-            Child = custom, Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 0), CornerRadius = new CornerRadius(Theme.Radius(8)),
+            Child = custom, Width = 132, Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 10), CornerRadius = new CornerRadius(Theme.Radius(8)),
             Background = UI.Raised, BorderBrush = active == null ? Theme.Accent : Theme.Stroke, BorderThickness = new Thickness(active == null ? 1.5 : 1), Cursor = Cursors.Hand,
             ToolTip = Loc.T("Eigene Palette: Verlauf aus Start- und Endfarbe, oder aus einer Datei laden", "Your own palette: a fade from a start to an end colour, or load one from a file"),
         };
         customTile.MouseLeftButtonUp += (_, _) => CustomPalette();
         grid.Children.Add(customTile);
-        return grid;
+        return outer;
     }
 
     string paletteStart = "#0B3D91", paletteEnd = "#F472B6";

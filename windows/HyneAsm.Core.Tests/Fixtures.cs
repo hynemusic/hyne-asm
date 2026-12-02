@@ -295,6 +295,9 @@ public static partial class Fixtures
                     case "reset": config.ResetColorLabels(); break;
                     case "preset": config.ApplyColorPreset(Str(op["id"])); break;
                     case "custom": config.ApplyCustomPalette(StrList(op["colors"])); break;
+                    case "save": added.Add(config.SavePalette(Str(op["name"]))); break;
+                    case "unsave": config.RemoveSavedPalette(Str(op["id"])); break;
+                    case "load": config.ApplySavedPalette(Str(op["id"])); break;
                     default: throw new InvalidOperationException("colors.hex: unknown op");
                 }
             }
@@ -302,6 +305,8 @@ public static partial class Fixtures
             {
                 ["added"] = added,
                 ["preset"] = config.ActiveColorPreset,
+                ["saved"] = new JsonArray(config.SavedPalettes.Select(x => (JsonNode?)new JsonObject { ["id"] = x.Id, ["name"] = x.Name, ["hexes"] = Strings(x.Colors.Select(cl => cl.Hex)) }).ToArray()),
+                ["activeSaved"] = config.ActiveSavedPalette,
                 ["stored"] = config.ColorLabels != null,
                 ["labels"] = new JsonArray(config.LabelList.Select(x => (JsonNode?)new JsonObject { ["id"] = x.Id, ["name"] = x.Name, ["hex"] = x.Hex }).ToArray()),
             };
