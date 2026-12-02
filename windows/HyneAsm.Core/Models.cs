@@ -131,6 +131,9 @@ public sealed record Category : IJsonOnDeserialized
     [JsonRequired] public string Name { get; set; } = "";
     [JsonRequired] public bool IsFavorites { get; set; }
     [JsonRequired] public List<Entry> Entries { get; set; } = new();
+    /// <summary>Own icon and colour label in the panel's category tabs / column; null = none (Favorites shows its star).</summary>
+    public string? IconID { get; set; }
+    public string? ColorID { get; set; }
 
     public Category() { }
 
@@ -248,6 +251,14 @@ public sealed partial record LauncherConfig
     [JsonIgnore] public PanelPage PanelPage => new(PanelStyle, PanelGrid, PanelList);
     /// <summary>Categories as tabs on top of the panel or as a column on its left.</summary>
     public CategoryPlacement CategoryPlacement { get; set; } = CategoryPlacement.Top;
+    /// <summary>More entries than a page: further pages, or one list that scrolls.</summary>
+    public PanelOverflow PanelOverflow { get; set; } = PanelOverflow.Pages;
+    /// <summary>Colours the user mixed ("#RRGGBB"), offered under the built-in labels.</summary>
+    public List<string> CustomColors { get; set; } = new();
+    /// <summary>The theme's base colours changed by the user; null = the theme as designed.</summary>
+    public ThemeColors? ThemeColors { get; set; }
+    /// <summary>Short forms for the search ("c1" → "console 1").</summary>
+    public List<SearchAlias> SearchAliases { get; set; } = new();
     /// <summary>The welcome window was finished or skipped.</summary>
     public bool OnboardingDone { get; set; }
     /// <summary>Secret part of every Stream Deck link, so a web page can't trigger commands on the local endpoint.</summary>
@@ -314,6 +325,10 @@ public sealed partial record LauncherConfig
                 CategoryPlacement = SwiftJson.Lenient(c, "categoryPlacement", o, () => CategoryPlacement.Top),
                 PanelStyle = SwiftJson.Lenient(c, "panelStyle", o, () => PanelStyle.Grid),
                 PanelList = SwiftJson.Lenient(c, "panelList", o, () => PanelListSize.Default),
+                PanelOverflow = SwiftJson.Lenient(c, "panelOverflow", o, () => PanelOverflow.Pages),
+                CustomColors = SwiftJson.Lenient(c, "customColors", o, () => new List<string>()),
+                ThemeColors = SwiftJson.Lenient<ThemeColors?>(c, "themeColors", o, () => null),
+                SearchAliases = SwiftJson.Lenient(c, "searchAliases", o, () => new List<SearchAlias>()),
                 OnboardingDone = SwiftJson.IfPresent(c, "onboardingDone", o, () => false),
                 StreamDeckToken = SwiftJson.IfPresent(c, "streamDeckToken", o, NewToken),
                 Profiles = SwiftJson.IfPresent(c, "profiles", o, () => new List<Profile>()),
@@ -321,7 +336,7 @@ public sealed partial record LauncherConfig
                 PluginWindows = SwiftJson.Lenient<PluginWindowSettings?>(c, "pluginWindows", o, () => null),
             };
             SwiftJson.RejectNullElements(nameof(LauncherConfig), config.Categories, config.ColorRules.Values,
-                config.SearchRules, config.ItemShortcuts, config.Profiles);
+                config.SearchRules, config.ItemShortcuts, config.Profiles, config.CustomColors, config.SearchAliases);
             config.EnsureProfile();
             return config;
         }

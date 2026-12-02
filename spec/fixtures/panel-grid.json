@@ -236,8 +236,8 @@
     {
       "expected": {
         "columns": 1,
-        "pageSize": 9,
-        "rows": 9
+        "pageSize": 12,
+        "rows": 12
       },
       "input": {
         "list": [
@@ -245,7 +245,7 @@
           12
         ]
       },
-      "name": "list clamps columns 1..4 rows 2..9"
+      "name": "list clamps columns 1..4 rows 2..40"
     },
     {
       "expected": {
@@ -264,8 +264,8 @@
     {
       "expected": {
         "columns": 1,
-        "pageSize": 9,
-        "rows": 9
+        "pageSize": 12,
+        "rows": 12
       },
       "input": {
         "list": [
@@ -549,6 +549,7 @@
           "pageSize": 18,
           "rows": 9
         },
+        "panelOverflow": "pages",
         "panelPage": {
           "columnMajor": false,
           "columns": 3,
@@ -579,14 +580,15 @@
         },
         "panelList": {
           "columns": 1,
-          "pageSize": 9,
-          "rows": 9
+          "pageSize": 12,
+          "rows": 12
         },
+        "panelOverflow": "pages",
         "panelPage": {
           "columnMajor": true,
           "columns": 1,
-          "rows": 9,
-          "size": 9
+          "rows": 12,
+          "size": 12
         },
         "panelSize": {
           "columnWidth": 560,
@@ -629,6 +631,7 @@
           "pageSize": 18,
           "rows": 9
         },
+        "panelOverflow": "pages",
         "panelPage": {
           "columnMajor": false,
           "columns": 8,
@@ -667,6 +670,7 @@
           "pageSize": 18,
           "rows": 9
         },
+        "panelOverflow": "pages",
         "panelPage": {
           "columnMajor": false,
           "columns": 3,
@@ -697,6 +701,109 @@
         }
       },
       "name": "config damaged layout falls back"
+    },
+    {
+      "expected": {
+        "columns": 1,
+        "pageSize": 40,
+        "rows": 40
+      },
+      "input": {
+        "list": [
+          1,
+          40
+        ]
+      },
+      "name": "list allows 40 rows"
+    },
+    {
+      "expected": {
+        "columns": 1,
+        "pageSize": 40,
+        "rows": 40
+      },
+      "input": {
+        "list": [
+          1,
+          55
+        ]
+      },
+      "name": "list clamps rows above 40"
+    },
+    {
+      "expected": {
+        "categoryPlacement": "top",
+        "panelGrid": {
+          "columns": 3,
+          "pageSize": 9,
+          "rows": 3
+        },
+        "panelList": {
+          "columns": 1,
+          "pageSize": 30,
+          "rows": 30
+        },
+        "panelOverflow": "scroll",
+        "panelPage": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 30,
+          "size": 30
+        },
+        "panelSize": {
+          "columnWidth": 316,
+          "itemHeight": 42
+        },
+        "panelStyle": "list"
+      },
+      "input": {
+        "config": {
+          "categories": [],
+          "panelList": {
+            "columns": 1,
+            "rows": 30
+          },
+          "panelOverflow": "scroll",
+          "panelStyle": "list",
+          "version": 4
+        }
+      },
+      "name": "config scroll overflow"
+    },
+    {
+      "expected": {
+        "categoryPlacement": "top",
+        "panelGrid": {
+          "columns": 3,
+          "pageSize": 9,
+          "rows": 3
+        },
+        "panelList": {
+          "columns": 2,
+          "pageSize": 18,
+          "rows": 9
+        },
+        "panelOverflow": "pages",
+        "panelPage": {
+          "columnMajor": false,
+          "columns": 3,
+          "rows": 3,
+          "size": 9
+        },
+        "panelSize": {
+          "columnWidth": 316,
+          "itemHeight": 42
+        },
+        "panelStyle": "grid"
+      },
+      "input": {
+        "config": {
+          "categories": [],
+          "panelOverflow": "sideways",
+          "version": 4
+        }
+      },
+      "name": "config damaged overflow falls back"
     }
   ]
 }

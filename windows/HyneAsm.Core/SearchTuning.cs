@@ -40,8 +40,47 @@ public sealed record SearchRule : IJsonOnDeserialized
     public override int GetHashCode() => HashCode.Combine(Id, Query, ValueEquality.Hash(Pinned), ValueEquality.Hash(Hidden));
 }
 
+/// <summary>A short form for the search: typing <see cref="Short"/> also searches for <see cref="Target"/> ("c1" → "console 1").</summary>
+public sealed record SearchAlias : IJsonOnDeserialized
+{
+    [JsonRequired] public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Normalized: lowercase, single spaces.</summary>
+    [JsonRequired] public string Short { get; set; } = "";
+    [JsonRequired] public string Target { get; set; } = "";
+
+    /// <summary>For the JSON reader.</summary>
+    public SearchAlias() { }
+
+    public SearchAlias(string @short, string target)
+    {
+        Short = SearchTuning.Normalize(@short);
+        Target = SearchTuning.Normalize(target);
+    }
+
+    void IJsonOnDeserialized.OnDeserialized() => SwiftJson.RejectNull(nameof(SearchAlias), Short, Target);
+}
+
 public static class SearchTuning
 {
+    /// <summary>The search the typed text stands for, when it starts with a short form: the longest matching short form
+    /// is replaced by its target, the rest is kept ("c1 comp" → "console 1 comp"). null = no short form applies.
+    /// A short form matches as a whole word, or while it is still being typed (the whole search is its start).</summary>
+    public static string? Expand(string query, IReadOnlyList<SearchAlias> aliases)
+    {
+        var q = Normalize(query);
+        if (q.Length == 0) return null;
+        SearchAlias? best = null;
+        var bestCount = 0;
+        foreach (var a in aliases)
+        {
+            if (a.Short.Length == 0 || a.Target.Length == 0 || Text.Equal(a.Short, a.Target)) continue;
+            if (!Text.Equal(q, a.Short) && !Text.HasPrefix(q, a.Short + " ")) continue;
+            var count = Text.Count(a.Short);
+            if (best == null || count > bestCount) { best = a; bestCount = count; }   // Swift's max(by:) keeps the first
+        }
+        return best == null ? null : best.Target + q.Substring(best.Short.Length);
+    }
+
     /// <summary>Lowercase, single spaces.</summary>
     public static string Normalize(string query) => Text.CollapseWhitespace(Text.Lower(query));
 
@@ -136,4 +175,16 @@ public sealed partial record LauncherConfig
         if (!rule.IsEmpty) SearchRules.Add(rule);
         SearchRules = SearchRules.OrderBy(r => r.Query, Comparer<string>.Create(Text.CompareScalars)).ToList();
     }
+
+    /// <summary>Adds a short form or changes the target of an existing one.</summary>
+    public void SetSearchAlias(string @short, string target)
+    {
+        var alias = new SearchAlias(@short, target);
+        if (alias.Short.Length == 0 || alias.Target.Length == 0) return;
+        var i = SearchAliases.FindIndex(a => Text.Equal(a.Short, alias.Short));
+        if (i >= 0) SearchAliases[i] = SearchAliases[i] with { Target = alias.Target };
+        else SearchAliases.Add(alias);
+    }
+
+    public void RemoveSearchAlias(Guid id) => SearchAliases.RemoveAll(a => a.Id == id);
 }

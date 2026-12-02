@@ -40,6 +40,49 @@ sealed record Palette(
             new[] { Hex(0xDF0024), Hex(0xF3C300), Hex(0x00AC9F), Hex(0x2E6DB4) }, "Segoe UI Rounded, Segoe UI"),
         _ => Make(AppTheme.Original),
     };
+
+    /// <summary>The palette with the user's base colours; derived colours are mixed from them (like Palette.swift).</summary>
+    public Palette Applying(ThemeColors? colors)
+    {
+        if (colors == null || colors.IsEmpty) return this;
+        var p = this;
+        if (Theme.Hex(colors.Background) is { } bg)
+        {
+            var dark = Theme.Luminance(bg) < 0.5;
+            if (dark != p.IsDark && colors.Text == null)
+                p = p with
+                {
+                    TextPrimary = dark ? Color.FromRgb(237, 237, 237) : Color.FromRgb(28, 28, 28),
+                    TextSecondary = dark ? Color.FromRgb(184, 184, 184) : Color.FromRgb(87, 87, 87),
+                    TextTertiary = dark ? Color.FromRgb(140, 140, 140) : Color.FromRgb(122, 122, 122),
+                };
+            var ink = dark ? System.Windows.Media.Colors.White : System.Windows.Media.Colors.Black;
+            p = p with { IsDark = dark, Ink = ink, PanelSurface = bg, PanelStroke = dark ? White(0.09) : Black(0.12) };
+            if (colors.Pads == null) p = p.WithPads(Theme.MixColors(bg, ink, dark ? 0.07 : 0.05));
+        }
+        if (Theme.Hex(colors.Pads) is { } pads) p = p.WithPads(pads);
+        if (Theme.Hex(colors.Text) is { } text)
+        {
+            var bgc = Theme.Hex(colors.Background) ?? p.PanelSurface;
+            p = p with { TextPrimary = text, TextSecondary = Theme.MixColors(text, bgc, 0.28), TextTertiary = Theme.MixColors(text, bgc, 0.45) };
+        }
+        if (Theme.Hex(colors.Accent) is { } accent)
+        {
+            var on = Theme.Luminance(accent) > 0.55 ? Color.FromRgb(20, 20, 20) : System.Windows.Media.Colors.White;
+            p = p with { Accent = accent, OnAccent = on, OnLitPad = on };
+        }
+        return p;
+    }
+
+    Palette WithPads(Color pads)
+    {
+        var ink = IsDark ? System.Windows.Media.Colors.White : System.Windows.Media.Colors.Black;
+        return this with
+        {
+            PanelRow = pads, PadStripe = Theme.MixColors(pads, ink, 0.12),
+            PadTop = PadTop == null ? null : Theme.MixColors(pads, ink, 0.05),
+        };
+    }
 }
 
 static class Theme
@@ -47,7 +90,25 @@ static class Theme
     public static Palette Current { get; private set; } = Palette.Make(AppTheme.Original);
     public static AppTheme Id { get; private set; } = AppTheme.Original;
 
-    public static void Apply(AppTheme theme) { Id = theme; Current = Palette.Make(theme); }
+    /// <summary>Base colours the user changed (Settings → Customize); null = the theme as designed.</summary>
+    public static ThemeColors? UserColors { get; private set; }
+
+    public static void Apply(AppTheme theme, ThemeColors? colors = null)
+    {
+        Id = theme;
+        UserColors = colors is { IsEmpty: false } ? colors : null;
+        Current = Palette.Make(theme).Applying(UserColors);
+        ScrollStyle.Recolor();
+    }
+
+    public static Color? Hex(string? hex) =>
+        hex != null && ColorHex.Parse(hex) is { } c ? Color.FromRgb((byte)Math.Round(c.Red * 255), (byte)Math.Round(c.Green * 255), (byte)Math.Round(c.Blue * 255)) : null;
+
+    public static string ToHex(Color c) => ColorHex.Format((c.R / 255.0, c.G / 255.0, c.B / 255.0));
+
+    public static double Luminance(Color c) => (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255;
+
+    public static Color MixColors(Color a, Color b, double t) => Mix(a, b, t);
 
     public static readonly FontFamily Font = new("Segoe UI Variable Text, Segoe UI");
     public static FontFamily Display => Current.DisplayFont is { } f ? new FontFamily(f) : Font;
@@ -75,7 +136,7 @@ static class Theme
     public static Color? LabelColor(string? id) =>
         ColorPalette.Color(id) is { } c ? Color.FromRgb((byte)(c.Red * 255), (byte)(c.Green * 255), (byte)(c.Blue * 255)) : null;
 
-    static Color Mix(Color a, Color b, double t) => Color.FromRgb(
+    internal static Color Mix(Color a, Color b, double t) => Color.FromRgb(
         (byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 
     /// <summary>Background, border and the Retro logo stripe shared by the panel and the quick search.</summary>
@@ -137,11 +198,13 @@ static class Theme
         return stripe;
     }
 
-    public static TextBlock Icon(string iconID, double size, Brush brush) => new()
-    {
-        Text = IconGlyphs.Glyph(iconID), FontFamily = Icons, FontSize = size, Foreground = brush,
-        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-    };
+    /// <summary>A built-in icon (icon font) or one the user added (image file, see <see cref="UserIcons"/>).</summary>
+    public static FrameworkElement Icon(string iconID, double size, Brush brush) =>
+        (IconCatalog.IsUser(iconID) ? UserIcons.Element(iconID, size * 1.1, brush) : null) ?? new TextBlock
+        {
+            Text = IconGlyphs.Glyph(iconID), FontFamily = Icons, FontSize = size, Foreground = brush,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        };
 
     public static Border NewBadge() => new()
     {
@@ -173,6 +236,30 @@ static class IconGlyphs
         ["chord"] = '', ["rack"] = '', ["amp"] = '', ["mic"] = '', ["repair"] = '',
         ["headphones"] = '', ["mastering"] = '', ["resonance"] = '', ["sidechain"] = '',
         ["granular"] = '', ["star"] = '', ["heart"] = '', ["sparkles"] = '',
+        ["hardware"] = '\uE950', ["lofi"] = '\uE767', ["glitch"] = '\uE945', ["looper"] = '\uE8EE', ["vocoder"] = '\uE720', ["drum-machine"] = '\uE71D',
+        ["bell"] = '\uEA8F', ["field"] = '\uE909', ["spectral"] = '\uE9D2', ["clipper"] = '\uE8C6', ["exciter"] = '\uE706', ["metronome"] = '\uE916',
+        ["clock"] = '\uE823', ["freeze"] = '\uE9CA', ["random"] = '\uE8B1', ["radio"] = '\uEC05', ["speaker"] = '\uE767', ["ambient"] = '\uE708',
+        ["infinity"] = '\uE895', ["idea"] = '\uEA80', ["paint"] = '\uE790', ["hammer"] = '\uE90F', ["gear"] = '\uE713', ["game"] = '\uE7FC',
+        ["film"] = '\uE714', ["globe"] = '\uE774', ["tag"] = '\uE8EC', ["flag"] = '\uE7C1', ["bookmark"] = '\uE8A4',
+    };
+
+    /// <summary>1.3 icons without a close Windows glyph borrow one of the older ones.</summary>
+    static readonly Dictionary<string, string> Borrowed = new()
+    {
+        ["vintage"] = "tape",
+        ["guitar"] = "amp",
+        ["brass"] = "strings",
+        ["wind"] = "echo",
+        ["multiband"] = "eq",
+        ["imager"] = "stereo",
+        ["envelope"] = "sidechain",
+        ["sequencer"] = "drums",
+        ["noise"] = "texture",
+        ["vinyl"] = "tape",
+        ["water"] = "chorus",
+        ["atom"] = "granular",
+        ["target"] = "tuner",
+        ["wand"] = "sparkles",
     };
 
     static readonly Dictionary<string, (string De, string En)> Labels = new()
@@ -231,10 +318,57 @@ static class IconGlyphs
         ["star"] = ("Favorit", "Favorite"),
         ["heart"] = ("Herz", "Heart"),
         ["sparkles"] = ("Magic", "Magic"),
+        ["hardware"] = ("Hardware", "Hardware"),
+        ["vintage"] = ("Vintage", "Vintage"),
+        ["lofi"] = ("Lo-Fi", "Lo-Fi"),
+        ["glitch"] = ("Glitch", "Glitch"),
+        ["looper"] = ("Looper", "Looper"),
+        ["vocoder"] = ("Vocoder", "Vocoder"),
+        ["drum-machine"] = ("Drumcomputer", "Drum machine"),
+        ["guitar"] = ("Gitarre", "Guitar"),
+        ["brass"] = ("Bläser", "Brass"),
+        ["wind"] = ("Wind", "Wind"),
+        ["bell"] = ("Glocke", "Bell"),
+        ["field"] = ("Field Recording", "Field recording"),
+        ["spectral"] = ("Spektral", "Spectral"),
+        ["multiband"] = ("Multiband", "Multiband"),
+        ["clipper"] = ("Clipper", "Clipper"),
+        ["exciter"] = ("Exciter", "Exciter"),
+        ["imager"] = ("Imager", "Imager"),
+        ["envelope"] = ("Hüllkurve", "Envelope"),
+        ["sequencer"] = ("Sequencer", "Sequencer"),
+        ["metronome"] = ("Metronom", "Metronome"),
+        ["clock"] = ("Zeit", "Time"),
+        ["freeze"] = ("Freeze", "Freeze"),
+        ["random"] = ("Zufall", "Random"),
+        ["noise"] = ("Rauschen", "Noise"),
+        ["vinyl"] = ("Vinyl", "Vinyl"),
+        ["radio"] = ("Funk", "Radio"),
+        ["speaker"] = ("Lautsprecher", "Speaker"),
+        ["water"] = ("Wasser", "Water"),
+        ["ambient"] = ("Ambient", "Ambient"),
+        ["infinity"] = ("Unendlich", "Infinity"),
+        ["atom"] = ("Experimentell", "Experimental"),
+        ["target"] = ("Ziel", "Target"),
+        ["idea"] = ("Idee", "Idea"),
+        ["wand"] = ("Zauberstab", "Wand"),
+        ["paint"] = ("Pinsel", "Brush"),
+        ["hammer"] = ("Werkzeug", "Tool"),
+        ["gear"] = ("Zahnrad", "Gear"),
+        ["game"] = ("Chiptune", "Chiptune"),
+        ["film"] = ("Film", "Film"),
+        ["globe"] = ("Welt", "World"),
+        ["tag"] = ("Etikett", "Tag"),
+        ["flag"] = ("Flagge", "Flag"),
+        ["bookmark"] = ("Lesezeichen", "Bookmark"),
     };
 
     /// <summary>The icon's name as the Mac shows it in the icon picker.</summary>
     public static string Label(string id) => Labels.TryGetValue(id, out var l) ? Loc.T(l.De, l.En) : id;
 
-    public static string Glyph(string id) => (Map.TryGetValue(id, out var c) ? c : Map["generic"]).ToString();
+    public static string Glyph(string id)
+    {
+        if (Borrowed.TryGetValue(id, out var other)) id = other;
+        return (Map.TryGetValue(id, out var c) ? c : Map["generic"]).ToString();
+    }
 }

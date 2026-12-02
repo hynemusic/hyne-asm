@@ -107,6 +107,16 @@ public struct PanelState {
                 : entries.flatMap { e in e.isFolder ? [row(e)] + (e.children ?? []).map(row) : [row(e)] }
         }
         guard !filter.isEmpty else { return candidates }
+        // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
+        guard let expanded = SearchTuning.expand(filter, aliases: config.searchAliases) else {
+            return searchRows(filter, candidates: candidates)
+        }
+        let lead = searchRows(expanded, candidates: candidates)
+        let shown = Set(lead.map(\.usageKey))
+        return lead + searchRows(filter, candidates: candidates).filter { !shown.contains($0.usageKey) }
+    }
+
+    private func searchRows(_ filter: String, candidates: [PanelRow]) -> [PanelRow] {
         let query = SearchMatcher.Prepared(filter)
         let tags = SearchVocabulary.icons(for: filter)
         let rule = SearchTuning.rule(for: filter, in: config.searchRules)
@@ -122,7 +132,7 @@ public struct PanelState {
         // The user's search rules: hidden results go, pinned ones lead (in the category part and in "all plugins").
         let local = SearchTuning.apply(ranked, key: \.usageKey, rule: rule)
         let excluded = Set(local.map(\.usageKey)).union(rule?.hidden ?? [])
-        let global = SearchTuning.apply(globalMatches(excluding: excluded, limit: Self.maxGlobalResults, markGlobal: true),
+        let global = SearchTuning.apply(globalMatches(filter, excluding: excluded, limit: Self.maxGlobalResults, markGlobal: true),
                                         key: \.usageKey, rule: rule) { key in
             excluded.contains(key) ? nil : search.globalRow(forKey: key)
         }
@@ -134,7 +144,7 @@ public struct PanelState {
     private func uses(_ row: PanelRow) -> Int { usage[row.usageKey] ?? 0 }
 
     /// Hits from every installed plugin (one row per plugin), plugins already shown left out.
-    private func globalMatches(excluding shown: Set<String>, limit: Int?, markGlobal: Bool) -> [PanelRow] {
+    private func globalMatches(_ filter: String, excluding shown: Set<String>, limit: Int?, markGlobal: Bool) -> [PanelRow] {
         let query = SearchMatcher.Prepared(filter)
         let tags = SearchVocabulary.icons(for: filter)
         var hits: [(row: PanelRow, score: Int, popularity: Int)] = []

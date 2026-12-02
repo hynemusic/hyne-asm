@@ -25,7 +25,28 @@ sealed record SettingsColors(Color Canvas, Color Sidebar, Color Surface, Color R
         _ => new(H(0x0C0B0A), H(0x141311), H(0x121110), H(0x1D1C1A), H(0x262421), H(0x0C0B0A)),
     };
 
-    public static SettingsColors Current => For(Theme.Id);
+    /// <summary>The theme's surfaces with the user's base colours (background, pads) mixed in.</summary>
+    public static SettingsColors Current
+    {
+        get
+        {
+            var c = For(Theme.Id);
+            if (Theme.UserColors is not { } user) return c;
+            if (Theme.Hex(user.Background) is { } bg)
+            {
+                var dark = Theme.Luminance(bg) < 0.5;
+                var ink = dark ? Colors.White : Colors.Black;
+                c = c with { Surface = bg, Canvas = Theme.MixColors(bg, Colors.Black, dark ? 0.25 : 0.04), Sidebar = Theme.MixColors(bg, ink, 0.04), KeyboardBase = Theme.MixColors(bg, Colors.Black, dark ? 0.25 : 0.04) };
+                if (user.Pads == null) { var pads = Theme.MixColors(bg, ink, dark ? 0.07 : 0.05); c = c with { Raised = pads, Hover = Theme.MixColors(pads, ink, 0.06) }; }
+            }
+            if (Theme.Hex(user.Pads) is { } p)
+            {
+                var ink = Theme.Current.IsDark ? Colors.White : Colors.Black;
+                c = c with { Raised = p, Hover = Theme.MixColors(p, ink, 0.06) };
+            }
+            return c;
+        }
+    }
 }
 
 /// <summary>Building blocks of the settings window, drawn like the Mac's (DesignSystem.swift): cards with hairline
@@ -409,7 +430,7 @@ static class UI
 
     // MARK: Themed dialogs
 
-    static Window Dialog(Window owner, UIElement content)
+    internal static Window Dialog(Window owner, UIElement content)
     {
         var w = new Window
         {
@@ -426,7 +447,7 @@ static class UI
         return w;
     }
 
-    static FrameworkElement Buttons(params UIElement[] buttons)
+    internal static FrameworkElement Buttons(params UIElement[] buttons)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         foreach (var b in buttons) row.Children.Add(b);

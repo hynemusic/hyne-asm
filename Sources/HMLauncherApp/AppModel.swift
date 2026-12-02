@@ -8,7 +8,8 @@ final class AppModel: ObservableObject {
     @Published var config: LauncherConfig {
         didSet {
             Loc.language = Language.resolve(config.language)
-            if oldValue.theme != config.theme { Self.applyTheme(config.theme) }
+            if oldValue.customColors != config.customColors { CustomColors.list = config.customColors }
+            if oldValue.theme != config.theme || oldValue.themeColors != config.themeColors { Self.applyTheme(config.theme, colors: config.themeColors) }
             invalidateSearchIndex()
             saveConfig()
         }
@@ -84,7 +85,8 @@ final class AppModel: ObservableObject {
         let loaded = store.load()
         Loc.language = Language.resolve(loaded.language)
         config = loaded
-        Self.applyTheme(loaded.theme)
+        Self.applyTheme(loaded.theme, colors: loaded.themeColors)
+        CustomColors.list = loaded.customColors
         catalog = PluginCatalog(cacheURL: PluginCatalog.defaultCacheURL, client: client)
         saveConfig() // persists migrations right away
         catalogWatch = catalog.$items.dropFirst().sink { [weak self] _ in
@@ -94,12 +96,13 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async { self?.invalidateSearchIndex() }
         }
         invalidateSearchIndex() // first NEW check
+        CustomColors.remember = { [weak self] hex in self?.config.addCustomColor(hex) }
     }
 
     /// HM_THEME=<name> previews a theme without saving it (developer aid for screenshots).
-    private static func applyTheme(_ theme: AppTheme) {
+    private static func applyTheme(_ theme: AppTheme, colors: ThemeColors?) {
         let preview = Dev.env("HM_THEME").flatMap(AppTheme.init(rawValue:))
-        Palette.apply(preview ?? theme)
+        Palette.apply(preview ?? theme, colors: colors)
     }
 
     func start() {

@@ -54,7 +54,8 @@ sealed class PanelWindow : Overlay
     public PanelWindow(AppModel model)
     {
         this.model = model;
-        MouseWheel += (_, e) => TurnPage(e.Delta < 0 ? 1 : -1);
+        // The scrolling list (Customize → Scroll) scrolls itself; otherwise the wheel turns pages.
+        MouseWheel += (_, e) => { if (!Scrolls) TurnPage(e.Delta < 0 ? 1 : -1); };
         flyout = new FolderFlyout(this);
         flyout.MouseEnter += (_, _) => flyoutLeftAt = null;
         flyout.MouseLeave += (_, _) => ScheduleFlyoutHide();
@@ -76,13 +77,34 @@ sealed class PanelWindow : Overlay
     public new bool Contains(Native.POINT p) => base.Contains(p) || flyout.Contains(p);
 
     int PageCount => state == null ? 1 : Math.Max(1, (state.Rows.Count + layout.Size - 1) / layout.Size);
+    /// <summary>More entries than a page: all pages stacked in one list that scrolls.</summary>
+    bool Scrolls => model.Config.PanelOverflow == PanelOverflow.Scroll;
+    ScrollViewer? padScroll;
+    double scrollOffset;
+    string scrollKey = "";
+
+    /// <summary>The page from the settings, its columns cut to what fits on the screen under the mouse (up to 40 rows
+    /// per column are allowed). The rest goes on further pages or further down the scrolling list.</summary>
+    PanelPage FittedLayout(Native.POINT? at)
+    {
+        var page = model.Config.PanelPage;
+        Native.GetCursorPos(out var mouse);
+        var p = at ?? mouse;
+        var area = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(p.X, p.Y)).WorkingArea;
+        var dpi = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M22 ?? 1;
+        var available = area.Height / dpi;
+        var chrome = Inset * 2 + TabBarHeight + FooterHeight + 6 + 16;
+        var fit = (int)Math.Floor((available - chrome + VSpacing) / (ItemHeight + VSpacing));
+        return fit >= 1 && page.Rows > fit ? new PanelPage(page.Columns, fit, page.ColumnMajor) : page;
+    }
     bool IsGrid => model.Config.PanelStyle == PanelStyle.Grid;
 
     public void ShowAt(Native.POINT p)
     {
         state = new PanelState(model.Config, model.SearchIndex, lastTab, model.Usage.Counts);
-        layout = model.Config.PanelPage;
+        layout = FittedLayout(p);
         page = 0;
+        scrollOffset = 0;
         hovered = null;
         pinned = Native.IsDown(Native.VK_SHIFT);
         model.PanelOpened = true;
@@ -108,7 +130,8 @@ sealed class PanelWindow : Overlay
         var action = state.Handle(key);
         lastTab = state.SelectedTab;
         hovered = null;
-        if (state.Highlighted is { } h) page = h / layout.Size;
+        if (Scrolls) page = 0;
+        else if (state.Highlighted is { } h) page = h / layout.Size;
         else page = Math.Min(page, PageCount - 1);
         Perform(action);
         if (IsVisible) { Render(); Reposition(); }
@@ -195,7 +218,7 @@ sealed class PanelWindow : Overlay
 
     void StartEdge()
     {
-        if (PageCount <= 1 || edgeTimer.IsEnabled) return;
+        if (Scrolls || PageCount <= 1 || edgeTimer.IsEnabled) return;
         edgeTimer.Interval = TimeSpan.FromMilliseconds(150);
         edgeTimer.Start();
     }
@@ -231,14 +254,15 @@ sealed class PanelWindow : Overlay
         folderPads.Clear();
         // Edge strips: resting the pointer on the left or right edge turns the page (like the Mac).
         var body = new DockPanel { Width = LeftStrip + GridWidth + EdgeWidth + 6, Height = GridHeight, LastChildFill = false, Background = Brushes.Transparent };
-        var back = EdgeArrow(page > 0 ? "\uE76B" : "", -1);
+        var back = EdgeArrow(!Scrolls && page > 0 ? "\uE76B" : "", -1);
         back.Width = LeftStrip;
         DockPanel.SetDock(back, Dock.Left);
         body.Children.Add(back);
         var pads = Pads();
         DockPanel.SetDock(pads, Dock.Left);
         body.Children.Add(pads);
-        var next = EdgeArrow(page < PageCount - 1 ? "\uE76C" : "", 1);
+        var next = EdgeArrow(!Scrolls && page < PageCount - 1 ? "\uE76C" : "", 1);
+        if (Scrolls) next.Width = EdgeWidth - 10;   // room for the scroll bar
         DockPanel.SetDock(next, Dock.Right);
         body.Children.Add(next);
         body.Loaded += (_, _) =>
@@ -338,9 +362,24 @@ sealed class PanelWindow : Overlay
     {
         var selected = index == state!.SelectedTab;
         var name = state.Tabs[index] is PanelTab.Category c ? c.Name : "";
-        var isFavorites = state.Tabs[index] is PanelTab.Category cat && model.Config.Categories.FirstOrDefault(x => x.Id == cat.Id)?.IsFavorites == true;
+        var category = state.Tabs[index] is PanelTab.Category cat ? model.Config.Categories.FirstOrDefault(x => x.Id == cat.Id) : null;
+        var isFavorites = category?.IsFavorites == true;
+        var label = Theme.LabelColor(category?.ColorID);
         var content = new StackPanel { Orientation = Orientation.Horizontal };
-        if (isFavorites)
+        if (label is { } lc)
+            content.Children.Add(new Border
+            {
+                Width = 6, Height = 6, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0),
+                Background = Theme.B(selected ? lc : Color.FromArgb(115, lc.R, lc.G, lc.B)),
+                Effect = selected ? new System.Windows.Media.Effects.DropShadowEffect { Color = lc, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.9 } : null,
+            });
+        if (category?.IconID is { } iconID)
+        {
+            var icon = Theme.Icon(iconID, 11.5, label is { } l2 ? Theme.B(l2) : selected ? Theme.Accent : Theme.TextTertiary);
+            icon.Margin = new Thickness(0, 0, 6, 0);
+            content.Children.Add(icon);
+        }
+        else if (isFavorites)
             content.Children.Add(new TextBlock { Text = "", FontFamily = Theme.Icons, FontSize = 10, Foreground = selected ? Theme.Accent : Theme.TextTertiary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) });
         content.Children.Add(new TextBlock
         {
@@ -394,6 +433,7 @@ sealed class PanelWindow : Overlay
     {
         var canvas = new Canvas { Width = GridWidth, Height = GridHeight, Background = Brushes.Transparent };
         var rows = state!.Rows;
+        if (Scrolls && rows.Count > 0) return ScrollingPads(rows);
         var first = page * layout.Size;
         for (var slot = 0; slot < layout.Size && first + slot < rows.Count; slot++)
         {
@@ -415,6 +455,41 @@ sealed class PanelWindow : Overlay
                 Foreground = Theme.TextTertiary, FontSize = 12, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
             });
         return canvas;
+    }
+
+    /// <summary>Every page stacked under each other in one list one page tall that scrolls (like the Mac). The position
+    /// is kept while drawing again; a new category, search or folder starts at the top; the keyboard highlight scrolls into view.</summary>
+    FrameworkElement ScrollingPads(IReadOnlyList<PanelRow> rows)
+    {
+        var pages = (rows.Count + layout.Size - 1) / layout.Size;
+        var height = pages * GridHeight + (pages - 1) * VSpacing;
+        var canvas = new Canvas { Width = GridWidth, Height = height, Background = Brushes.Transparent };
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var (r, c) = layout.Position(i % layout.Size);
+            var pad = Pad(rows[i], i, i);
+            Canvas.SetLeft(pad, c * (ItemWidth + PadSpacing));
+            Canvas.SetTop(pad, (i / layout.Size) * (GridHeight + VSpacing) + r * (ItemHeight + VSpacing));
+            canvas.Children.Add(pad);
+        }
+        var key = $"{state!.SelectedTab}|{state.Filter}|{state.OpenFolderID}";
+        if (key != scrollKey) { scrollKey = key; scrollOffset = 0; }
+        if (state.Highlighted is { } h && h < rows.Count)
+        {
+            var top = (h / layout.Size) * (GridHeight + VSpacing) + layout.Position(h % layout.Size).Row * (ItemHeight + VSpacing);
+            if (top < scrollOffset) scrollOffset = top;
+            else if (top + ItemHeight > scrollOffset + GridHeight) scrollOffset = top + ItemHeight - GridHeight;
+        }
+        var scroll = new ScrollViewer
+        {
+            Content = canvas, Width = GridWidth + 10, Height = GridHeight, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false, PanningMode = PanningMode.VerticalOnly,
+        };
+        var offset = scrollOffset;
+        scroll.Loaded += (_, _) => scroll.ScrollToVerticalOffset(offset);
+        scroll.ScrollChanged += (_, e) => { scrollOffset = e.VerticalOffset; if (e.VerticalChange != 0) HideFlyout(); };
+        padScroll = scroll;
+        return scroll;
     }
 
     /// <summary>A pad in a fixed-size holder; hovering swaps only its plate (no redraw of the whole panel).</summary>
@@ -474,7 +549,7 @@ sealed class PanelWindow : Overlay
     UIElement Footer()
     {
         var line = new DockPanel { Height = FooterHeight, Margin = new Thickness(2, 6, 4, 0), LastChildFill = true };
-        if (PageCount > 1)
+        if (PageCount > 1 && !Scrolls)
         {
             UIElement dots;
             if (PageCount > 7)

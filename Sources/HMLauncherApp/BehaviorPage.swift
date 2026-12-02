@@ -3,6 +3,7 @@ import SwiftUI
 import HMLauncherCore
 
 /// Settings page "Behavior": opening plugins from their X-Y field, where inserted items land, multi-track inserts, Stats hints and the Stream Deck link.
+/// (How the panel looks lives on "Customize".)
 struct BehaviorPage: View {
     @ObservedObject var model: AppModel
     @ObservedObject var server: StreamDeckServer
@@ -10,12 +11,11 @@ struct BehaviorPage: View {
 
     var body: some View {
         PageContainer(title: Loc.t("Verhalten", "Behavior"),
-                      subtitle: Loc.t("Wie das Panel aussieht, wo Plugins in Live landen und was andere Geräte auslösen können.",
-                                      "How the panel looks, where plugins land in Live and what other devices can trigger."),
+                      subtitle: Loc.t("Wo Plugins in Live landen und was andere Geräte auslösen können.",
+                                      "Where plugins land in Live and what other devices can trigger."),
                       maxWidth: 780) { EmptyView() } content: {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
                 pluginWindowsCard
-                panelCard
                 insertCard
                 hintsCard
                 streamDeckCard
@@ -39,94 +39,6 @@ struct BehaviorPage: View {
             }
             .toggleStyle(.switch)
         }
-    }
-
-    // MARK: Panel
-
-    private var panelCard: some View {
-        card(Loc.t("Panel", "Panel"), symbol: "square.grid.3x3") {
-            HStack(alignment: .center, spacing: DS.Space.l) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Loc.t("Kategorien", "Categories")).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
-                    caption(Loc.t("Als Tabs über den Pads oder als Liste links daneben.", "Tabs above the pads, or a list beside them."))
-                }
-                Spacer(minLength: DS.Space.m)
-                Picker("", selection: $model.config.categoryPlacement) {
-                    Text(Loc.t("Oben", "Top")).tag(CategoryPlacement.top)
-                    Text(Loc.t("Links", "Left")).tag(CategoryPlacement.left)
-                }
-                .pickerStyle(.segmented).labelsHidden().fixedSize()
-            }
-            divider
-            HStack(alignment: .center, spacing: DS.Space.l) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Loc.t("Darstellung", "Layout")).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
-                    caption(Loc.t("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list."))
-                }
-                Spacer(minLength: DS.Space.m)
-                Picker("", selection: $model.config.panelStyle) {
-                    Text(Loc.t("Raster", "Grid")).tag(PanelStyle.grid)
-                    Text(Loc.t("Liste", "List")).tag(PanelStyle.list)
-                }
-                .pickerStyle(.segmented).labelsHidden().fixedSize()
-            }
-            divider
-            HStack(alignment: .center, spacing: DS.Space.l) {
-                VStack(alignment: .leading, spacing: 2) {
-                    let page = model.config.panelPage
-                    Text(Loc.t("Größe", "Size")).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
-                    caption(model.config.panelStyle == .grid
-                            ? Loc.t("\(page.size) Pads pro Seite. Die Tasten 1–9 wählen aus den ersten neun.",
-                                    "\(page.size) pads per page. Keys 1–9 pick from the first nine.")
-                            : Loc.t("\(page.size) Einträge pro Seite, höchstens 9 pro Spalte. Die Tasten 1–9 laufen die erste Spalte hinunter.",
-                                    "\(page.size) entries per page, at most 9 per column. Keys 1–9 run down the first column."))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: DS.Space.m)
-                sizePreview
-                VStack(alignment: .trailing, spacing: DS.Space.xs) {
-                    if model.config.panelStyle == .grid {
-                        sizeStepper(Loc.t("Spalten", "Columns"), value: $model.config.panelGrid.columns, range: PanelGridSize.range)
-                        sizeStepper(Loc.t("Reihen", "Rows"), value: $model.config.panelGrid.rows, range: PanelGridSize.range)
-                    } else {
-                        sizeStepper(Loc.t("Spalten", "Columns"), value: $model.config.panelList.columns, range: PanelListSize.columnRange)
-                        sizeStepper(Loc.t("Zeilen", "Rows"), value: $model.config.panelList.rows, range: PanelListSize.rowRange)
-                    }
-                }
-            }
-        }
-    }
-
-    private func sizeStepper(_ label: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        Stepper(value: value, in: range) {
-            HStack(spacing: 6) {
-                Text(label).font(DS.Font.secondary).foregroundColor(DS.textSecondary)
-                Text("\(value.wrappedValue)").font(DS.Font.bodyStrong.monospacedDigit()).foregroundColor(DS.textPrimary)
-                    .frame(minWidth: 14, alignment: .trailing)
-            }
-        }
-        .fixedSize()
-    }
-
-    /// Tiny picture of one panel page: pads or list rows, the ones with keys 1–9 lit.
-    private var sizePreview: some View {
-        let page = model.config.panelPage
-        let isGrid = model.config.panelStyle == .grid
-        return VStack(spacing: 2) {
-            ForEach(0..<page.rows, id: \.self) { r in
-                HStack(spacing: 2) {
-                    ForEach(0..<page.columns, id: \.self) { c in
-                        RoundedRectangle(cornerRadius: 1.5)
-                            .fill(page.slot(row: r, column: c) < 9 ? Color.accent.opacity(0.7) : DS.textTertiary.opacity(0.35))
-                            .frame(width: isGrid ? 8 : 22, height: isGrid ? 7 : 4)
-                    }
-                }
-            }
-        }
-        .padding(6)
-        .frame(minWidth: 84, minHeight: 64)
-        .plate(lit: false, radius: DS.Radius.s, filled: true)
-        .accessibilityHidden(true)
     }
 
     // MARK: Inserting

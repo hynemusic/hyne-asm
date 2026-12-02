@@ -24,8 +24,58 @@ public enum ColorPalette {
         ColorDef(id: "gray", de: "Grau", en: "Gray", red: 0.62, green: 0.62, blue: 0.62),
     ]
 
+    /// A built-in label, or a colour of the user's own: its id is the colour itself ("#RRGGBB").
     public static func color(_ id: String?) -> ColorDef? {
-        all.first { $0.id == id }
+        if let id, let rgb = ColorHex.parse(id) {
+            return ColorDef(id: ColorHex.format(rgb), de: "Eigene Farbe", en: "Custom colour", red: rgb.red, green: rgb.green, blue: rgb.blue)
+        }
+        return all.first { $0.id == id }
+    }
+
+    public static func isCustom(_ id: String?) -> Bool { id.flatMap(ColorHex.parse) != nil }
+
+    /// How many colours of the user's own the picker keeps (newest first).
+    public static let customLimit = 16
+}
+
+/// "#RRGGBB" colours (custom labels, changed theme colours).
+public enum ColorHex {
+    public static func parse(_ text: String) -> (red: Double, green: Double, blue: Double)? {
+        var s = text.trimmingCharacters(in: .whitespaces)
+        guard s.hasPrefix("#") else { return nil }
+        s.removeFirst()
+        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        return (Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
+    }
+
+    public static func format(_ c: (red: Double, green: Double, blue: Double)) -> String {
+        func byte(_ x: Double) -> Int { Int((min(max(x, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(c.red), byte(c.green), byte(c.blue))
+    }
+}
+
+public extension LauncherConfig {
+    /// Remembers a colour the user mixed, newest first, without duplicates.
+    mutating func addCustomColor(_ hex: String) {
+        guard let rgb = ColorHex.parse(hex) else { return }
+        let id = ColorHex.format(rgb)
+        customColors.removeAll { $0.caseInsensitiveCompare(id) == .orderedSame }
+        customColors.insert(id, at: 0)
+        if customColors.count > ColorPalette.customLimit { customColors.removeLast(customColors.count - ColorPalette.customLimit) }
+    }
+
+    mutating func removeCustomColor(_ hex: String) {
+        customColors.removeAll { $0.caseInsensitiveCompare(hex) == .orderedSame }
+    }
+
+    mutating func setCategoryIcon(_ id: UUID, iconID: String?) {
+        guard let i = categories.firstIndex(where: { $0.id == id }) else { return }
+        categories[i].iconID = iconID
+    }
+
+    mutating func setCategoryColor(_ id: UUID, colorID: String?) {
+        guard let i = categories.firstIndex(where: { $0.id == id }) else { return }
+        categories[i].colorID = colorID
     }
 }
 

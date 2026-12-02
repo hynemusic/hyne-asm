@@ -434,6 +434,7 @@ extension SharedFixtureTests {
             "panelGrid": sizeJSON(columns: c.panelGrid.columns, rows: c.panelGrid.rows, pageSize: c.panelGrid.pageSize),
             "panelList": sizeJSON(columns: c.panelList.columns, rows: c.panelList.rows, pageSize: c.panelList.pageSize),
             "panelStyle": .string(c.panelStyle.rawValue), "categoryPlacement": .string(c.categoryPlacement.rawValue),
+            "panelOverflow": .string(c.panelOverflow.rawValue),
             "panelSize": .object(["columnWidth": .number(c.panelSize.columnWidth), "itemHeight": .number(c.panelSize.itemHeight)]),
         ])
     }

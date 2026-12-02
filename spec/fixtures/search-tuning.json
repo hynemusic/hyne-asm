@@ -523,6 +523,256 @@
         ]
       },
       "name": "edit NFD query hits NFC rule"
+    },
+    {
+      "expected": "console 1",
+      "input": {
+        "alias": "C1",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias exact"
+    },
+    {
+      "expected": "console 1 comp",
+      "input": {
+        "alias": "c1 comp",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias with more words"
+    },
+    {
+      "expected": null,
+      "input": {
+        "alias": "c12",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias needs a word boundary"
+    },
+    {
+      "expected": "console 1",
+      "input": {
+        "alias": "c1",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias longest wins"
+    },
+    {
+      "expected": "compressor",
+      "input": {
+        "alias": "c",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias single letter"
+    },
+    {
+      "expected": "compressor bus",
+      "input": {
+        "alias": "c bus",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias single letter then word"
+    },
+    {
+      "expected": null,
+      "input": {
+        "alias": "my c1",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias not at the start"
+    },
+    {
+      "expected": null,
+      "input": {
+        "alias": "x",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias same as target is ignored"
+    },
+    {
+      "expected": "valhalla vintage verb plate",
+      "input": {
+        "alias": "  vv   plate ",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias spaces collapse"
+    },
+    {
+      "expected": null,
+      "input": {
+        "alias": "   ",
+        "aliases": [
+          [
+            "c1",
+            "console 1"
+          ],
+          [
+            "c",
+            "compressor"
+          ],
+          [
+            "vv",
+            "valhalla vintage verb"
+          ],
+          [
+            "x",
+            "x"
+          ]
+        ]
+      },
+      "name": "alias empty search"
     }
   ]
 }

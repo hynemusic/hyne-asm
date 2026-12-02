@@ -45,6 +45,7 @@ public static partial class Fixtures
         ["edit.multi"] = EditScriptOp,
         ["edit.config"] = EditScriptOp,
         ["colors.labels"] = EditScriptOp,
+        ["colors.hex"] = ColorsHex,
         ["profiles.ops"] = EditScriptOp,
         ["les.parse"] = LesParse,
         ["les.query"] = LesQuery,
@@ -264,12 +265,30 @@ public static partial class Fixtures
 
     static JsonObject RuleJSON(SearchRule r) => new() { ["query"] = r.Query, ["pinned"] = Strings(r.Pinned), ["hidden"] = Strings(r.Hidden) };
 
+    /// <summary>One of: <c>{parse}</c> → "#RRGGBB" or null, <c>{label}</c> → the colour's id and rgb, <c>{add, remove?}</c> → custom colours.</summary>
+    static JsonNode? ColorsHex(JsonNode? input)
+    {
+        var o = input!.AsObject();
+        if (o["parse"] is JsonValue p) return ColorHex.Parse(Str(p)) is { } rgb ? ColorHex.Format(rgb) : null;
+        if (o["label"] is JsonValue l)
+        {
+            if (ColorPalette.Color(Str(l)) is not { } c) return null;
+            return new JsonObject { ["id"] = c.Id, ["custom"] = ColorPalette.IsCustom(Str(l)), ["hex"] = ColorHex.Format((c.Red, c.Green, c.Blue)) };
+        }
+        var config = LauncherConfig.MakeDefault();
+        foreach (var hex in StrList(o["add"])) config.AddCustomColor(hex);
+        if (o["remove"] is JsonValue r) config.RemoveCustomColor(Str(r));
+        return Strings(config.CustomColors);
+    }
+
     static JsonNode? SearchTuningOp(JsonNode? input)
     {
         var o = input!.AsObject();
         if (o["normalize"] is JsonNode n) return SearchTuning.Normalize(Str(n));
         if (o["rule"] is JsonValue q)
             return SearchTuning.Rule(Str(q), StrList(o["rules"]).Select(r => new SearchRule(r)).ToList())?.Query;
+        if (o["alias"] is JsonValue aq)
+            return SearchTuning.Expand(Str(aq), o["aliases"]!.AsArray().Select(p => new SearchAlias(Str(p![0]), Str(p![1]))).ToList());
         if (o["apply"] is JsonArray apply)
         {
             var rule = o["rule"] is JsonObject r ? new SearchRule(Str(r["query"]), StrList(r["pinned"]), StrList(r["hidden"])) : null;

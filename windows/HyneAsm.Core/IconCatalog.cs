@@ -15,5 +15,15 @@ public static class IconCatalog
         "keys", "sampler", "drums", "bass", "strings", "pad", "utility", "meter", "analyzer", "tuner", "midi",
         "arp", "chord", "rack", "amp", "mic", "repair", "headphones", "mastering", "resonance", "sidechain",
         "granular", "star", "heart", "sparkles",
+        "hardware", "vintage", "lofi", "glitch", "looper", "vocoder", "drum-machine", "guitar", "brass", "wind",
+        "bell", "field", "spectral", "multiband", "clipper", "exciter", "imager", "envelope", "sequencer", "metronome",
+        "clock", "freeze", "random", "noise", "vinyl", "radio", "speaker", "water", "ambient", "infinity",
+        "atom", "target", "idea", "wand", "paint", "hammer", "gear", "game", "film", "globe",
+        "tag", "flag", "bookmark",
     };
+
+    /// <summary>Icons the user added are stored as "user:&lt;file name&gt;".</summary>
+    public const string UserPrefix = "user:";
+
+    public static bool IsUser(string id) => id.StartsWith(UserPrefix, StringComparison.Ordinal);
 }

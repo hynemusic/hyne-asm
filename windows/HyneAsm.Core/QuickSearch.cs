@@ -16,6 +16,7 @@ public sealed class QuickSearch
     readonly List<QuickResult> favorites;
     readonly IReadOnlyDictionary<string, int> usage;
     readonly List<SearchRule> rules;
+    readonly List<SearchAlias> aliases;
 
     /// <summary>Builds the index on the spot (tests, one-off use).</summary>
     public QuickSearch(LauncherConfig config, IReadOnlyList<PluginItem> items, IReadOnlyDictionary<string, int> usage)
@@ -27,6 +28,7 @@ public sealed class QuickSearch
         this.usage = new Dictionary<string, int>(usage.GroupBy(p => p.Key, Text.Canonical).Select(g => g.Last()), Text.Canonical);
         this.index = index;
         rules = config.SearchRules.ToList();
+        aliases = config.SearchAliases.ToList();
 
         PanelRow Row(Entry e)
         {
@@ -67,6 +69,15 @@ public sealed class QuickSearch
     public List<QuickResult> Results(string query)
     {
         if (Text.TrimWhitespaces(query).Length == 0) return Suggestions();
+        // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
+        if (SearchTuning.Expand(query, aliases) is not { } expanded) return Hits(query);
+        var lead = Hits(expanded);
+        var shown = new HashSet<string>(lead.Select(r => r.Row.UsageKey), Text.Canonical);
+        return lead.Concat(Hits(query).Where(r => !shown.Contains(r.Row.UsageKey))).Take(MaxResults).ToList();
+    }
+
+    List<QuickResult> Hits(string query)
+    {
         var q = new SearchMatcher.Prepared(query);
         var tags = SearchVocabulary.Icons(query);
         // Ranking: match quality (name > typo > kind), then the user's insert count, then how well known it is.

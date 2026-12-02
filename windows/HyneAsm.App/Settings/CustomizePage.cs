@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using HyneAsm.Core;
+
+namespace HyneAsm.App.Settings;
+
+/// <summary>Page "Customize" (like the Mac's CustomizePage.swift): ready-made layouts, grid or list, entries per column
+/// (up to 40), pages or scrolling, where the categories sit, the theme and its base colours, and the user's own colours.</summary>
+sealed class CustomizePage : Page
+{
+    public CustomizePage(AppModel model, SettingsWindow window) : base(model, window) { }
+
+    sealed record Preset(string Title, string Subtitle, string Glyph, Action<LauncherConfig> Apply);
+
+    static IReadOnlyList<Preset> Presets => new Preset[]
+    {
+        new(Loc.T("Pads", "Pads"), Loc.T("3 × 3 Raster, Seiten", "3 × 3 grid, pages"), "\uE80A", c =>
+            { c.PanelStyle = PanelStyle.Grid; c.PanelGrid = new PanelGridSize(3, 3); c.PanelOverflow = PanelOverflow.Pages; c.CategoryPlacement = CategoryPlacement.Top; }),
+        new(Loc.T("Liste", "List"), Loc.T("2 Spalten à 9, Seiten", "2 columns of 9, pages"), "\uE8FD", c =>
+            { c.PanelStyle = PanelStyle.List; c.PanelList = new PanelListSize(2, 9); c.PanelOverflow = PanelOverflow.Pages; c.CategoryPlacement = CategoryPlacement.Top; }),
+        new(Loc.T("Klassische Liste", "Classic list"), Loc.T("1 lange Spalte, scrollt, Kategorien links", "1 long column, scrolls, categories left"), "\uE8A0", c =>
+            { c.PanelStyle = PanelStyle.List; c.PanelList = new PanelListSize(1, 24); c.PanelOverflow = PanelOverflow.Scroll; c.CategoryPlacement = CategoryPlacement.Left; }),
+    };
+
+    bool IsActive(Preset p)
+    {
+        var m = Model.Config;
+        var (style, grid, list, overflow, placement) = (m.PanelStyle, m.PanelGrid, m.PanelList, m.PanelOverflow, m.CategoryPlacement);
+        p.Apply(m);
+        var same = m.PanelStyle == style && m.PanelOverflow == overflow && m.CategoryPlacement == placement
+            && (style == PanelStyle.Grid ? m.PanelGrid == grid : m.PanelList == list);
+        (m.PanelStyle, m.PanelGrid, m.PanelList, m.PanelOverflow, m.CategoryPlacement) = (style, grid, list, overflow, placement);
+        return same;
+    }
+
+    public override UIElement Build()
+    {
+        var c = Model.Config;
+        var panel = new StackPanel();
+        panel.Children.Add(UI.PageHeader(Loc.T("Anpassen", "Customize"),
+            Loc.T("Bau dir dein Panel: Raster oder lange Liste, so viele Einträge pro Spalte wie du willst, deine Farben.",
+                  "Make the panel yours: a grid or a long list, as many entries per column as you like, your colours.")));
+
+        // Ready-made layouts
+        panel.Children.Add(UI.GroupHeader("\uE8A9", Loc.T("Layout-Vorlagen", "Layouts"),
+            Loc.T("Ein Klick stellt alles unten passend ein. Danach kannst du jede Einstellung einzeln ändern.", "One click sets everything below. You can still change each setting afterwards.")));
+        var presets = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3 };
+        foreach (var preset in Presets)
+        {
+            var active = IsActive(preset);
+            var stack = new StackPanel();
+            stack.Children.Add(new TextBlock { Text = preset.Glyph, FontFamily = Theme.Icons, FontSize = 18, Foreground = active ? Theme.Accent : Theme.TextSecondary, Margin = new Thickness(0, 0, 0, 8) });
+            stack.Children.Add(UI.Text(preset.Title, 14.5, weight: FontWeights.SemiBold));
+            stack.Children.Add(UI.Text(preset.Subtitle, 12, Theme.TextTertiary, wrap: true));
+            var tile = new Border
+            {
+                Child = stack, Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 10, 0), CornerRadius = new CornerRadius(Theme.Radius(10)),
+                Background = UI.Raised, BorderBrush = active ? Theme.Accent : Theme.Stroke, BorderThickness = new Thickness(active ? 1.5 : 1), Cursor = Cursors.Hand,
+            };
+            if (active) UI.Glow(tile);
+            tile.MouseEnter += (_, _) => tile.Background = UI.Hover;
+            tile.MouseLeave += (_, _) => tile.Background = UI.Raised;
+            tile.MouseLeftButtonUp += (_, _) => { preset.Apply(c); Changed(); };
+            presets.Children.Add(tile);
+        }
+        panel.Children.Add(presets);
+
+        // Panel
+        panel.Children.Add(UI.GroupHeader("\uE80A", Loc.T("Panel", "Panel")));
+        var page = c.PanelPage;
+        var sizeText = c.PanelStyle == PanelStyle.Grid
+            ? Loc.T($"{page.Size} Pads pro Seite. Tasten 1–9 gelten für den ersten 3×3-Block.", $"{page.Size} pads per page. Keys 1–9 go to the first 3×3 block.")
+            : Loc.T($"{page.Rows} Einträge pro Spalte, {page.Columns} {(page.Columns == 1 ? "Spalte" : "Spalten")}. Tasten 1–9 laufen die erste Spalte hinunter. Passt eine Spalte nicht auf den Bildschirm, wird sie gekürzt.",
+                    $"{page.Rows} entries per column, {page.Columns} {(page.Columns == 1 ? "column" : "columns")}. Keys 1–9 run down the first column. A column taller than the screen is cut to fit.");
+        var steppers = new StackPanel();
+        if (c.PanelStyle == PanelStyle.Grid)
+        {
+            steppers.Children.Add(UI.Stepper(Loc.T("Spalten", "Columns"), c.PanelGrid.Columns, PanelGridSize.Range.Lower, PanelGridSize.Range.Upper, v => { c.PanelGrid = new PanelGridSize(v, c.PanelGrid.Rows); Changed(); }));
+            steppers.Children.Add(UI.Stepper(Loc.T("Reihen", "Rows"), c.PanelGrid.Rows, PanelGridSize.Range.Lower, PanelGridSize.Range.Upper, v => { c.PanelGrid = new PanelGridSize(c.PanelGrid.Columns, v); Changed(); }));
+        }
+        else
+        {
+            steppers.Children.Add(UI.Stepper(Loc.T("Spalten", "Columns"), c.PanelList.Columns, PanelListSize.ColumnRange.Lower, PanelListSize.ColumnRange.Upper, v => { c.PanelList = new PanelListSize(v, c.PanelList.Rows); Changed(); }));
+            steppers.Children.Add(UI.Stepper(Loc.T("Pro Spalte", "Per column"), c.PanelList.Rows, PanelListSize.RowRange.Lower, PanelListSize.RowRange.Upper, v => { c.PanelList = new PanelListSize(c.PanelList.Columns, v); Changed(); }));
+            var slider = new Slider
+            {
+                Minimum = PanelListSize.RowRange.Lower, Maximum = PanelListSize.RowRange.Upper, Value = c.PanelList.Rows, Width = 170,
+                IsSnapToTickEnabled = true, TickFrequency = 1, Margin = new Thickness(0, 6, 0, 0),
+                ToolTip = Loc.T("Einträge pro Spalte (2–40)", "Entries per column (2–40)"),
+            };
+            // Saved when let go (a redraw while dragging would drop the slider).
+            slider.PreviewMouseLeftButtonUp += (_, _) => { if ((int)slider.Value != c.PanelList.Rows) { c.PanelList = new PanelListSize(c.PanelList.Columns, (int)slider.Value); Changed(); } };
+            slider.KeyUp += (_, _) => { if ((int)slider.Value != c.PanelList.Rows) { c.PanelList = new PanelListSize(c.PanelList.Columns, (int)slider.Value); Changed(); } };
+            steppers.Children.Add(slider);
+        }
+        var size = new StackPanel { Orientation = Orientation.Horizontal };
+        size.Children.Add(SizePreview(c));
+        steppers.Margin = new Thickness(16, 0, 0, 0);
+        size.Children.Add(steppers);
+        var s = c.PanelSize;
+        var entry = new StackPanel();
+        entry.Children.Add(UI.Stepper(Loc.T("Breite", "Width"), (int)Math.Round(s.ColumnWidth), (int)PanelSize.WidthRange.Lower, (int)PanelSize.WidthRange.Upper,
+            v => { c.PanelSize = new PanelSize(Math.Clamp(Math.Round(s.ColumnWidth / 10) * 10 + (v > s.ColumnWidth ? 10 : -10), PanelSize.WidthRange.Lower, PanelSize.WidthRange.Upper), s.ItemHeight); Changed(); }));
+        entry.Children.Add(UI.Stepper(Loc.T("Höhe", "Height"), (int)Math.Round(s.ItemHeight), (int)PanelSize.HeightRange.Lower, (int)PanelSize.HeightRange.Upper,
+            v => { c.PanelSize = new PanelSize(s.ColumnWidth, Math.Clamp(s.ItemHeight + (v > s.ItemHeight ? 2 : -2), PanelSize.HeightRange.Lower, PanelSize.HeightRange.Upper)); Changed(); }));
+        panel.Children.Add(UI.Card(
+            UI.Row(Loc.T("Darstellung", "Layout"), Loc.T("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list."),
+                UI.Segmented(new[] { (Loc.T("Raster", "Grid"), PanelStyle.Grid), (Loc.T("Liste", "List"), PanelStyle.List) }, c.PanelStyle, v => { c.PanelStyle = v; Changed(); })),
+            UI.Row(Loc.T("Kategorien", "Categories"), Loc.T("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them."),
+                UI.Segmented(new[] { (Loc.T("Oben", "Top"), CategoryPlacement.Top), (Loc.T("Links", "Left"), CategoryPlacement.Left) }, c.CategoryPlacement, v => { c.CategoryPlacement = v; Changed(); })),
+            UI.Row(Loc.T("Größe", "Size"), sizeText, size, minHeight: 110),
+            UI.Row(Loc.T("Mehr Einträge als eine Seite", "More entries than one page"),
+                c.PanelOverflow == PanelOverflow.Pages
+                    ? Loc.T("Weitere Seiten: blättern mit Mausrad oder am Rand.", "Further pages: turn with the scroll wheel or the edges.")
+                    : Loc.T("Eine durchgehende Liste, die du mit dem Mausrad scrollst.", "One continuous list you scroll with the wheel."),
+                UI.Segmented(new[] { (Loc.T("Seiten", "Pages"), PanelOverflow.Pages), (Loc.T("Scrollen", "Scroll"), PanelOverflow.Scroll) }, c.PanelOverflow, v => { c.PanelOverflow = v; Changed(); })),
+            UI.Row(Loc.T("Einträge", "Entries"), Loc.T("Breite einer Spalte und Höhe eines Eintrags (im Panel auch mit dem Griff unten rechts).", "Width of a column and height of an entry."), entry, minHeight: 80)));
+
+        // Colours
+        panel.Children.Add(UI.GroupHeader("\uE790", Loc.T("Farben", "Colours")));
+        var themes = UI.Segmented(Enum.GetValues<AppTheme>().Select(t => (t.Title(), t)), c.Theme, v => { c.Theme = v; Changed(); });
+        var colorRows = new List<UIElement>
+        {
+            UI.Row(Loc.T("Design", "Theme"), Loc.T("Die Grundlage. Darunter kannst du einzelne Farben ändern.", "The starting point. Change single colours below."), themes),
+            BaseColorRow(Loc.T("Akzent", "Accent"), Loc.T("Leuchtende Pads, offene Kategorie, Markierungen", "Lit pads, open category, highlights"),
+                t => t.Accent, (t, v) => t with { Accent = v }, Palette.Make(c.Theme).Accent),
+            BaseColorRow(Loc.T("Hintergrund", "Background"), Loc.T("Panel, Schnellsuche, Einstellungen", "Panel, quick search, settings"),
+                t => t.Background, (t, v) => t with { Background = v }, Palette.Make(c.Theme).PanelSurface),
+            BaseColorRow(Loc.T("Pads & Zeilen", "Pads & rows"), Loc.T("Die Fläche jedes Eintrags", "The face of every entry"),
+                t => t.Pads, (t, v) => t with { Pads = v }, Palette.Make(c.Theme).PanelRow),
+            BaseColorRow(Loc.T("Text", "Text"), Loc.T("Namen und Beschriftungen", "Names and labels"),
+                t => t.Text, (t, v) => t with { Text = v }, Palette.Make(c.Theme).TextPrimary),
+        };
+        if (c.ThemeColors != null)
+            colorRows.Add(UI.Row(Loc.T("Alle Farben zurücksetzen", "Reset all colours"), null, UI.SmallButton(Loc.T("Zurücksetzen", "Reset"), () => { c.ThemeColors = null; Changed(); })));
+        panel.Children.Add(UI.Card(colorRows.ToArray()));
+
+        // Your colours
+        panel.Children.Add(UI.GroupHeader("\uEF3C", Loc.T("Eigene Farben", "Your colours"),
+            Loc.T("Erscheinen im Farbmenü von Einträgen, Ordnern und Kategorien unter den fertigen Farben. Rechtsklick entfernt eine Farbe.",
+                  "Show up in the colour menu of entries, folders and categories, below the ready-made colours. Right-click to remove one.")));
+        var swatches = new WrapPanel { Margin = new Thickness(16, 14, 16, 14) };
+        foreach (var hex in c.CustomColors.ToList())
+        {
+            var dot = new Border
+            {
+                Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Margin = new Thickness(0, 0, 8, 0), Background = Theme.B(Theme.Hex(hex) ?? Colors.Transparent),
+                BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), ToolTip = hex, Cursor = Cursors.Hand,
+            };
+            dot.MouseRightButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                UI.Menu(dot, new[] { new UI.MenuItem(Loc.T("Farbe entfernen", "Remove colour"), () => { c.RemoveCustomColor(hex); Changed(); }) });
+            };
+            swatches.Children.Add(dot);
+        }
+        var plus = new Border
+        {
+            Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), Cursor = Cursors.Hand,
+            Background = Brushes.Transparent, ToolTip = Loc.T("Farbe mischen", "Mix a colour"),
+            Child = new TextBlock { Text = "+", FontSize = 15, FontWeight = FontWeights.Bold, Foreground = Theme.TextSecondary, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        };
+        plus.MouseLeftButtonUp += (_, _) =>
+        {
+            if (ColorWheel.Pick(Window, Loc.T("Eigene Farbe", "Custom colour"), null) is { } hex) { c.AddCustomColor(hex); Changed(); }
+        };
+        swatches.Children.Add(plus);
+        panel.Children.Add(UI.Card(swatches));
+        return UI.PageColumn(panel);
+    }
+
+    /// <summary>One base colour: its swatch opens the colour wheel (live preview while dragging), the arrow goes back to the theme's.</summary>
+    UIElement BaseColorRow(string title, string detail, Func<ThemeColors, string?> get, Func<ThemeColors, string?, ThemeColors> set, Color themeDefault)
+    {
+        var c = Model.Config;
+        var own = get(c.ThemeColorSettings);
+        var shown = Theme.Hex(own) ?? themeDefault;
+        var line = new StackPanel { Orientation = Orientation.Horizontal };
+        if (own != null)
+        {
+            var reset = UI.IconButton("\uE7A7", () => { c.ThemeColorSettings = set(c.ThemeColorSettings, null); Changed(); }, Loc.T("Farbe des Designs verwenden", "Use the theme's colour"));
+            reset.Margin = new Thickness(0, 0, 8, 0);
+            line.Children.Add(reset);
+        }
+        var inner = new StackPanel { Orientation = Orientation.Horizontal };
+        inner.Children.Add(new Border { Width = 36, Height = 20, CornerRadius = new CornerRadius(5), Background = Theme.B(shown), BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1) });
+        var label = UI.Text(own ?? Loc.T("Design", "Theme"), 12, Theme.TextSecondary);
+        label.Width = 70;
+        label.Margin = new Thickness(10, 0, 0, 0);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        inner.Children.Add(label);
+        var button = new Border
+        {
+            Child = inner, Padding = new Thickness(8, 5, 8, 5), CornerRadius = new CornerRadius(Theme.Radius(6)), Background = UI.Raised, Cursor = Cursors.Hand,
+            ToolTip = Loc.T("Farbrad öffnen", "Open the colour wheel"),
+        };
+        button.MouseLeftButtonUp += (_, _) =>
+        {
+            var before = c.ThemeColors;
+            void Preview(string hex) { c.ThemeColorSettings = set(c.ThemeColorSettings, hex); Theme.Apply(c.Theme, c.ThemeColors); Window.Redraw(); }
+            var picked = ColorWheel.Pick(Window, title, Theme.ToHex(shown), Preview);
+            c.ThemeColors = before;
+            if (picked != null) c.ThemeColorSettings = set(c.ThemeColorSettings, picked);
+            Changed();
+        };
+        line.Children.Add(button);
+        return UI.Row(title, detail, line);
+    }
+
+    static FrameworkElement SizePreview(LauncherConfig c)
+    {
+        var page = c.PanelPage;
+        var grid = c.PanelStyle == PanelStyle.Grid;
+        var cellW = grid ? 9.0 : Math.Max(14, 56.0 / page.Columns);
+        var cellH = grid ? 9.0 : 4.0;
+        var g = new Grid();
+        for (var x = 0; x < page.Columns; x++) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(cellW + 3) });
+        for (var y = 0; y < page.Rows; y++) g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(cellH + 3) });
+        for (var slot = 0; slot < page.Size; slot++)
+        {
+            var (row, column) = page.Position(slot);
+            var key = grid ? row < 3 && column < 3 : slot < 9;
+            var cell = new Border
+            {
+                Width = cellW, Height = cellH, CornerRadius = new CornerRadius(grid ? 2 : 1),
+                Background = key ? Theme.Accent : Theme.Ink(0.2), Margin = new Thickness(0, 0, 3, 3),
+            };
+            Grid.SetRow(cell, row);
+            Grid.SetColumn(cell, column);
+            g.Children.Add(cell);
+        }
+        return new Border
+        {
+            Child = new Viewbox { Child = g, StretchDirection = StretchDirection.DownOnly, MaxWidth = 92, MaxHeight = 70 },
+            Padding = new Thickness(12, 10, 9, 7), CornerRadius = new CornerRadius(Theme.Radius(8)), Background = UI.Canvas,
+            BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center,
+        };
+    }
+}

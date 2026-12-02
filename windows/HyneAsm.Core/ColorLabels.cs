@@ -23,7 +23,37 @@ public static class ColorPalette
         new("gray", "Grau", "Gray", 0.62, 0.62, 0.62),
     };
 
-    public static ColorDef? Color(string? id) => All.FirstOrDefault(c => Text.Equal(c.Id, id));
+    /// <summary>A built-in label, or a colour of the user's own: its id is the colour itself ("#RRGGBB").</summary>
+    public static ColorDef? Color(string? id)
+    {
+        if (id != null && ColorHex.Parse(id) is { } rgb)
+            return new ColorDef(ColorHex.Format(rgb), "Eigene Farbe", "Custom colour", rgb.Red, rgb.Green, rgb.Blue);
+        return All.FirstOrDefault(c => Text.Equal(c.Id, id));
+    }
+
+    public static bool IsCustom(string? id) => id != null && ColorHex.Parse(id) != null;
+
+    /// <summary>How many colours of the user's own the picker keeps (newest first).</summary>
+    public const int CustomLimit = 16;
+}
+
+/// <summary>"#RRGGBB" colours (custom labels, changed theme colours).</summary>
+public static class ColorHex
+{
+    public static (double Red, double Green, double Blue)? Parse(string text)
+    {
+        var s = text.Trim(' ');
+        if (!s.StartsWith('#')) return null;
+        s = s[1..];
+        if (s.Length != 6 || !uint.TryParse(s, System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out var v)) return null;
+        return (((v >> 16) & 0xFF) / 255.0, ((v >> 8) & 0xFF) / 255.0, (v & 0xFF) / 255.0);
+    }
+
+    public static string Format((double Red, double Green, double Blue) c)
+    {
+        static int Byte(double x) => (int)Math.Round(Math.Min(Math.Max(x, 0), 1) * 255, MidpointRounding.AwayFromZero);
+        return $"#{Byte(c.Red):X2}{Byte(c.Green):X2}{Byte(c.Blue):X2}";
+    }
 }
 
 /// <summary>Colors that apply to a whole group of plugins — also to ones added later and to search hits.</summary>
@@ -97,4 +127,23 @@ public sealed partial record LauncherConfig
         foreach (var (k, v) in ColorRules) if (Text.Equal(k, key)) return v;
         return null;
     }
+}
+
+public sealed partial record LauncherConfig
+{
+    /// <summary>Remembers a colour the user mixed, newest first, without duplicates.</summary>
+    public void AddCustomColor(string hex)
+    {
+        if (ColorHex.Parse(hex) is not { } rgb) return;
+        var id = ColorHex.Format(rgb);
+        CustomColors.RemoveAll(c => string.Equals(c, id, StringComparison.OrdinalIgnoreCase));
+        CustomColors.Insert(0, id);
+        if (CustomColors.Count > ColorPalette.CustomLimit) CustomColors.RemoveRange(ColorPalette.CustomLimit, CustomColors.Count - ColorPalette.CustomLimit);
+    }
+
+    public void RemoveCustomColor(string hex) => CustomColors.RemoveAll(c => string.Equals(c, hex, StringComparison.OrdinalIgnoreCase));
+
+    public void SetCategoryIcon(Guid id, string? iconID) { if (Categories.FirstOrDefault(c => c.Id == id) is { } c) c.IconID = iconID; }
+
+    public void SetCategoryColor(Guid id, string? colorID) { if (Categories.FirstOrDefault(c => c.Id == id) is { } c) c.ColorID = colorID; }
 }

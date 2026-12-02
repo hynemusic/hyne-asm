@@ -21,6 +21,7 @@ static class Program
         using var single = new Mutex(true, @"Local\HyneAsm.SingleInstance", out var first);
         if (!first) { Forward(args); return 0; }
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        ScrollStyle.Install(app);
         var shell = Shell.Create(app.Dispatcher, args);
         if (shell == null) return 1;
         app.Run();

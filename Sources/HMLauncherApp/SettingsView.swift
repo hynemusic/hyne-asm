@@ -40,6 +40,8 @@ struct SettingsView: View {
     @State private var selection: Set<UUID> = []
     @State private var selectionAnchor: UUID?
     @State private var bulkIcons = false
+    /// Category whose icon picker is open (context menu → Choose Icon).
+    @State private var categoryIconFor: UUID?
     @State private var dropCategory: UUID?
     /// Open chain builder: nil id = new chain in the current category.
     @State private var chainEditor: ChainEditTarget?
@@ -75,6 +77,7 @@ struct SettingsView: View {
                 case 4: StatsPage(model: model, catalog: catalog)
                 case 5: SearchTuningPage(model: model, catalog: catalog)
                 case 6: BehaviorPage(model: model, server: model.streamDeck)
+                case 7: CustomizePage(model: model)
                 default: ShortcutsPage(model: model, catalog: catalog, request: $shortcutRequest)
                 }
             }
@@ -577,9 +580,9 @@ struct SettingsView: View {
     private func categoryRow(_ c: HMLauncherCore.Category) -> some View {
         let selected = c.id == categoryID
         HStack(spacing: DS.Space.s) {
-            Image(systemName: c.isFavorites ? "star.fill" : "folder")
+            Image.icon(c.iconID.map(IconCatalog.symbolName(for:)) ?? (c.isFavorites ? "star.fill" : "folder"), size: 14)
                 .font(.system(size: 12))
-                .foregroundColor(c.isFavorites || selected ? .accent : DS.textTertiary).frame(width: 16)
+                .foregroundColor(Color(label: c.colorID) ?? (c.isFavorites || selected ? .accent : DS.textTertiary)).frame(width: 16)
             if renamingCategory == c.id {
                 InlineNameField(initial: c.name,
                                 onCommit: { model.config.renameCategory(c.id, to: $0); renamingCategory = nil },
@@ -602,6 +605,9 @@ struct SettingsView: View {
         .overlay(alignment: categoryMarker?.after == true ? .bottom : .top) {
             if categoryMarker?.id == c.id { Rectangle().fill(Color.accent).frame(height: 3).offset(y: categoryMarker?.after == true ? 3 : -3) }
         }
+        .popover(isPresented: Binding(get: { categoryIconFor == c.id }, set: { if !$0 { categoryIconFor = nil } }), arrowEdge: .trailing) {
+            IconPicker(selected: c.iconID ?? "") { model.config.setCategoryIcon(c.id, iconID: $0); categoryIconFor = nil }
+        }
         .modifier(CategoryDragSource(enabled: !c.isFavorites, id: c.id, name: c.name))
         .onDrop(of: [categoryDragType, browserDragType, entriesDragType, .fileURL, .text], delegate: CategoryDropDelegate(
             category: c.id, isFavorites: c.isFavorites,
@@ -611,6 +617,12 @@ struct SettingsView: View {
             nextCategory: categoryAfter(c.id)))
         .contextMenu {
             Button(Loc.t("Umbenennen", "Rename")) { startRenaming(c.id) }.disabled(c.isFavorites)
+            Button(Loc.t("Icon wählen …", "Choose Icon …")) { categoryIconFor = c.id }
+            if c.iconID != nil { Button(Loc.t("Icon entfernen", "Remove Icon")) { model.config.setCategoryIcon(c.id, iconID: nil) } }
+            ColorMenu(title: Loc.t("Farbe", "Color"), current: c.colorID, allowInherit: false) { picked in
+                model.config.setCategoryColor(c.id, colorID: picked == ColorPalette.noneID ? nil : picked)
+            }
+            Divider()
             Button(Loc.t("Neuer Ordner", "New Folder")) { selectedCategory = c.id; newFolder(in: c.id) }
             Button(Loc.t("Löschen", "Delete"), role: .destructive) {
                 model.config.deleteCategory(c.id)

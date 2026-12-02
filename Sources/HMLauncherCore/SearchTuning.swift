@@ -21,7 +21,34 @@ public struct SearchRule: Codable, Equatable, Identifiable, Sendable {
     var isEmpty: Bool { pinned.isEmpty && hidden.isEmpty }
 }
 
+/// A short form for the search: typing `short` also searches for `target` ("c1" → "console 1").
+public struct SearchAlias: Codable, Equatable, Identifiable, Sendable {
+    public var id = UUID()
+    /// Normalized: lowercase, single spaces.
+    public var short: String
+    public var target: String
+
+    public init(short: String, target: String) {
+        self.short = SearchTuning.normalize(short)
+        self.target = SearchTuning.normalize(target)
+    }
+}
+
 public enum SearchTuning {
+    /// The search the typed text stands for, when it starts with a short form: the longest matching short form is
+    /// replaced by its target, the rest is kept ("c1 comp" → "console 1 comp"). nil = no short form applies.
+    /// A short form matches as a whole word, or while it is still being typed (the whole search is its start).
+    public static func expand(_ query: String, aliases: [SearchAlias]) -> String? {
+        let q = normalize(query)
+        guard !q.isEmpty else { return nil }
+        let match = aliases
+            .filter { !$0.short.isEmpty && !$0.target.isEmpty && $0.short != $0.target }
+            .filter { q == $0.short || q.hasPrefix($0.short + " ") }
+            .max { $0.short.count < $1.short.count }
+        guard let match else { return nil }
+        return match.target + q.dropFirst(match.short.count)
+    }
+
     public static func normalize(_ query: String) -> String {
         query.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
@@ -104,5 +131,22 @@ public extension LauncherConfig {
         searchRules.removeAll { $0.query == q }
         if !rule.isEmpty { searchRules.append(rule) }
         searchRules.sort { $0.query < $1.query }
+    }
+}
+
+public extension LauncherConfig {
+    /// Adds a short form or changes the target of an existing one.
+    mutating func setSearchAlias(short: String, target: String) {
+        let alias = SearchAlias(short: short, target: target)
+        guard !alias.short.isEmpty, !alias.target.isEmpty else { return }
+        if let i = searchAliases.firstIndex(where: { $0.short == alias.short }) {
+            searchAliases[i].target = alias.target
+        } else {
+            searchAliases.append(alias)
+        }
+    }
+
+    mutating func removeSearchAlias(_ id: UUID) {
+        searchAliases.removeAll { $0.id == id }
     }
 }

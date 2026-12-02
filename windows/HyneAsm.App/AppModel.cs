@@ -42,7 +42,7 @@ sealed class AppModel
         Config = loaded;
         WindowsDefaults.Apply(Config, existed);
         Loc.Language = LanguageExtensions.Resolve(Config.Language);
-        Theme.Apply(Config.Theme);
+        Theme.Apply(Config.Theme, Config.ThemeColors);
         lastState = HyneAsm.Core.Json.SwiftJson.Serialize(Config, pretty: false);
         Catalog = new PluginCatalog(PluginCatalog.DefaultCachePath, Client);
         Catalog.ItemsChanged += (_, _) => ui.BeginInvoke(() => { InvalidateSearchIndex(); Changed?.Invoke(); });
@@ -92,7 +92,7 @@ sealed class AppModel
     void Apply()
     {
         Loc.Language = LanguageExtensions.Resolve(Config.Language);
-        Theme.Apply(Config.Theme);
+        Theme.Apply(Config.Theme, Config.ThemeColors);
         InvalidateSearchIndex();
         Save();
         Changed?.Invoke();

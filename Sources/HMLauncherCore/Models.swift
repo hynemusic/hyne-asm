@@ -71,6 +71,9 @@ public struct Category: Codable, Identifiable, Sendable {
     public var name: String
     public var isFavorites: Bool
     public var entries: [Entry]
+    /// Own icon and colour label in the panel's category tabs / column; nil = none (Favorites shows its star).
+    public var iconID: String?
+    public var colorID: String?
 
     public init(name: String, isFavorites: Bool = false, entries: [Entry] = []) {
         id = UUID(); self.name = name; self.isFavorites = isFavorites; self.entries = entries
@@ -158,6 +161,14 @@ public struct LauncherConfig: Codable, Sendable {
     public var panelPage: PanelPage { PanelPage(style: panelStyle, grid: panelGrid, list: panelList) }
     /// Categories as tabs on top of the panel or as a column on its left.
     public var categoryPlacement: CategoryPlacement = .top
+    /// More entries than a page: further pages, or one list that scrolls.
+    public var panelOverflow: PanelOverflow = .pages
+    /// Colours the user mixed ("#RRGGBB"), offered under the built-in labels.
+    public var customColors: [String] = []
+    /// The theme's base colours changed by the user; nil = the theme as designed.
+    public var themeColors: ThemeColors?
+    /// Short forms for the search ("c1" → "console 1").
+    public var searchAliases: [SearchAlias] = []
     /// The welcome window was finished or skipped.
     public var onboardingDone = false
     /// Secret part of every Stream Deck link, so a web page can't trigger commands on the local endpoint.
@@ -203,6 +214,10 @@ public struct LauncherConfig: Codable, Sendable {
         categoryPlacement = (try? c.decodeIfPresent(CategoryPlacement.self, forKey: .categoryPlacement)) ?? .top
         panelStyle = (try? c.decodeIfPresent(PanelStyle.self, forKey: .panelStyle)) ?? .grid
         panelList = (try? c.decodeIfPresent(PanelListSize.self, forKey: .panelList)) ?? .default
+        panelOverflow = (try? c.decodeIfPresent(PanelOverflow.self, forKey: .panelOverflow)) ?? .pages
+        customColors = (try? c.decodeIfPresent([String].self, forKey: .customColors)) ?? []
+        themeColors = try? c.decodeIfPresent(ThemeColors.self, forKey: .themeColors)
+        searchAliases = (try? c.decodeIfPresent([SearchAlias].self, forKey: .searchAliases)) ?? []
         onboardingDone = try c.decodeIfPresent(Bool.self, forKey: .onboardingDone) ?? false
         streamDeckToken = try c.decodeIfPresent(String.self, forKey: .streamDeckToken) ?? LauncherConfig.newToken()
         profiles = try c.decodeIfPresent([Profile].self, forKey: .profiles) ?? []

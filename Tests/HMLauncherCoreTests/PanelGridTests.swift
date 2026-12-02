@@ -42,11 +42,14 @@ final class PanelPageTests: XCTestCase {
         XCTAssertEqual(c.panelStyle, .grid)
         XCTAssertEqual(c.panelPage.size, 9)
         c.panelStyle = .list
-        c.panelList.rows = 12
+        c.panelList.rows = 55
         c.panelList.columns = 0
-        XCTAssertEqual(c.panelList, PanelListSize(columns: 1, rows: 9))
+        XCTAssertEqual(c.panelList, PanelListSize(columns: 1, rows: 40))
+        c.panelList.rows = 12
+        c.panelOverflow = .scroll
         let back = try JSONDecoder().decode(LauncherConfig.self, from: JSONEncoder().encode(c))
         XCTAssertEqual(back.panelStyle, .list)
-        XCTAssertEqual(back.panelPage, PanelPage(columns: 1, rows: 9, columnMajor: true))
+        XCTAssertEqual(back.panelPage, PanelPage(columns: 1, rows: 12, columnMajor: true))
+        XCTAssertEqual(back.panelOverflow, .scroll)
     }
 }

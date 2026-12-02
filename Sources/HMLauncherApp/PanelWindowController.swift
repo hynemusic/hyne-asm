@@ -22,6 +22,12 @@ final class PanelViewModel: ObservableObject {
     @Published var drag: (from: Int, to: Int)?
     /// Favorites gets a star in the tab bar.
     var favoritesID: UUID?
+    /// Each category's own icon and colour label (Settings → right-click a category).
+    var categoryStyles: [UUID: (icon: String?, color: String?)] = [:]
+    /// More entries than a page: pages stacked in one list that scrolls (Settings → Customize).
+    @Published var scrolls = false
+    /// How far the stacked pages are scrolled (for the folder side list's position).
+    var scrollOffset: CGFloat = 0
     init(state: PanelState) { self.state = state }
     func isFavorites(_ id: UUID) -> Bool { id == favoritesID }
 
@@ -148,6 +154,9 @@ final class PanelWindowController {
     func show(at point: CGPoint) {
         viewModel.state = PanelState(config: model.config, index: model.searchIndex, selectedTab: lastTab, usage: model.usage.counts)
         viewModel.favoritesID = model.config.favoritesID
+        viewModel.categoryStyles = Dictionary(uniqueKeysWithValues: model.config.categories.map { ($0.id, (icon: $0.iconID, color: $0.colorID)) })
+        viewModel.scrolls = model.config.panelOverflow == .scroll
+        viewModel.scrollOffset = 0
         viewModel.hovered = nil
         viewModel.drag = nil
         viewModel.page = 0
@@ -170,6 +179,7 @@ final class PanelWindowController {
             viewModel.size = PanelSize(columnWidth: dev[0], itemHeight: dev[1]) // developer aid
         }
         topLeft = point
+        fitRowsToScreen()
         layout()
         panel.orderFrontRegardless()
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -189,7 +199,8 @@ final class PanelWindowController {
                              let sample = ScrollSample(event)
                              let windowNumber = event.windowNumber
                              let handled = MainActor.assumeIsolated { () -> Bool in
-                                 guard let self, windowNumber == self.panel.windowNumber else { return false }
+                                 // The scrolling list scrolls itself; pages turn here.
+                                 guard let self, windowNumber == self.panel.windowNumber, !self.viewModel.scrolls else { return false }
                                  self.viewModel.scroll(sample)
                                  return true
                              }
@@ -300,7 +311,12 @@ final class PanelWindowController {
         guard flyoutFolder != folder || !flyout.isVisible else { return }
         flyoutFolder = folder
         let index = viewModel.state.rows.firstIndex { $0.folderID == folder } ?? 0
-        let item = viewModel.metrics.frame(ofSlot: index)
+        var item = viewModel.metrics.frame(ofSlot: index)
+        if viewModel.scrolls {
+            // Pages are stacked: move down to the folder's page, then up by what is scrolled away.
+            let m = viewModel.metrics
+            item.origin.y += CGFloat(index / m.page.size) * (m.height + m.vSpacing) - viewModel.scrollOffset
+        }
         let padX = panel.frame.minX + PanelView.gridMinX(viewModel.placement) + item.minX
         let padTop = panel.frame.maxY - PanelView.gridTopInset(viewModel.placement) - item.minY
         let padFrame = NSRect(x: padX, y: padTop - item.height, width: item.width, height: item.height)
@@ -347,6 +363,19 @@ final class PanelWindowController {
         for ch in viewModel.state.filter { _ = state.handle(.character(ch)) }
         viewModel.state = state
         layout()
+    }
+
+    /// Long columns (up to 40 rows) are cut to what fits on the screen under the mouse; the rest goes on further
+    /// pages or further down the scrolling list.
+    private func fitRowsToScreen() {
+        let screen = NSScreen.screens.first { $0.frame.contains(topLeft) } ?? NSScreen.main
+        guard let available = screen?.visibleFrame.height else { return }
+        let m = viewModel.metrics
+        let chrome = PanelView.size(m, placement: viewModel.placement).height - m.height
+        let fit = Int((available - chrome - 8 + m.vSpacing) / (m.itemHeight + m.vSpacing))
+        let page = viewModel.pageLayout
+        guard fit >= 1, page.rows > fit else { return }
+        viewModel.pageLayout = PanelPage(columns: page.columns, rows: fit, columnMajor: page.columnMajor)
     }
 
     /// Always one page of 3×3 pads; the top-left corner stays at the click, clamped to the screen.

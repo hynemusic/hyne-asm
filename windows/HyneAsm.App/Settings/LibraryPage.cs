@@ -28,6 +28,8 @@ sealed class LibraryPage : Page
     FrameworkElement? searchField;
     readonly ScrollViewer browserScroll = UI.Scroll(new StackPanel());
     readonly ScrollViewer previewScroll = UI.Scroll(new StackPanel());
+    /// <summary>Kept across redraws so a click on a category doesn't jump the list back to the top.</summary>
+    readonly ScrollViewer categoryScroll = UI.Scroll(new StackPanel());
     Point dragStart;
 
     public LibraryPage(AppModel model, SettingsWindow window) : base(model, window) { }
@@ -125,7 +127,7 @@ sealed class LibraryPage : Page
         var head = new StackPanel();
         head.Children.Add(HeadWithAccessory(Loc.T("Plugins & Presets", "Plugins & Presets"), Loc.Number(Model.Catalog.Items.Count),
             LibraryLocationsPopup.Button(() => Model.Hello?.LiveVersion, Model.RefreshCatalog),
-            UI.IconButton("\uE713", () => Window.Select(4), Loc.T("Ordner für eigene Presets (Verhalten)", "Folder for your presets (Behavior)")),
+            UI.IconButton("\uE713", () => Window.Select(5), Loc.T("Ordner für eigene Presets (Verhalten)", "Folder for your presets (Behavior)")),
             UI.IconButton("", Model.RefreshCatalog, Loc.T("Live-Liste neu laden", "Reload Live's list"))));
         head.Children.Add(field);
         field.Margin = new Thickness(0, 0, 0, 12);
@@ -297,7 +299,11 @@ sealed class LibraryPage : Page
         var list = new StackPanel();
         var selected = Selected;
         for (var i = 0; i < cats.Count; i++) list.Children.Add(CategoryRow(cats[i], i, cats.Count, cats[i].Id == selected?.Id));
-        return Column(head, UI.Scroll(list), null);
+        var offset = categoryScroll.VerticalOffset;
+        categoryScroll.Content = list;
+        Detach(categoryScroll);
+        categoryScroll.Dispatcher.BeginInvoke(() => categoryScroll.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
+        return Column(head, categoryScroll, null);
     }
 
     FrameworkElement CategoryRow(Category c, int index, int count, bool selected)
@@ -306,7 +312,10 @@ sealed class LibraryPage : Page
         var n = UI.Text(c.Entries.Count.ToString(), 12.5, Theme.TextTertiary);
         DockPanel.SetDock(n, Dock.Right);
         line.Children.Add(n);
-        var icon = UI.Icon(c.IsFavorites ? "" : "", 13, c.IsFavorites ? Theme.Accent : Theme.TextTertiary);
+        var label = Theme.LabelColor(c.ColorID);
+        FrameworkElement icon = c.IconID is { } own
+            ? Theme.Icon(own, 13, label is { } lc ? Theme.B(lc) : selected ? Theme.Accent : Theme.TextTertiary)
+            : UI.Icon(c.IsFavorites ? "" : "", 13, label is { } lc2 ? Theme.B(lc2) : c.IsFavorites ? Theme.Accent : Theme.TextTertiary);
         icon.Width = 28;
         DockPanel.SetDock(icon, Dock.Left);
         line.Children.Add(icon);
@@ -332,6 +341,9 @@ sealed class LibraryPage : Page
             var items = new List<UI.MenuItem>
             {
                 new(Loc.T("Umbenennen …", "Rename …"), () => { if (UI.Ask(Window, Loc.T("Kategorie umbenennen", "Rename category"), c.Name) is { Length: > 0 } name) { Model.Config.RenameCategory(c.Id, name); Changed(); } }, Glyph: ""),
+                new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPickerPopup.Show(row, c.IconID ?? "", icon => { Model.Config.SetCategoryIcon(c.Id, icon); Changed(); }), Glyph: IconGlyphs.Glyph(c.IconID ?? "generic")),
+                new(Loc.T("Icon entfernen", "Remove icon"), c.IconID != null ? () => { Model.Config.SetCategoryIcon(c.Id, null); Changed(); } : null),
+                new(Loc.T("Farbe", "Colour"), Submenu: ColorChoices.Items(Model, Window, c.ColorID, color => { Model.Config.SetCategoryColor(c.Id, color); Changed(); }, Loc.T("Keine", "None")), Glyph: ""),
                 new(Loc.T("Nach oben", "Move up"), index > 0 ? () => { Model.Config.MoveCategory(index, index - 1); Changed(); } : null, Glyph: ""),
                 new(Loc.T("Nach unten", "Move down"), index < count - 1 ? () => { Model.Config.MoveCategory(index, index + 1); Changed(); } : null, Glyph: ""),
             };
@@ -853,8 +865,8 @@ sealed class LibraryPage : Page
             items.Add(new(Loc.T("Umbenennen …", "Rename …"), () => Rename(category, e), Glyph: ""));
         }
         items.Add(new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPicker(at, category, ids, e.IconID), Glyph: IconGlyphs.Glyph(e.IconID)));
-        items.Add(new(Loc.T("Farbe", "Colour"), Submenu: new[] { new UI.MenuItem(Loc.T("Keine (Regel folgen)", "None (follow the rules)"), () => SetColor(category, ids, null), Checked: e.ColorID == null) }
-            .Concat(ColorPalette.All.Select(c => new UI.MenuItem(c.Label, () => SetColor(category, ids, c.Id), Checked: e.ColorID == c.Id, Swatch: Theme.LabelColor(c.Id)))).ToList(), Glyph: ""));
+        items.Add(new(Loc.T("Farbe", "Colour"), Submenu: ColorChoices.Items(Model, Window, e.ColorID, color => SetColor(category, ids, color),
+            Loc.T("Keine (Regel folgen)", "None (follow the rules)")), Glyph: ""));
         if (!many && !e.IsFolder && e.Action == null && e.Chain == null)
             items.Add(new(Loc.T("Tastenkürzel …", "Shortcut …"), () => ShortcutDialog.Show(Window, Model, Item(e), e.Title), Glyph: ""));
         if (!many && e.IsFolder) items.Add(new(Loc.T("Öffnen", "Open"), () => FolderPopover(at, category, e), Glyph: "\uE8DA"));
@@ -874,56 +886,13 @@ sealed class LibraryPage : Page
         UI.Menu(at, items);
     }
 
-    /// <summary>The icon grid of the Mac (icon and name per tile, the current one lit); applies to every selected entry.</summary>
-    void IconPicker(FrameworkElement at, Category category, List<Guid> ids, string current)
-    {
-        var popup = new System.Windows.Controls.Primitives.Popup
+    /// <summary>The icon grid (search, own icons, import); applies to every selected entry.</summary>
+    void IconPicker(FrameworkElement at, Category category, List<Guid> ids, string current) =>
+        IconPickerPopup.Show(at, current, icon =>
         {
-            PlacementTarget = at, Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint, StaysOpen = false, AllowsTransparency = true,
-        };
-        var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 6 };
-        foreach (var id in IconCatalog.AllIDs)
-        {
-            var selected = id == current;
-            var icon = id;
-            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var glyph = Theme.Icon(id, 24, Theme.TextPrimary);
-            glyph.Height = 30;
-            stack.Children.Add(glyph);
-            var label = UI.Text(IconGlyphs.Label(id), 13.5, Theme.TextPrimary, FontWeights.Medium);
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            label.Margin = new Thickness(0, 6, 0, 0);
-            stack.Children.Add(label);
-            var inner = new Grid();
-            inner.Children.Add(stack);
-            if (selected) inner.Children.Add(new Border { Height = 3, VerticalAlignment = VerticalAlignment.Bottom, Background = Theme.Accent });
-            var tile = new Border
-            {
-                Width = 132, Height = 102, Margin = new Thickness(6), CornerRadius = new CornerRadius(Theme.Radius(8)), Cursor = Cursors.Hand, Child = inner,
-                Background = selected ? UI.AccentTint(0.38) : UI.Raised, ClipToBounds = true,
-            };
-            if (!selected)
-            {
-                tile.MouseEnter += (_, _) => tile.Background = UI.Hover;
-                tile.MouseLeave += (_, _) => tile.Background = UI.Raised;
-            }
-            tile.MouseLeftButtonUp += (_, _) =>
-            {
-                popup.IsOpen = false;
-                foreach (var entry in ids) Model.Config.SetIcon(icon, entry, category.Id);
-                Changed();
-            };
-            grid.Children.Add(tile);
-        }
-        popup.Child = new Border
-        {
-            Background = UI.Surface, BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Theme.Radius(14)),
-            Padding = new Thickness(8), Margin = new Thickness(0, 0, 14, 14),
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 22, ShadowDepth = 5, Opacity = 0.5, Color = Colors.Black },
-            Child = new ScrollViewer { Content = grid, MaxHeight = 620, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-        };
-        popup.IsOpen = true;
-    }
+            foreach (var entry in ids) Model.Config.SetIcon(icon, entry, category.Id);
+            Changed();
+        });
 
     void SetColor(Category category, List<Guid> ids, string? color)
     {

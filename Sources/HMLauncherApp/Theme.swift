@@ -64,7 +64,7 @@ struct LauncherPad<Badges: View>: View {
         let shape = RoundedRectangle(cornerRadius: CGFloat(8).themedRadius)
         let lit = color ?? Color.accent
         VStack(spacing: 6) {
-            Image(systemName: symbol)
+            Image.icon(symbol, size: 18)
                 .font(.themed(17, .medium))
                 .foregroundColor(active ? Self.onLit.opacity(0.75) : (color ?? DS.textTertiary))
                 .frame(height: 20)
@@ -167,7 +167,7 @@ struct LauncherListRow<Badges: View>: View {
                     .foregroundColor(active ? Self.onLit.opacity(0.65) : DS.textTertiary)
                     .frame(width: 12, alignment: .leading)
             }
-            Image(systemName: symbol)
+            Image.icon(symbol, size: 16)
                 .font(.themed(15, .medium))
                 .foregroundColor(active ? Self.onLit.opacity(0.75) : (color ?? DS.textTertiary))
                 .frame(width: 20)
@@ -273,6 +273,19 @@ struct ColorMenu: View {
                     Label { Text(def.label + (current == def.id ? "  ✓" : "")) } icon: { colorDot(def) }
                 }
             }
+            if !CustomColors.list.isEmpty {
+                Divider()
+                ForEach(CustomColors.list, id: \.self) { hex in
+                    if let def = ColorPalette.color(hex) {
+                        Button { onPick(def.id) } label: {
+                            Label { Text(hex + (current?.caseInsensitiveCompare(hex) == .orderedSame ? "  ✓" : "")) } icon: { colorDot(def) }
+                        }
+                    }
+                }
+            }
+            Button(Loc.t("Eigene Farbe …", "Custom Color …")) {
+                ColorWell.shared.open(initial: current.flatMap(ColorPalette.color).map { ColorHex.format(($0.red, $0.green, $0.blue)) }) { onPick($0) }
+            }
             Divider()
             Button(Loc.t("Keine Farbe", "No Color")) { onPick(ColorPalette.noneID) }
             if allowInherit {
@@ -282,3 +295,60 @@ struct ColorMenu: View {
     }
 }
 
+
+/// The user's own colours for the colour menus (kept in sync with the config by `AppModel`).
+@MainActor
+enum CustomColors {
+    static var list: [String] = []
+    /// Remembers a colour mixed in the colour panel (newest first in the menus).
+    static var remember: (String) -> Void = { _ in }
+}
+
+/// The system colour panel (colour wheel) for a custom colour: every change is applied right away, and the last one
+/// is remembered under "Custom colours" when the panel closes.
+@MainActor
+final class ColorWell: NSObject {
+    static let shared = ColorWell()
+    private var onChange: ((String) -> Void)?
+    private var last: String?
+    private var rememberOnClose = true
+    private var closeObserver: NSObjectProtocol?
+    private var active = false
+
+    func open(initial: String?, remember: Bool = true, onChange: @escaping (String) -> Void) {
+        finish()
+        self.onChange = onChange
+        rememberOnClose = remember
+        last = nil
+        let panel = NSColorPanel.shared
+        panel.showsAlpha = false
+        panel.isContinuous = true
+        panel.mode = .wheel
+        if let initial, let c = Palette.rgb(initial) { panel.color = c }
+        panel.setTarget(self)
+        active = true
+        panel.setAction(#selector(changed(_:)))
+        closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: panel, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.finish() }
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        panel.orderFront(nil)
+    }
+
+    @objc private func changed(_ sender: NSColorPanel) {
+        guard let c = sender.color.usingColorSpace(.sRGB) else { return }
+        let hex = ColorHex.format((Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent)))
+        last = hex
+        onChange?(hex)
+    }
+
+    private func finish() {
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+        closeObserver = nil
+        if rememberOnClose, let last { CustomColors.remember(last) }
+        last = nil
+        onChange = nil
+        if active { NSColorPanel.shared.setTarget(nil); NSColorPanel.shared.setAction(nil) }
+        active = false
+    }
+}

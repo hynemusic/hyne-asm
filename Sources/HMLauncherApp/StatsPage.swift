@@ -241,7 +241,7 @@ struct StatsPage: View {
 
     private func rareRow(_ item: RareEntry) -> some View {
         HStack(spacing: DS.Space.m) {
-            Image(systemName: IconCatalog.symbolName(for: item.entry.iconID))
+            Image.icon(IconCatalog.symbolName(for: item.entry.iconID), size: 14)
                 .font(.system(size: 12)).foregroundColor(DS.textSecondary)
                 .frame(width: 28, height: 28)
                 .background(RoundedRectangle(cornerRadius: 7).fill(DS.raised))
@@ -284,7 +284,7 @@ struct StatsPage: View {
         let tint = Color(label: stat.colorID)
         return HStack(spacing: DS.Space.m) {
             Text("\(rank + 1)").font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textTertiary).frame(width: 24, alignment: .trailing)
-            Image(systemName: IconCatalog.symbolName(for: stat.iconID))
+            Image.icon(IconCatalog.symbolName(for: stat.iconID), size: 14)
                 .font(.system(size: 12))
                 .foregroundColor(tint ?? DS.textSecondary)
                 .frame(width: 28, height: 28)

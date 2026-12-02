@@ -46,6 +46,7 @@ sealed class SettingsWindow : Window
             (0, "", Loc.T("Bibliothek", "Library"), () => new LibraryPage(model, this)),
             (0, "", Loc.T("Profile", "Profiles"), () => new ProfilesPage(model, this)),
             (0, "", Loc.T("Suche formen", "Shape Search"), () => new SearchPage(model, this)),
+            (1, "\uE790", Loc.T("Anpassen", "Customize"), () => new CustomizePage(model, this)),
             (1, "", Loc.T("Tastenkürzel", "Shortcuts"), () => new ShortcutsPage(model, this)),
             (1, "", Loc.T("Verhalten", "Behavior"), () => new BehaviorPage(model, this)),
             (2, "", Loc.T("Statistik", "Stats"), () => new StatsPage(model, this)),

@@ -62,11 +62,15 @@ public enum CategoryPlacement { Top, Left }
 /// <summary>How the panel shows a page: square pads in a grid, or rows of a list.</summary>
 public enum PanelStyle { Grid, List }
 
-/// <summary>Size of a list page: columns side by side (1–4), each up to 9 rows (keys 1–9 run down the first column).</summary>
+/// <summary>What happens when a category holds more entries than one page: further pages (swipe, scroll wheel, edges),
+/// or the pages stacked under each other in one list that scrolls.</summary>
+public enum PanelOverflow { Pages, Scroll }
+
+/// <summary>Size of a list page: columns side by side (1–4), each up to 40 rows (keys 1–9 run down the first column).</summary>
 public sealed record PanelListSize
 {
     public static readonly (int Lower, int Upper) ColumnRange = (1, 4);
-    public static readonly (int Lower, int Upper) RowRange = (2, 9);
+    public static readonly (int Lower, int Upper) RowRange = (2, 40);
     /// <summary>A fresh copy of the default on every call.</summary>
     public static PanelListSize Default => new(2, 9);
 

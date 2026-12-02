@@ -65,6 +65,8 @@ struct SearchTuningPage: View {
     @ObservedObject var catalog: PluginCatalog
     @State private var query = Dev.env("HM_SEARCH_QUERY") ?? "" // developer aid for screenshots
     @State private var addingPin = false
+    @State private var newShort = ""
+    @State private var newTarget = ""
 
     private var normalized: String { SearchTuning.normalize(query) }
     private var effectiveRule: SearchRule? { SearchTuning.rule(for: query, in: model.config.searchRules) }
@@ -86,7 +88,13 @@ struct SearchTuningPage: View {
                     if normalized.isEmpty { emptyState } else { resultsCard }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
-                rulesColumn.frame(width: 280)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DS.Space.xl) {
+                        aliasesColumn
+                        rulesColumn
+                    }
+                }
+                .frame(width: 300)
             }
         }
     }
@@ -112,6 +120,10 @@ struct SearchTuningPage: View {
             HStack {
                 SectionLabel(text: Loc.t("Treffer für „\(normalized)“", "Results for “\(normalized)”"))
                 Spacer()
+                if let expanded = SearchTuning.expand(query, aliases: model.config.searchAliases) {
+                    Text(Loc.t("Sucht auch „\(expanded)“", "Also searches “\(expanded)”"))
+                        .font(DS.Font.caption).foregroundColor(.accent)
+                }
                 if let rule, rule.query != normalized {
                     Text(Loc.t("Regel von „\(rule.query)“ gilt", "Rule for “\(rule.query)” applies"))
                         .font(DS.Font.caption).foregroundColor(.accent)
@@ -152,7 +164,7 @@ struct SearchTuningPage: View {
                 .foregroundColor(isPinned ? .onAccent : DS.textSecondary)
                 .frame(width: 18, height: 18)
                 .background(RoundedRectangle(cornerRadius: 5).fill(isPinned ? Color.accent : (index < 9 ? DS.raised : .clear)))
-            Image(systemName: IconCatalog.symbolName(for: r.iconID))
+            Image.icon(IconCatalog.symbolName(for: r.iconID), size: 14)
                 .font(.system(size: 12)).foregroundColor(Color(label: r.colorID) ?? DS.textSecondary)
                 .frame(width: 28, height: 28)
                 .background(RoundedRectangle(cornerRadius: 7).fill(DS.raised))
@@ -213,6 +225,67 @@ struct SearchTuningPage: View {
             .background(DS.canvas.opacity(0.5))
             .hairline(.top)
         }
+    }
+
+    // MARK: Rules
+
+    // MARK: Short forms
+
+    /// "c1" → "console 1": typing the short form also finds what it stands for (first), in the panel and the quick search.
+    private var aliasesColumn: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            SectionLabel(text: Loc.t("Kürzel", "Short forms"))
+            VStack(alignment: .leading, spacing: DS.Space.s) {
+                Text(Loc.t("Ein Kürzel sucht zusätzlich nach dem, wofür es steht. Beispiel: „c1“ findet „Console 1“.",
+                           "A short form also searches for what it stands for. Example: “c1” finds “Console 1”."))
+                    .font(DS.Font.caption).foregroundColor(DS.textTertiary).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    TextField(Loc.t("Kürzel", "Short"), text: $newShort).frame(width: 64)
+                    Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).foregroundColor(DS.textTertiary)
+                    TextField(Loc.t("steht für …", "stands for …"), text: $newTarget).onSubmit(addAlias)
+                    Button(action: addAlias) { Image(systemName: "plus") }
+                        .disabled(SearchTuning.normalize(newShort).isEmpty || SearchTuning.normalize(newTarget).isEmpty)
+                        .help(Loc.t("Kürzel hinzufügen", "Add short form"))
+                }
+                .textFieldStyle(.roundedBorder).controlSize(.small)
+                if !model.config.searchAliases.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(Array(model.config.searchAliases.enumerated()), id: \.element.id) { i, alias in
+                            if i > 0 { Rectangle().fill(DS.hairline).frame(height: 1) }
+                            aliasRow(alias)
+                        }
+                    }
+                    .plate(lit: false, radius: DS.Radius.m, filled: true)
+                }
+            }
+            .dsCard(padding: DS.Space.m)
+        }
+    }
+
+    private func addAlias() {
+        model.config.setSearchAlias(short: newShort, target: newTarget)
+        query = SearchTuning.normalize(newShort)
+        newShort = ""; newTarget = ""
+    }
+
+    private func aliasRow(_ alias: SearchAlias) -> some View {
+        HStack(spacing: DS.Space.s) {
+            Button { query = alias.short } label: {
+                HStack(spacing: 6) {
+                    Text(alias.short).font(DS.Font.code).foregroundColor(DS.textPrimary)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 5).fill(DS.raised))
+                    Image(systemName: "arrow.right").font(.system(size: 9, weight: .semibold)).foregroundColor(DS.textTertiary)
+                    Text(alias.target).font(DS.Font.caption).foregroundColor(DS.textSecondary).lineLimit(1)
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            IconButton(symbol: "trash", help: Loc.t("Kürzel löschen", "Delete short form")) { model.config.removeSearchAlias(alias.id) }
+        }
+        .padding(.horizontal, DS.Space.s)
+        .frame(height: 34)
     }
 
     // MARK: Rules

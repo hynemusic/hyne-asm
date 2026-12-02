@@ -92,6 +92,7 @@ struct PanelView: View {
     /// Swiping the pointer into the right strip turns the page at once; resting on a strip turns it after a
     /// moment and keeps turning while the pointer stays.
     private func edgeTracking(_ phase: HoverPhase) {
+        guard !viewModel.scrolls else { return }
         switch phase {
         case .active(let point):
             let now = ProcessInfo.processInfo.systemUptime
@@ -159,9 +160,9 @@ struct PanelView: View {
         .onChange(of: viewModel.state.filter) { _ in viewModel.page = 0 }
         .onChange(of: viewModel.state.openFolderID) { _ in viewModel.page = 0 }
         .onChange(of: viewModel.state.highlighted) { h in
-            // The keyboard highlight brings its page into view.
+            // The keyboard highlight brings its page into view (the scrolling list scrolls to it itself).
             let size = viewModel.metrics.page.size
-            if let h, h / size != viewModel.page { turn(to: h / size) }
+            if !viewModel.scrolls, let h, h / size != viewModel.page { turn(to: h / size) }
         }
     }
 
@@ -171,7 +172,7 @@ struct PanelView: View {
     /// Strips right and left of the pads; a chevron shows when there is a page that way. What the pointer does
     /// there is handled by `edgeTracking` on the whole panel.
     private func edgeStrip(_ direction: Int) -> some View {
-        let possible = direction > 0 ? viewModel.page < pageCount - 1 : viewModel.page > 0
+        let possible = !viewModel.scrolls && (direction > 0 ? viewModel.page < pageCount - 1 : viewModel.page > 0)
         return ZStack {
             if possible {
                 Image(systemName: direction > 0 ? "chevron.compact.right" : "chevron.compact.left")
@@ -182,7 +183,7 @@ struct PanelView: View {
         }
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
-        .onTapGesture { turn(to: viewModel.page + direction) }
+        .onTapGesture { if !viewModel.scrolls { turn(to: viewModel.page + direction) } }
     }
 
     /// Categories on top: the tabs, or while searching the search field, or an open folder.
@@ -279,7 +280,7 @@ struct PanelView: View {
             .lineLimit(1)
             .allowsHitTesting(false)
             Spacer(minLength: 6)
-            if pageCount > 1 { pageDots }
+            if pageCount > 1 && !viewModel.scrolls { pageDots }
         }
         .padding(.leading, 2).padding(.trailing, 4)
         .frame(maxWidth: .infinity, minHeight: Self.footerHeight, maxHeight: Self.footerHeight)
@@ -353,10 +354,8 @@ struct PanelView: View {
         let selected = index == viewModel.state.selectedTab
         return Button { onSelectTab(index) } label: {
             HStack(spacing: 6) {
-                led(selected)
-                if case .category(let id, _) = viewModel.state.tabs[index], viewModel.isFavorites(id) {
-                    Image(systemName: "star.fill").font(.themed(9.5)).foregroundColor(selected ? .accent : DS.textTertiary)
-                }
+                led(selected, color: tabColor(index))
+                tabIcon(index, selected: selected)
                 Text(title(of: index))
                     .font(selected ? DS.Font.columnTitle : DS.Font.bodyStrong)
                     .foregroundColor(selected ? DS.textPrimary : DS.textTertiary)
@@ -374,11 +373,30 @@ struct PanelView: View {
     }
 
     /// LED: lit (with a glow) on the open category, dark on the others.
-    private func led(_ on: Bool) -> some View {
-        Circle()
-            .fill(on ? Color.accent : Color.ink.opacity(0.16))
+    private func led(_ on: Bool, color: Color? = nil) -> some View {
+        let lit = color ?? Color.accent
+        return Circle()
+            .fill(on ? lit : (color?.opacity(0.45) ?? Color.ink.opacity(0.16)))
             .frame(width: 6, height: 6)
-            .shadow(color: on ? Color.accent.opacity(0.9) : .clear, radius: 4)
+            .shadow(color: on ? lit.opacity(0.9) : .clear, radius: 4)
+    }
+
+    private func tabStyle(_ index: Int) -> (icon: String?, color: String?)? {
+        guard case .category(let id, _) = viewModel.state.tabs[index] else { return nil }
+        return viewModel.categoryStyles[id]
+    }
+
+    private func tabColor(_ index: Int) -> Color? { Color(label: tabStyle(index)?.color) }
+
+    /// The category's own icon, else the star of Favorites.
+    @ViewBuilder private func tabIcon(_ index: Int, selected: Bool) -> some View {
+        if let icon = tabStyle(index)?.icon {
+            Image.icon(IconCatalog.symbolName(for: icon), size: 12)
+                .font(.themed(11))
+                .foregroundColor(tabColor(index) ?? (selected ? .accent : DS.textTertiary))
+        } else if case .category(let id, _) = viewModel.state.tabs[index], viewModel.isFavorites(id) {
+            Image(systemName: "star.fill").font(.themed(9.5)).foregroundColor(selected ? .accent : DS.textTertiary)
+        }
     }
 
     // MARK: Categories on the left
@@ -421,10 +439,8 @@ struct PanelView: View {
         let selected = index == viewModel.state.selectedTab
         return Button { onSelectTab(index) } label: {
             HStack(spacing: 8) {
-                led(selected)
-                if case .category(let id, _) = viewModel.state.tabs[index], viewModel.isFavorites(id) {
-                    Image(systemName: "star.fill").font(.themed(9.5)).foregroundColor(selected ? .accent : DS.textTertiary)
-                }
+                led(selected, color: tabColor(index))
+                tabIcon(index, selected: selected)
                 Text(title(of: index))
                     .font(selected ? DS.Font.columnTitle : DS.Font.bodyStrong)
                     .foregroundColor(selected ? DS.textPrimary : DS.textTertiary)
@@ -456,6 +472,8 @@ struct PanelView: View {
                 }
                 .font(DS.Font.secondary).foregroundColor(DS.textTertiary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if viewModel.scrolls {
+                scrollingPages(rows)
             } else {
                 page(viewModel.page, rows: rows)
                     .id(viewModel.page)
@@ -467,6 +485,33 @@ struct PanelView: View {
         .frame(width: viewModel.metrics.width, height: viewModel.metrics.height, alignment: .topLeading)
         .clipped()
     }
+
+    /// Every page stacked under each other in one list that scrolls (Settings → Customize → "Scroll"): one page tall,
+    /// the keyboard highlight scrolls into view, a new category / search / folder starts at the top.
+    private func scrollingPages(_ rows: [PanelRow]) -> some View {
+        let m = viewModel.metrics
+        let pages = max(1, (rows.count + m.page.size - 1) / m.page.size)
+        let reset = "\(viewModel.state.selectedTab)|\(viewModel.state.filter)|\(viewModel.state.openFolderID?.uuidString ?? "")"
+        return ScrollViewReader { proxy in
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(alignment: .leading, spacing: m.vSpacing) {
+                    ForEach(0..<pages, id: \.self) { p in page(p, rows: rows) }
+                }
+                .background(GeometryReader { g in
+                    Color.clear.preference(key: PanelScrollOffset.self, value: -g.frame(in: .named(Self.scrollSpace)).minY)
+                })
+            }
+            .coordinateSpace(name: Self.scrollSpace)
+            .onPreferenceChange(PanelScrollOffset.self) { viewModel.scrollOffset = $0 }
+            .onChange(of: viewModel.state.highlighted) { h in
+                guard let h else { return }
+                withAnimation(.easeOut(duration: 0.12)) { proxy.scrollTo(h) }
+            }
+            .id(reset)
+        }
+    }
+
+    private static let scrollSpace = "panelScroll"
 
     /// One page of pads; while an entry is dragged, the others on the page make room for it.
     private func page(_ page: Int, rows: [PanelRow]) -> some View {
@@ -484,8 +529,9 @@ struct PanelView: View {
                         let slot = start + m.page.slot(row: r, column: c)
                         if slot < rows.count {
                             let source = order[slot]
-                            padView(rows[source], index: slot, source: source, reorderable: reorderable)
+                            padView(rows[source], index: slot, source: source, reorderable: reorderable, page: page)
                                 .frame(width: m.itemWidth)
+                                .id(slot)
                         } else {
                             RoundedRectangle(cornerRadius: CGFloat(8).themedRadius)
                                 .strokeBorder(Color.ink.opacity(0.05))
@@ -502,12 +548,12 @@ struct PanelView: View {
     private static let reorderSpace = "panelReorder"
 
     /// Long enough a move to be a drag, not a click; the slot follows the pointer.
-    private func reorderGesture(source: Int, count: Int) -> some Gesture {
+    private func reorderGesture(source: Int, count: Int, page: Int) -> some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .named(Self.reorderSpace))
             .onChanged { value in
                 // Slots of the current page; the page's first entry is the offset.
                 let m = viewModel.metrics
-                let start = viewModel.page * m.page.size
+                let start = page * m.page.size
                 let col = min(max(Int(value.location.x / (m.itemWidth + m.hSpacing)), 0), m.page.columns - 1)
                 let row = min(max(Int(value.location.y / (m.itemHeight + m.vSpacing)), 0), m.page.rows - 1)
                 let to = min(start + m.page.slot(row: row, column: col), max(count - 1, 0))
@@ -562,7 +608,7 @@ struct PanelView: View {
         }
     }
 
-    private func padView(_ row: PanelRow, index: Int, source: Int, reorderable: Bool) -> some View {
+    private func padView(_ row: PanelRow, index: Int, source: Int, reorderable: Bool, page: Int) -> some View {
         let dragged = reorderable && viewModel.drag?.from == source
         let active = dragged || (viewModel.drag == nil && (viewModel.state.highlighted == index || viewModel.hovered == index))
         let number = index % viewModel.metrics.page.size   // keys 1–9 on every page
@@ -585,7 +631,7 @@ struct PanelView: View {
         .scaleEffect(dragged ? 1.02 : 1)
         .shadow(color: .black.opacity(dragged ? 0.35 : 0), radius: 6, y: 2)
         .zIndex(dragged ? 1 : 0)
-        .highPriorityGesture(reorderable ? reorderGesture(source: source, count: viewModel.state.rows.count) : nil)
+        .highPriorityGesture(reorderable ? reorderGesture(source: source, count: viewModel.state.rows.count, page: page) : nil)
         .onHover { inside in
             guard viewModel.drag == nil else { return }
             if inside { viewModel.hovered = index; onHoverRow(row) } else if viewModel.hovered == index { viewModel.hovered = nil }
@@ -633,4 +679,10 @@ struct PageMetrics {
 /// Mutable pointer sample kept outside SwiftUI's change tracking (see `PanelView.pointer`).
 final class PointerSample {
     var value: (x: CGFloat, time: TimeInterval)?
+}
+
+/// How far the panel's scrolling list is scrolled (points from the top).
+private struct PanelScrollOffset: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }

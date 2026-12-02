@@ -110,12 +110,87 @@ struct Palette {
     nonisolated(unsafe) static private(set) var current = Palette.make(.original)
     nonisolated(unsafe) static private(set) var theme: AppTheme = .original
 
+    nonisolated(unsafe) static private(set) var colors: ThemeColors?
+
     /// Switches the palette and the window appearance (menus, alerts, text fields follow light/dark).
-    @MainActor static func apply(_ theme: AppTheme) {
-        guard theme != self.theme || NSApp.appearance == nil else { return }
+    /// `colors` are the base colours the user changed (Settings → Customize); the rest is mixed from them.
+    @MainActor static func apply(_ theme: AppTheme, colors: ThemeColors? = nil) {
+        guard theme != self.theme || colors != self.colors || NSApp.appearance == nil else { return }
         self.theme = theme
-        current = make(theme)
+        self.colors = colors
+        current = make(theme).applying(colors)
         NSApp.appearance = NSAppearance(named: current.isDark ? .darkAqua : .aqua)
+    }
+
+    /// The palette with the user's base colours. Derived colours (secondary text, strokes, hover, pad gradient,
+    /// text on the accent) are mixed from them, so any combination stays readable.
+    func applying(_ colors: ThemeColors?) -> Palette {
+        guard let colors, !colors.isEmpty else { return self }
+        var p = self
+        if let bg = colors.background.flatMap(Self.rgb) {
+            let dark = Self.luminance(bg) < 0.5
+            if dark != p.isDark && colors.text == nil {
+                // The background flipped light/dark: keep the text readable.
+                p.textPrimary = Color(nsColor: dark ? NSColor(white: 0.93, alpha: 1) : NSColor(white: 0.11, alpha: 1))
+                p.textSecondary = Color(nsColor: dark ? NSColor(white: 0.72, alpha: 1) : NSColor(white: 0.34, alpha: 1))
+                p.textTertiary = Color(nsColor: dark ? NSColor(white: 0.55, alpha: 1) : NSColor(white: 0.48, alpha: 1))
+            }
+            p.isDark = dark
+            p.ink = dark ? .white : .black
+            p.hairline = p.ink.opacity(dark ? 0.08 : 0.10)
+            p.panelStroke = p.ink.opacity(dark ? 0.09 : 0.12)
+            p.panelSurface = Color(nsColor: bg)
+            p.surface = Color(nsColor: bg)
+            p.canvas = Color(nsColor: Self.mix(bg, .black, dark ? 0.25 : 0.04))
+            p.sidebar = Color(nsColor: Self.mix(bg, dark ? .white : .black, 0.04))
+            p.keyboardBase = p.canvas
+            if colors.pads == nil {
+                let pads = Self.mix(bg, dark ? .white : .black, dark ? 0.07 : 0.05)
+                p.setPads(pads, dark: dark)
+            }
+        }
+        if let pads = colors.pads.flatMap(Self.rgb) { p.setPads(pads, dark: p.isDark) }
+        if let text = colors.text.flatMap(Self.rgb) {
+            let base = colors.background.flatMap(Self.rgb) ?? NSColor(p.panelSurface)
+            p.textPrimary = Color(nsColor: text)
+            p.textSecondary = Color(nsColor: Self.mix(text, base, 0.28))
+            p.textTertiary = Color(nsColor: Self.mix(text, base, 0.45))
+        }
+        if let accent = colors.accent.flatMap(Self.rgb) {
+            let on = Self.luminance(accent) > 0.55 ? NSColor(white: 0.08, alpha: 1) : .white
+            p.accent = Color(nsColor: accent)
+            p.accentStrong = Color(nsColor: accent)
+            p.onAccent = Color(nsColor: on)
+            p.onAccentStrong = Color(nsColor: on)
+            p.onLitPad = Color(nsColor: on)
+        }
+        return p
+    }
+
+    private mutating func setPads(_ pads: NSColor, dark: Bool) {
+        let ink: NSColor = dark ? .white : .black
+        panelRow = Color(nsColor: pads)
+        raised = Color(nsColor: pads)
+        keyFill = Color(nsColor: pads)
+        hover = Color(nsColor: Self.mix(pads, ink, 0.06))
+        if padTop != nil { padTop = Color(nsColor: Self.mix(pads, ink, 0.05)) }
+        padStripe = Color(nsColor: Self.mix(pads, ink, 0.12))
+    }
+
+    static func rgb(_ hex: String) -> NSColor? {
+        ColorHex.parse(hex).map { NSColor(srgbRed: $0.red, green: $0.green, blue: $0.blue, alpha: 1) }
+    }
+
+    static func mix(_ a: NSColor, _ b: NSColor, _ t: CGFloat) -> NSColor {
+        let a = a.usingColorSpace(.sRGB) ?? a, b = b.usingColorSpace(.sRGB) ?? b
+        return NSColor(srgbRed: a.redComponent + (b.redComponent - a.redComponent) * t,
+                       green: a.greenComponent + (b.greenComponent - a.greenComponent) * t,
+                       blue: a.blueComponent + (b.blueComponent - a.blueComponent) * t, alpha: 1)
+    }
+
+    static func luminance(_ c: NSColor) -> CGFloat {
+        let c = c.usingColorSpace(.sRGB) ?? c
+        return 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent
     }
 }
 

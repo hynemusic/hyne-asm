@@ -237,34 +237,121 @@ struct EntryRow: View {
 
 }
 
+/// Built-in icons and the user's own (Settings → icon picker): search, import files / a folder / a .zip icon pack
+/// with the buttons on top, or drop them onto the picker. Right-click an own icon to remove it.
 struct IconPicker: View {
     let selected: String
     let onPick: (String) -> Void
+    @ObservedObject private var userIcons = UserIcons.shared
+    @State private var query = ""
+    @State private var dropping = false
+
+    private var builtIn: [IconDef] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return IconCatalog.all }
+        return IconCatalog.all.filter { $0.label.localizedCaseInsensitiveContains(q) || $0.id.localizedCaseInsensitiveContains(q) }
+    }
+
+    private var own: [String] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        return q.isEmpty ? userIcons.ids : userIcons.ids.filter { UserIcons.label($0).localizedCaseInsensitiveContains(q) }
+    }
 
     var body: some View {
-        ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(70), spacing: 6), count: 6), spacing: 6) {
-                ForEach(IconCatalog.all, id: \.id) { icon in
-                    Button { onPick(icon.id) } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: icon.symbolName).font(.system(size: 18))
-                            Text(icon.label).font(DS.Font.caption).lineLimit(1)
-                        }
-                        .frame(width: 70, height: 54)
-                        .background(icon.id == selected ? Color.rowHighlight : Color.rowBackground)
-                        .overlay(alignment: .bottom) {
-                            if icon.id == selected { Rectangle().fill(Color.accent).frame(height: 2) }
-                        }
-                        .cornerRadius(5)
-                        .foregroundColor(DS.textPrimary)
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").foregroundColor(DS.textTertiary)
+                    TextField(Loc.t("Icon suchen", "Search icons"), text: $query).textFieldStyle(.plain)
+                }
+                .padding(.horizontal, 8).frame(height: 26)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.rowBackground))
+                Button { importIcons() } label: { Label(Loc.t("Icons hinzufügen …", "Add icons …"), systemImage: "plus") }
+                    .help(Loc.t("PNG- oder SVG-Dateien, einen Ordner oder ein Icon-Pack (.zip) importieren. Du kannst sie auch hierher ziehen.",
+                                "Import PNG or SVG files, a folder or an icon pack (.zip). You can also drop them here."))
+                Button { NSWorkspace.shared.open(UserIcons.folder) } label: { Image(systemName: "folder") }
+                    .help(Loc.t("Ordner mit deinen Icons öffnen", "Open the folder with your icons"))
+                    .disabled(userIcons.ids.isEmpty)
+            }
+            .controlSize(.small)
+            .padding(10)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if !own.isEmpty {
+                        SectionLabel(text: Loc.t("Eigene Icons", "Your icons"))
+                        grid(own.map { ($0, UserIcons.label($0)) }, removable: true)
                     }
-                    .buttonStyle(.plain)
+                    if !userIcons.ids.isEmpty || !query.isEmpty { SectionLabel(text: Loc.t("Mitgeliefert", "Built in")) }
+                    grid(builtIn.map { ($0.id, $0.label) }, removable: false)
+                    if own.isEmpty && builtIn.isEmpty {
+                        Text(Loc.t("Kein Icon gefunden", "No icon found")).font(DS.Font.caption).foregroundColor(DS.textTertiary)
+                    }
+                }
+                .padding([.horizontal, .bottom], 10)
+            }
+        }
+        .frame(width: 520, height: 440)
+        .background(Color.panelBackground)
+        .overlay {
+            if dropping {
+                RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accent, style: StrokeStyle(lineWidth: 2, dash: [6]))
+                    .background(Color.accent.opacity(0.06)).padding(4)
+                    .overlay(Text(Loc.t("Loslassen zum Importieren", "Drop to import")).font(DS.Font.bodyStrong).foregroundColor(.accent))
+                    .allowsHitTesting(false)
+            }
+        }
+        .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
+            Task { @MainActor in
+                var urls: [URL] = []
+                for p in providers {
+                    if let data = try? await p.loadItem(forTypeIdentifier: "public.file-url") as? Data,
+                       let url = URL(dataRepresentation: data, relativeTo: nil) { urls.append(url) }
+                }
+                let added = userIcons.importItems(urls)
+                if added.count == 1 { onPick(added[0]) }
+            }
+            return true
+        }
+        .themedColorScheme()
+    }
+
+    private func grid(_ icons: [(id: String, label: String)], removable: Bool) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(74), spacing: 6), count: 6), spacing: 6) {
+            ForEach(icons, id: \.id) { icon in
+                Button { onPick(icon.id) } label: {
+                    VStack(spacing: 5) {
+                        Image.icon(IconCatalog.symbolName(for: icon.id), size: 20).font(.system(size: 18))
+                        Text(icon.label).font(DS.Font.caption).lineLimit(1)
+                    }
+                    .frame(width: 74, height: 54)
+                    .background(icon.id == selected ? Color.rowHighlight : Color.rowBackground)
+                    .overlay(alignment: .bottom) {
+                        if icon.id == selected { Rectangle().fill(Color.accent).frame(height: 2) }
+                    }
+                    .cornerRadius(5)
+                    .foregroundColor(DS.textPrimary)
+                }
+                .buttonStyle(.plain)
+                .help(icon.label)
+                .contextMenu {
+                    if removable {
+                        Button(Loc.t("Icon entfernen", "Remove icon"), role: .destructive) { userIcons.remove(icon.id) }
+                    }
                 }
             }
-            .padding(10)
         }
-        .frame(width: 470, height: 380)
-        .background(Color.panelBackground)
-        .themedColorScheme()
+    }
+
+    private func importIcons() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = (UserIcons.fileTypes + ["zip"]).compactMap { UTType(filenameExtension: $0) }
+        panel.message = Loc.t("PNG- oder SVG-Icons, einen Ordner oder ein Icon-Pack (.zip) wählen",
+                              "Choose PNG or SVG icons, a folder or an icon pack (.zip)")
+        guard panel.runModal() == .OK else { return }
+        let added = userIcons.importItems(panel.urls)
+        if added.count == 1 { onPick(added[0]) }
     }
 }

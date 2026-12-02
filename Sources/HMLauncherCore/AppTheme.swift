@@ -24,3 +24,30 @@ public enum AppTheme: String, Codable, CaseIterable, Sendable {
         }
     }
 }
+
+/// Base colours of the theme the user replaced ("#RRGGBB"); nil keeps the theme's own. Every other colour of the
+/// palette (secondary text, strokes, pad gradients) is mixed from these, so the theme stays consistent.
+public struct ThemeColors: Codable, Equatable, Sendable {
+    /// Lit pads, the open category, highlights.
+    public var accent: String?
+    /// Panel and settings background.
+    public var background: String?
+    /// Pads and list rows.
+    public var pads: String?
+    /// Text.
+    public var text: String?
+
+    public init(accent: String? = nil, background: String? = nil, pads: String? = nil, text: String? = nil) {
+        self.accent = accent; self.background = background; self.pads = pads; self.text = text
+    }
+
+    public var isEmpty: Bool { accent == nil && background == nil && pads == nil && text == nil }
+}
+
+public extension LauncherConfig {
+    /// `themeColors` with nil for "nothing changed", so the file stays clean.
+    var themeColorSettings: ThemeColors {
+        get { themeColors ?? ThemeColors() }
+        set { themeColors = newValue.isEmpty ? nil : newValue }
+    }
+}

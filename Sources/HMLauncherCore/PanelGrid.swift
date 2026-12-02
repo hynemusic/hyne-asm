@@ -63,10 +63,16 @@ public enum PanelStyle: String, Codable, CaseIterable, Sendable {
     case grid, list
 }
 
-/// Size of a list page: columns side by side (1–4), each up to 9 rows (keys 1–9 run down the first column).
+/// What happens when a category holds more entries than one page: further pages (swipe, scroll wheel, edges),
+/// or the pages stacked under each other in one list that scrolls.
+public enum PanelOverflow: String, Codable, CaseIterable, Sendable {
+    case pages, scroll
+}
+
+/// Size of a list page: columns side by side (1–4), each up to 40 rows (keys 1–9 run down the first column).
 public struct PanelListSize: Codable, Equatable, Sendable {
     public static let columnRange = 1...4
-    public static let rowRange = 2...9
+    public static let rowRange = 2...40
     public static let `default` = PanelListSize(columns: 2, rows: 9)
 
     public var columns: Int { didSet { columns = Self.clamp(columns, Self.columnRange) } }

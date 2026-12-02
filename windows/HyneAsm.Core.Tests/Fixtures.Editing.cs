@@ -425,6 +425,7 @@ public static partial class Fixtures
             ["panelGrid"] = SizeJSON(config.PanelGrid.Columns, config.PanelGrid.Rows, config.PanelGrid.PageSize),
             ["panelList"] = SizeJSON(config.PanelList.Columns, config.PanelList.Rows, config.PanelList.PageSize),
             ["panelStyle"] = SwiftJson.RawValue(config.PanelStyle), ["categoryPlacement"] = SwiftJson.RawValue(config.CategoryPlacement),
+            ["panelOverflow"] = SwiftJson.RawValue(config.PanelOverflow),
             ["panelSize"] = PanelSizeJSON(config.PanelSize),
         };
     }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -35,6 +36,42 @@ sealed class SearchPage : Page
         results.Margin = new Thickness(0, 14, 0, 0);
         panel.Children.Add(results);
         FillResults();
+
+        // Short forms: "c1" also searches for "console 1".
+        panel.Children.Add(UI.Label(Loc.T("Kürzel", "Short forms")));
+        var shortBox = UI.TextBox("", Loc.T("Kürzel, z. B. c1", "Short, e.g. c1"));
+        shortBox.Width = 150;
+        var targetBox = UI.TextBox("", Loc.T("steht für, z. B. Console 1", "stands for, e.g. Console 1"));
+        targetBox.Width = 260;
+        targetBox.Margin = new Thickness(8, 0, 8, 0);
+        void AddAlias()
+        {
+            if (SearchTuning.Normalize(shortBox.Text).Length == 0 || SearchTuning.Normalize(targetBox.Text).Length == 0) return;
+            var s = shortBox.Text;
+            Model.Config.SetSearchAlias(s, targetBox.Text);
+            Changed();
+            query.Text = SearchTuning.Normalize(s);
+        }
+        targetBox.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) AddAlias(); };
+        var form = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 12) };
+        form.Children.Add(shortBox);
+        form.Children.Add(UI.Text("→", 14, Theme.TextTertiary));
+        form.Children.Add(targetBox);
+        form.Children.Add(UI.SmallButton(Loc.T("Hinzufügen", "Add"), AddAlias));
+        var aliasRows = new List<UIElement>
+        {
+            UI.Row(Loc.T("Neues Kürzel", "New short form"), Loc.T("Ein Kürzel sucht zusätzlich nach dem, wofür es steht, und zeigt diese Treffer zuerst. Beispiel: „c1“ findet „Console 1“.",
+                "A short form also searches for what it stands for and shows those results first. Example: “c1” finds “Console 1”."), null, minHeight: 64),
+            form,
+        };
+        foreach (var alias in Model.Config.SearchAliases.ToList())
+        {
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            buttons.Children.Add(UI.SmallButton(Loc.T("Zeigen", "Show"), () => query.Text = alias.Short));
+            buttons.Children.Add(UI.IconButton("", () => { Model.Config.RemoveSearchAlias(alias.Id); Changed(); }, Loc.T("Kürzel löschen", "Delete short form")));
+            aliasRows.Add(UI.Row("„" + alias.Short + "“  →  " + alias.Target, null, buttons));
+        }
+        panel.Children.Add(UI.Card(aliasRows.ToArray()));
 
         panel.Children.Add(UI.Label(Loc.T("Deine Regeln", "Your rules")));
         if (Model.Config.SearchRules.Count == 0) panel.Children.Add(UI.Card(UI.Row(Loc.T("Noch keine", "None yet"), null, null)));

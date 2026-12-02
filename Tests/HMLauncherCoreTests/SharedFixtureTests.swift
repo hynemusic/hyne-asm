@@ -100,6 +100,7 @@ final class SharedFixtureTests: XCTestCase {
         "edit.multi": editScript,
         "edit.config": editScript,
         "colors.labels": editScript,
+        "colors.hex": colorsHex,
         "profiles.ops": editScript,
         "les.parse": lesParse,
         "les.query": lesQuery,
@@ -198,6 +199,14 @@ final class SharedFixtureTests: XCTestCase {
             let rules = try strings(input["rules"]).map { SearchRule(query: $0) }
             return optional(SearchTuning.rule(for: q, in: rules)?.query)
         }
+        if case .string(let q)? = input["alias"] {
+            guard case .array(let pairs)? = input["aliases"] else { throw FixtureError(description: "alias needs aliases") }
+            let aliases = try pairs.map { p -> SearchAlias in
+                guard case .array(let kv) = p, kv.count == 2 else { throw FixtureError(description: "alias pair expected") }
+                return SearchAlias(short: try string(kv[0]), target: try string(kv[1]))
+            }
+            return optional(SearchTuning.expand(q, aliases: aliases))
+        }
         if case .array? = input["apply"] {
             var rule: SearchRule?
             if case .object? = input["rule"] {
@@ -224,6 +233,19 @@ final class SharedFixtureTests: XCTestCase {
             }
         }
         return .array(c.searchRules.map(ruleJSON))
+    }
+
+    /// One of: `{parse}` → "#RRGGBB" or null, `{label}` → the colour's id and rgb, `{add, remove?}` → custom colours.
+    static func colorsHex(_ input: JSONValue) throws -> JSONValue {
+        if case .string(let s)? = input["parse"] { return optional(ColorHex.parse(s).map(ColorHex.format)) }
+        if case .string(let s)? = input["label"] {
+            guard let c = ColorPalette.color(s) else { return .null }
+            return .object(["id": .string(c.id), "custom": .bool(ColorPalette.isCustom(s)), "hex": .string(ColorHex.format((c.red, c.green, c.blue)))])
+        }
+        var c = LauncherConfig.makeDefault()
+        for hex in try strings(input["add"]) { c.addCustomColor(hex) }
+        if case .string(let r)? = input["remove"] { c.removeCustomColor(r) }
+        return .array(c.customColors.map(JSONValue.string))
     }
 
     /// Items → groups (uris, formats, channels, labels) and the usage key of every item.

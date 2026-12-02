@@ -29,7 +29,7 @@ struct SettingsSidebar: View {
         func pick(_ ids: [Int]) -> [Item] { ids.compactMap { byID[$0] } }
         return [
             Group(id: "menu", title: Loc.t("Menü", "Menu"), items: pick([0, 3, 5])),
-            Group(id: "setup", title: Loc.t("Einrichtung", "Setup"), items: pick([1, 6])),
+            Group(id: "setup", title: Loc.t("Einrichtung", "Setup"), items: pick([7, 1, 6])),
             Group(id: "insights", title: Loc.t("Einblicke", "Insights"), items: pick([4])),
         ]
     }
@@ -42,8 +42,10 @@ struct SettingsSidebar: View {
                  subtitle: Loc.t("Menüs wechseln & sichern", "Switch & save menus")),
             Item(id: 1, symbol: "command", title: Loc.t("Tastenkürzel", "Shortcuts"),
                  subtitle: Loc.t("Fenster, Suche, Panel", "Windows, search, panel")),
+            Item(id: 7, symbol: "paintpalette", title: Loc.t("Anpassen", "Customize"),
+                 subtitle: Loc.t("Layout, Listen, Farben", "Layout, lists, colours")),
             Item(id: 6, symbol: "slider.horizontal.3", title: Loc.t("Verhalten", "Behavior"),
-                 subtitle: Loc.t("Panel, Einfügen, Geräte", "Panel, inserting, devices")),
+                 subtitle: Loc.t("Einfügen, Geräte", "Inserting, devices")),
             Item(id: 5, symbol: "text.magnifyingglass", title: Loc.t("Suche formen", "Shape Search"),
                  subtitle: Loc.t("Anpinnen & ausblenden", "Pin & hide results")),
             Item(id: 4, symbol: "chart.bar.xaxis", title: Loc.t("Statistik", "Stats"),

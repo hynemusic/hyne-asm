@@ -3,19 +3,23 @@
 Insert plugins, presets and Live commands in seconds: a double right-click in Ableton Live opens your own menu,
 ⌃Space (Mac) or Ctrl+Space (Windows) opens the quick search. Free and open source.
 
-## New in 1.2.2
+## New in 1.3.0
 
-- Big plugin libraries load reliably and much faster. Update the Live script once: menu → **Install Live Script …**,
-  then restart Live.
-- Folder side lists open away from neighbouring folders. Mac: folders in Settings open on hover or click.
-- Copy, cut and paste pads in Settings → Library: ⌘C / ⌘X / ⌘V (Ctrl on Windows). Select a folder or a pad, then
-  paste into it or after it, also across categories.
-- Windows: dropping plugins onto a folder puts them inside it.
+- **Customize** page in Settings: ready-made layouts (pads, list, a classic long list), up to **40 entries per
+  column**, and the choice between further **pages** or one list that **scrolls**.
+- Change the theme's base colours (accent, background, pads, text) on a colour wheel, and add **your own colours**
+  to every colour menu.
+- **Categories** get their own icon and colour (right-click a category in Settings → Library).
+- **43 new icons**, a search in the icon picker, and **your own icons**: import PNG files (Mac also SVG/PDF), a folder or
+  a .zip icon pack, or drop them onto the picker.
+- **Short forms** for the search (Settings → Shape Search): “c1” also finds “Console 1”.
+- Windows: the category list in Settings no longer jumps to the top on a click, and slim scroll bars everywhere.
 
-*Neu in 1.2.2: Große Plugin-Sammlungen laden zuverlässig und schneller (Live-Script einmal neu installieren),
-Ordner-Listen verdecken keine Nachbarordner mehr, Mac: Ordner in den Einstellungen öffnen sich per Hover oder Klick,
-Windows: Plugins landen beim Ziehen im Ordner. Neu: Pads kopieren, ausschneiden und einsetzen mit ⌘C / ⌘X / ⌘V
-(Windows: Strg).*
+*Neu in 1.3.0: Neue Seite „Anpassen“ mit Layout-Vorlagen (auch eine klassische lange Liste), bis zu 40 Einträge pro
+Spalte, Seiten oder Scrollen. Grundfarben per Farbrad ändern, eigene Farben in jedem Farbmenü. Kategorien bekommen
+Icon und Farbe. 43 neue Icons, Suche im Icon-Picker und eigene Icons (PNG, Ordner oder .zip-Pack, auch per Drag & Drop).
+Kürzel für die Suche: „c1“ findet auch „Console 1“. Windows: Die Kategorienliste springt beim Klick nicht mehr nach
+oben, schmale Scrollbalken.*
 
 ## Right Click Panel
 

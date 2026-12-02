@@ -17,6 +17,7 @@ public struct QuickSearch {
     private let favorites: [QuickResult]
     private let usage: [String: Int]
     private let rules: [SearchRule]
+    private let aliases: [SearchAlias]
 
     /// Builds the index on the spot (tests, one-off use).
     public init(config: LauncherConfig, items: [PluginItem], usage: [String: Int]) {
@@ -27,6 +28,7 @@ public struct QuickSearch {
         self.usage = usage
         self.index = index
         rules = config.searchRules
+        aliases = config.searchAliases
 
         func row(_ e: Entry) -> PanelRow {
             if let special = PanelRow.special(e, index: index, colorID: config.colorID(for: e)) { return special }
@@ -61,6 +63,14 @@ public struct QuickSearch {
 
     public func results(_ query: String) -> [QuickResult] {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return suggestions }
+        // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
+        guard let expanded = SearchTuning.expand(query, aliases: aliases) else { return hits(query) }
+        let lead = hits(expanded)
+        let shown = Set(lead.map(\.row.usageKey))
+        return Array((lead + hits(query).filter { !shown.contains($0.row.usageKey) }).prefix(Self.maxResults))
+    }
+
+    private func hits(_ query: String) -> [QuickResult] {
         let q = SearchMatcher.Prepared(query)
         let tags = SearchVocabulary.icons(for: query)
         // Ranking: match quality (name > typo > kind), then the user's insert count, then how well known it is.

@@ -164,9 +164,18 @@ public sealed class PanelState
             candidates = Filter.Length == 0 ? entries.Select(Row).ToList()
                 : entries.SelectMany(e => e.IsFolder ? new[] { Row(e) }.Concat((e.Children ?? new()).Select(Row)) : new[] { Row(e) }).ToList();
         if (Filter.Length == 0) return candidates;
-        var query = new SearchMatcher.Prepared(Filter);
-        var tags = SearchVocabulary.Icons(Filter);
-        var rule = SearchTuning.Rule(Filter, config.SearchRules);
+        // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
+        if (SearchTuning.Expand(Filter, config.SearchAliases) is not { } expanded) return SearchRows(Filter, candidates);
+        var lead = SearchRows(expanded, candidates);
+        var shown = new HashSet<string>(lead.Select(r => r.UsageKey), Text.Canonical);
+        return lead.Concat(SearchRows(Filter, candidates).Where(r => !shown.Contains(r.UsageKey))).ToList();
+    }
+
+    List<PanelRow> SearchRows(string filter, List<PanelRow> candidates)
+    {
+        var query = new SearchMatcher.Prepared(filter);
+        var tags = SearchVocabulary.Icons(filter);
+        var rule = SearchTuning.Rule(filter, config.SearchRules);
         var ranked = candidates
             .Select((r, i) => (Row: r, Score: SearchMatcher.Score(new SearchMatcher.Prepared(r.Title), query, r.IconID, tags), Index: i))
             .Where(x => x.Score != null)
@@ -180,7 +189,7 @@ public sealed class PanelState
         var local = SearchTuning.Apply(ranked, r => r.UsageKey, rule);
         var excluded = new HashSet<string>(local.Select(r => r.UsageKey), Text.Canonical);
         if (rule != null) excluded.UnionWith(rule.Hidden);
-        var global = SearchTuning.Apply(GlobalMatches(excluded, MaxGlobalResults), r => r.UsageKey, rule,
+        var global = SearchTuning.Apply(GlobalMatches(filter, excluded, MaxGlobalResults), r => r.UsageKey, rule,
             key => excluded.Contains(key) ? null : search.GlobalRow(key));
         return local.Concat(global).ToList();
     }
@@ -188,10 +197,10 @@ public sealed class PanelState
     int Uses(PanelRow row) => usage.TryGetValue(row.UsageKey, out var n) ? n : 0;
 
     /// <summary>Hits from every installed plugin (one row per plugin), plugins already shown left out.</summary>
-    List<PanelRow> GlobalMatches(HashSet<string> shown, int? limit)
+    List<PanelRow> GlobalMatches(string filter, HashSet<string> shown, int? limit)
     {
-        var query = new SearchMatcher.Prepared(Filter);
-        var tags = SearchVocabulary.Icons(Filter);
+        var query = new SearchMatcher.Prepared(filter);
+        var tags = SearchVocabulary.Icons(filter);
         var hits = new List<(PanelRow Row, int Score, int Popularity)>();
         for (var i = 0; i < search.GlobalRows.Count; i++)
         {
