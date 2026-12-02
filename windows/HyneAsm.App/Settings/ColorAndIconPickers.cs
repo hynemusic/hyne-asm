@@ -12,110 +12,194 @@ using HyneAsm.Core;
 
 namespace HyneAsm.App.Settings;
 
-/// <summary>A colour wheel (hue around, saturation outwards) with a brightness slider and a hex field, in the theme's
-/// look. Every change is reported to <c>onChange</c> right away (live preview); Cancel reports the start colour again.</summary>
+/// <summary>Easy colour picking (like the Mac's SimpleColorPicker): a saturation/brightness field, a hue bar, the eyedropper
+/// (click it, then click anywhere on the screen), a HEX field and the recent colours. Every change is reported to
+/// <c>onChange</c> right away (live preview); Cancel / Esc reports the start colour again. Returns the colour on Done.</summary>
 static class ColorWheel
 {
-    const int Size = 220;
+    const double FieldW = 248, FieldH = 200;
 
-    public static string? Pick(Window owner, string title, string? initial, Action<string>? onChange = null)
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
+
+    static Color ScreenPixel()
+    {
+        Native.GetCursorPos(out var p);
+        var dc = GetDC(IntPtr.Zero);
+        try { var v = GetPixel(dc, p.X, p.Y); return Color.FromRgb((byte)(v & 0xFF), (byte)((v >> 8) & 0xFF), (byte)((v >> 16) & 0xFF)); }
+        finally { ReleaseDC(IntPtr.Zero, dc); }
+    }
+
+    public static string? Pick(Window owner, string title, string? initial, Action<string>? onChange = null, IReadOnlyList<string>? recent = null)
     {
         var start = Theme.Hex(initial) ?? Color.FromRgb(0xFF, 0x8C, 0x1A);
         var (h, s, v) = ToHsv(start);
         string? result = null;
-        var wheel = new Image { Width = Size, Height = Size, Source = WheelBitmap(1), Cursor = Cursors.Cross };
-        var marker = new Ellipse { Width = 14, Height = 14, Stroke = Brushes.White, StrokeThickness = 2, IsHitTestVisible = false,
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 4, ShadowDepth = 0, Opacity = 0.8 } };
-        var canvas = new Canvas { Width = Size, Height = Size };
-        canvas.Children.Add(wheel);
-        canvas.Children.Add(marker);
-        var slider = new Slider { Minimum = 0, Maximum = 1, Value = v, Width = Size, Margin = new Thickness(0, 12, 0, 0) };
-        var swatch = new Border { Width = 46, Height = 28, CornerRadius = new CornerRadius(6), BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1) };
-        var hex = UI.TextBox(Theme.ToHex(start));
-        hex.Width = 110;
-        hex.Margin = new Thickness(10, 0, 0, 0);
         var updating = false;
 
-        void Update(bool fromHex = false)
-        {
-            var c = FromHsv(h, s, v);
-            Canvas.SetLeft(marker, Size / 2.0 + Math.Cos(h * Math.PI / 180) * s * Size / 2 - 7);
-            Canvas.SetTop(marker, Size / 2.0 - Math.Sin(h * Math.PI / 180) * s * Size / 2 - 7);
-            swatch.Background = Theme.B(c);
-            updating = true;
-            if (!fromHex) hex.Text = Theme.ToHex(c);
-            slider.Value = v;
-            updating = false;
-            onChange?.Invoke(Theme.ToHex(c));
-        }
+        // Saturation/brightness field: the hue, white from the left, black from the bottom.
+        var hueFill = new Border { Width = FieldW, Height = FieldH };
+        var field = new Grid { Width = FieldW, Height = FieldH, Cursor = Cursors.Cross, ClipToBounds = true };
+        field.Children.Add(hueFill);
+        field.Children.Add(new Border { Background = new LinearGradientBrush(Colors.White, Color.FromArgb(0, 255, 255, 255), 0) });
+        field.Children.Add(new Border { Background = new LinearGradientBrush(Color.FromArgb(0, 0, 0, 0), Colors.Black, 90) });
+        var fieldKnob = new Ellipse { Width = 16, Height = 16, Stroke = Brushes.White, StrokeThickness = 2, IsHitTestVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 4, ShadowDepth = 0, Opacity = 0.7 } };
+        field.Children.Add(fieldKnob);
+        var fieldFrame = new Border { CornerRadius = new CornerRadius(8), Child = field, ClipToBounds = true, Margin = new Thickness(0, 14, 0, 0) };
+        fieldFrame.Clip = new RectangleGeometry(new System.Windows.Rect(0, 0, FieldW, FieldH), 8, 8);
 
-        void PickAt(Point p)
-        {
-            double dx = p.X - Size / 2.0, dy = Size / 2.0 - p.Y;
-            h = (Math.Atan2(dy, dx) * 180 / Math.PI + 360) % 360;
-            s = Math.Min(1, Math.Sqrt(dx * dx + dy * dy) / (Size / 2.0));
-            Update();
-        }
+        // Hue bar.
+        var stops = new GradientStopCollection();
+        for (var i = 0; i <= 6; i++) stops.Add(new GradientStop(FromHsv(i == 6 ? 359.9 : i * 60, 1, 1), i / 6.0));
+        const double barW = FieldW - 42;
+        var bar = new Grid { Width = barW, Height = 16, Cursor = Cursors.Hand, Background = Brushes.Transparent };
+        bar.Children.Add(new Border { CornerRadius = new CornerRadius(8), Background = new LinearGradientBrush(stops, 0) });
+        var hueKnob = new Ellipse { Width = 16, Height = 16, Stroke = Brushes.White, StrokeThickness = 2.5, IsHitTestVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 3, ShadowDepth = 0, Opacity = 0.6 } };
+        bar.Children.Add(hueKnob);
 
-        wheel.MouseLeftButtonDown += (_, e) => { wheel.CaptureMouse(); PickAt(e.GetPosition(wheel)); };
-        wheel.MouseMove += (_, e) => { if (wheel.IsMouseCaptured) PickAt(e.GetPosition(wheel)); };
-        wheel.MouseLeftButtonUp += (_, _) => wheel.ReleaseMouseCapture();
-        slider.ValueChanged += (_, e) => { if (updating) return; v = e.NewValue; wheel.Source = WheelBitmap(v); Update(); };
-        hex.TextChanged += (_, _) =>
+        var dropper = new Border
         {
-            if (updating || Theme.Hex(hex.Text.Trim()) is not { } c) return;
-            (h, s, v) = ToHsv(c);
-            wheel.Source = WheelBitmap(v);
-            Update(fromHex: true);
+            Width = 30, Height = 30, CornerRadius = new CornerRadius(15), BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), Cursor = Cursors.Hand,
+            Background = Brushes.Transparent, Margin = new Thickness(0, 0, 12, 0), ToolTip = Loc.T("Farbe vom Bildschirm nehmen", "Pick a colour from the screen"),
+            Child = new TextBlock { Text = "\uEF3C", FontFamily = Theme.Icons, FontSize = 13, Foreground = Theme.TextPrimary, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
 
-        var panel = new StackPanel();
+        var swatch = new Border { Width = 28, Height = 22, CornerRadius = new CornerRadius(5), BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1) };
+        var hex = UI.TextBox(Theme.ToHex(start));
+        hex.Width = 170;
+        hex.FontFamily = new FontFamily("Consolas");
+        var recentPanel = new WrapPanel { Margin = new Thickness(0, 6, 0, 0), MaxWidth = FieldW };
+
+        Color Current() => FromHsv(h, s, v);
+
+        void Draw(bool updateHex = true)
+        {
+            hueFill.Background = Theme.B(FromHsv(h, 1, 1));
+            fieldKnob.Fill = Theme.B(Current());
+            fieldKnob.Margin = new Thickness(s * FieldW - 8, (1 - v) * FieldH - 8, 0, 0);
+            hueKnob.Fill = Theme.B(FromHsv(h, 1, 1));
+            hueKnob.Margin = new Thickness(h / 360 * (barW - 16), 0, 0, 0);
+            swatch.Background = Theme.B(Current());
+            if (updateHex) { updating = true; hex.Text = Theme.ToHex(Current()); updating = false; }
+            var currentHex = Theme.ToHex(Current());
+            foreach (var child in recentPanel.Children.OfType<Border>())
+            {
+                var mine = string.Equals(child.Tag as string, currentHex, StringComparison.OrdinalIgnoreCase);
+                child.BorderBrush = mine ? Theme.Accent : Theme.Stroke;
+                child.BorderThickness = new Thickness(mine ? 2 : 1);
+            }
+        }
+
+        void Changed(bool updateHex = true) { Draw(updateHex); onChange?.Invoke(Theme.ToHex(Current())); }
+
+        void SetColor(Color c, bool updateHex = true)
+        {
+            var (nh, ns, nv) = ToHsv(c);
+            if (ns > 0.001) h = nh;   // greys have no hue: keep the bar where it is
+            (s, v) = (ns, nv);
+            Changed(updateHex);
+        }
+
+        void FieldAt(Point p)
+        {
+            s = Math.Clamp(p.X / FieldW, 0, 1);
+            v = 1 - Math.Clamp(p.Y / FieldH, 0, 1);
+            Changed();
+        }
+        field.MouseLeftButtonDown += (_, e) => { field.CaptureMouse(); FieldAt(e.GetPosition(field)); };
+        field.MouseMove += (_, e) => { if (field.IsMouseCaptured) FieldAt(e.GetPosition(field)); };
+        field.MouseLeftButtonUp += (_, _) => field.ReleaseMouseCapture();
+
+        void BarAt(Point p) { h = Math.Clamp((p.X - 8) / (barW - 16), 0, 0.9999) * 360; Changed(); }
+        bar.MouseLeftButtonDown += (_, e) => { bar.CaptureMouse(); BarAt(e.GetPosition(bar)); };
+        bar.MouseMove += (_, e) => { if (bar.IsMouseCaptured) BarAt(e.GetPosition(bar)); };
+        bar.MouseLeftButtonUp += (_, _) => bar.ReleaseMouseCapture();
+
+        hex.TextChanged += (_, _) =>
+        {
+            if (updating) return;
+            var t = hex.Text.Trim();
+            if (Theme.Hex(t.StartsWith('#') ? t : "#" + t) is { } c) SetColor(c, updateHex: false);
+        };
+
+        // Eyedropper: the mouse stays captured by the dialog, so moving and clicking anywhere on the screen reads that pixel.
+        var sampling = false;
+        dropper.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            sampling = true;
+            dropper.Background = UI.AccentTint(0.3);
+            Mouse.Capture(dropper, CaptureMode.Element);
+        };
+        dropper.MouseMove += (_, _) => { if (sampling) swatch.Background = Theme.B(ScreenPixel()); };
+        dropper.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (!sampling) return;
+            e.Handled = true;
+            sampling = false;
+            dropper.Background = Brushes.Transparent;
+            Mouse.Capture(null);
+            SetColor(ScreenPixel());
+        };
+        dropper.LostMouseCapture += (_, _) => { if (sampling) { sampling = false; dropper.Background = Brushes.Transparent; Draw(false); } };
+
+        var panel = new StackPanel { Width = FieldW };
         panel.Children.Add(UI.Text(title, 16, weight: FontWeights.Bold));
-        canvas.Margin = new Thickness(0, 14, 0, 0);
-        panel.Children.Add(canvas);
-        panel.Children.Add(slider);
-        var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-        line.Children.Add(swatch);
-        line.Children.Add(hex);
-        panel.Children.Add(line);
+        panel.Children.Add(fieldFrame);
+        var barLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        barLine.Children.Add(dropper);
+        bar.VerticalAlignment = VerticalAlignment.Center;
+        barLine.Children.Add(bar);
+        panel.Children.Add(barLine);
+        var hexLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        hexLine.Children.Add(swatch);
+        var hexLabel = UI.Text("HEX", 12, Theme.TextTertiary);
+        hexLabel.Margin = new Thickness(10, 0, 8, 0);
+        hexLabel.VerticalAlignment = VerticalAlignment.Center;
+        hexLine.Children.Add(hexLabel);
+        hexLine.Children.Add(hex);
+        panel.Children.Add(hexLine);
+        if (recent is { Count: > 0 })
+        {
+            var label = UI.Text(Loc.T("Zuletzt", "Recent"), 12, Theme.TextTertiary);
+            label.Margin = new Thickness(0, 14, 0, 0);
+            panel.Children.Add(label);
+            foreach (var r in recent)
+            {
+                if (Theme.Hex(r) is not { } rc) continue;
+                var dot = new Border
+                {
+                    Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 7, 7), Background = Theme.B(rc),
+                    BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), Cursor = Cursors.Hand, ToolTip = r, Tag = r,
+                };
+                dot.MouseLeftButtonUp += (_, _) => SetColor(rc);
+                recentPanel.Children.Add(dot);
+            }
+            panel.Children.Add(recentPanel);
+        }
         Window? w = null;
         panel.Children.Add(UI.Buttons(
             UI.Button(Loc.T("Abbrechen", "Cancel"), () => { onChange?.Invoke(Theme.ToHex(start)); w!.Close(); }),
-            UI.Primary("OK", () => { result = Theme.ToHex(FromHsv(h, s, v)); w!.Close(); })));
+            UI.Primary(Loc.T("Fertig", "Done"), () => { result = Theme.ToHex(Current()); w!.Close(); })));
         w = UI.Dialog(owner, panel);
-        w.KeyDown += (_, e) => { if (e.Key == Key.Escape) { onChange?.Invoke(Theme.ToHex(start)); w.Close(); } };
-        wheel.Source = WheelBitmap(v);
-        updating = true;
-        Canvas.SetLeft(marker, Size / 2.0 + Math.Cos(h * Math.PI / 180) * s * Size / 2 - 7);
-        Canvas.SetTop(marker, Size / 2.0 - Math.Sin(h * Math.PI / 180) * s * Size / 2 - 7);
-        swatch.Background = Theme.B(start);
-        updating = false;
+        w.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) { onChange?.Invoke(Theme.ToHex(start)); w.Close(); }
+            if (e.Key == Key.Enter) { result = Theme.ToHex(Current()); w.Close(); }
+        };
+        Draw();
         w.ShowDialog();
         return result;
     }
 
-    static WriteableBitmap WheelBitmap(double value)
-    {
-        var bmp = new WriteableBitmap(Size, Size, 96, 96, PixelFormats.Bgra32, null);
-        var px = new byte[Size * Size * 4];
-        var r = Size / 2.0;
-        for (var y = 0; y < Size; y++)
-            for (var x = 0; x < Size; x++)
-            {
-                double dx = x + 0.5 - r, dy = r - (y + 0.5);
-                var d = Math.Sqrt(dx * dx + dy * dy) / r;
-                var i = (y * Size + x) * 4;
-                if (d > 1) continue;
-                var c = FromHsv((Math.Atan2(dy, dx) * 180 / Math.PI + 360) % 360, d, value);
-                var a = d > 0.985 ? (byte)Math.Max(0, (1 - d) / 0.015 * 255) : (byte)255;
-                px[i] = c.B; px[i + 1] = c.G; px[i + 2] = c.R; px[i + 3] = a;
-            }
-        bmp.WritePixels(new Int32Rect(0, 0, Size, Size), px, Size * 4, 0);
-        return bmp;
-    }
-
     static Color FromHsv(double h, double s, double v)
     {
+        h = (h % 360 + 360) % 360;
         var c = v * s;
         var x = c * (1 - Math.Abs(h / 60 % 2 - 1));
         var m = v - c;
@@ -154,7 +238,7 @@ static class ColorChoices
         items.Add(new(Loc.T("Eigene Farbe …", "Custom colour …"), () =>
         {
             var start = ColorPalette.Color(current) is { } d ? ColorHex.Format((d.Red, d.Green, d.Blue)) : null;
-            if (ColorWheel.Pick(owner, Loc.T("Eigene Farbe", "Custom colour"), start) is { } hex)
+            if (ColorWheel.Pick(owner, Loc.T("Eigene Farbe", "Custom colour"), start, recent: model.Config.CustomColors) is { } hex)
             {
                 model.Config.AddCustomColor(hex);
                 pick(hex);

@@ -304,51 +304,236 @@ enum CustomColors {
     static var remember: (String) -> Void = { _ in }
 }
 
-/// The system colour panel (colour wheel) for a custom colour: every change is applied right away, and the last one
-/// is remembered under "Custom colours" when the panel closes.
+/// A small floating colour picker next to the mouse (`SimpleColorPicker`): every change is applied right away, and
+/// the last one is remembered under the user's colours when the picker closes (Done, Esc or clicking elsewhere).
 @MainActor
-final class ColorWell: NSObject {
+final class ColorWell: NSObject, NSWindowDelegate {
     static let shared = ColorWell()
+    private var panel: NSPanel?
     private var onChange: ((String) -> Void)?
     private var last: String?
     private var rememberOnClose = true
-    private var closeObserver: NSObjectProtocol?
-    private var active = false
 
     func open(initial: String?, remember: Bool = true, onChange: @escaping (String) -> Void) {
-        finish()
+        close()
         self.onChange = onChange
         rememberOnClose = remember
         last = nil
-        let panel = NSColorPanel.shared
-        panel.showsAlpha = false
-        panel.isContinuous = true
-        panel.mode = .wheel
-        if let initial, let c = Palette.rgb(initial) { panel.color = c }
-        panel.setTarget(self)
-        active = true
-        panel.setAction(#selector(changed(_:)))
-        closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: panel, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.finish() }
+        let view = SimpleColorPicker(initial: initial ?? "#FF8C1A", recent: CustomColors.list,
+                                     onChange: { [weak self] hex in self?.last = hex; self?.onChange?(hex) },
+                                     onDone: { [weak self] in self?.close() })
+            .themedColorScheme()
+        let host = NSHostingView(rootView: view)
+        host.setFrameSize(host.fittingSize)
+        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                            styleMask: [.titled, .closable, .fullSizeContentView, .utilityWindow],
+                            backing: .buffered, defer: false)
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.isMovableByWindowBackground = true
+        panel.isFloatingPanel = true
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.backgroundColor = NSColor(Palette.current.surface)
+        panel.contentView = host
+        panel.delegate = self
+        // Next to the mouse, inside the screen.
+        let mouse = NSEvent.mouseLocation
+        var frame = panel.frame
+        frame.origin = NSPoint(x: mouse.x + 12, y: mouse.y - frame.height / 2)
+        if let visible = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame {
+            frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
+            frame.origin.y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
         }
+        panel.setFrame(frame, display: true)
+        self.panel = panel
         NSApp.activate(ignoringOtherApps: true)
-        panel.orderFront(nil)
+        panel.makeKeyAndOrderFront(nil)
     }
 
-    @objc private func changed(_ sender: NSColorPanel) {
-        guard let c = sender.color.usingColorSpace(.sRGB) else { return }
-        let hex = ColorHex.format((Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent)))
-        last = hex
-        onChange?(hex)
+    func close() {
+        guard let panel else { return }
+        self.panel = nil
+        panel.delegate = nil
+        panel.close()
+        finish()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        panel = nil
+        finish()
     }
 
     private func finish() {
-        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
-        closeObserver = nil
         if rememberOnClose, let last { CustomColors.remember(last) }
         last = nil
         onChange = nil
-        if active { NSColorPanel.shared.setTarget(nil); NSColorPanel.shared.setAction(nil) }
-        active = false
+    }
+}
+
+/// Easy colour picking: a saturation/brightness field, a hue bar, the eyedropper, a HEX field and the recent colours.
+struct SimpleColorPicker: View {
+    let recent: [String]
+    let onChange: (String) -> Void
+    let onDone: () -> Void
+    @State private var hue: Double
+    @State private var saturation: Double
+    @State private var brightness: Double
+    @State private var hexText: String
+    @FocusState private var hexFocused: Bool
+
+    private static let fieldSize = CGSize(width: 248, height: 200)
+
+    init(initial: String, recent: [String], onChange: @escaping (String) -> Void, onDone: @escaping () -> Void) {
+        self.recent = recent
+        self.onChange = onChange
+        self.onDone = onDone
+        let c = (Palette.rgb(initial) ?? .orange).usingColorSpace(.sRGB) ?? .orange
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        _hue = State(initialValue: Double(h))
+        _saturation = State(initialValue: Double(s))
+        _brightness = State(initialValue: Double(b))
+        _hexText = State(initialValue: ColorHex.parse(initial).map(ColorHex.format) ?? "#FF8C1A")
+    }
+
+    private var current: NSColor { NSColor(hue: hue, saturation: saturation, brightness: brightness, alpha: 1) }
+    private var currentHex: String {
+        let c = current.usingColorSpace(.sRGB) ?? current
+        return ColorHex.format((Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent)))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            field
+            HStack(spacing: 12) {
+                Button { pickFromScreen() } label: {
+                    Image(systemName: "eyedropper").font(.system(size: 13, weight: .medium))
+                        .frame(width: 30, height: 30)
+                        .background(Circle().strokeBorder(DS.hairline))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(Loc.t("Farbe vom Bildschirm nehmen", "Pick a colour from the screen"))
+                hueBar
+            }
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 5).fill(Color(nsColor: current))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(DS.hairline))
+                    .frame(width: 28, height: 22)
+                Text("HEX").font(DS.Font.caption).foregroundColor(DS.textTertiary)
+                TextField("#RRGGBB", text: $hexText)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 12, design: .monospaced))
+                    .focused($hexFocused)
+                    .onSubmit(applyHex)
+                    .onChange(of: hexText) { _ in if hexFocused, ColorHex.parse(normalizedHex) != nil { applyHex() } }
+            }
+            if !recent.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(Loc.t("Zuletzt", "Recent")).font(DS.Font.caption).foregroundColor(DS.textTertiary)
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(22), spacing: 7), count: 8), alignment: .leading, spacing: 7) {
+                        ForEach(recent, id: \.self) { hex in
+                            Button { set(hex: hex) } label: {
+                                Circle().fill(Palette.rgb(hex).map { Color(nsColor: $0) } ?? .clear)
+                                    .overlay(Circle().strokeBorder(hex.caseInsensitiveCompare(currentHex) == .orderedSame ? Color.accent : DS.hairline,
+                                                                   lineWidth: hex.caseInsensitiveCompare(currentHex) == .orderedSame ? 2 : 1))
+                                    .frame(width: 22, height: 22)
+                            }
+                            .buttonStyle(.plain)
+                            .help(hex)
+                        }
+                    }
+                }
+            }
+            HStack {
+                Spacer()
+                Button(Loc.t("Fertig", "Done"), action: onDone).keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(.horizontal, 14).padding(.bottom, 14).padding(.top, 30)
+        .frame(width: Self.fieldSize.width + 28)
+        .background(DS.surface)
+        .onExitCommand(perform: onDone)
+    }
+
+    /// Saturation left → right, brightness bottom → top, for the current hue.
+    private var field: some View {
+        let size = Self.fieldSize
+        return ZStack(alignment: .topLeading) {
+            Rectangle().fill(Color(hue: hue, saturation: 1, brightness: 1))
+            Rectangle().fill(LinearGradient(colors: [.white, .white.opacity(0)], startPoint: .leading, endPoint: .trailing))
+            Rectangle().fill(LinearGradient(colors: [.black.opacity(0), .black], startPoint: .top, endPoint: .bottom))
+            Circle().strokeBorder(Color.white, lineWidth: 2)
+                .background(Circle().fill(Color(nsColor: current)))
+                .shadow(color: .black.opacity(0.5), radius: 2)
+                .frame(width: 16, height: 16)
+                .offset(x: saturation * size.width - 8, y: (1 - brightness) * size.height - 8)
+                .allowsHitTesting(false)
+        }
+        .frame(width: size.width, height: size.height)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+            saturation = min(max(v.location.x / size.width, 0), 1)
+            brightness = 1 - min(max(v.location.y / size.height, 0), 1)
+            changed()
+        })
+    }
+
+    private var hueBar: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(LinearGradient(colors: stride(from: 0.0, through: 1.0, by: 1.0 / 6).map { Color(hue: $0, saturation: 1, brightness: 1) },
+                                              startPoint: .leading, endPoint: .trailing))
+                Circle().strokeBorder(Color.white, lineWidth: 2.5)
+                    .background(Circle().fill(Color(hue: hue, saturation: 1, brightness: 1)))
+                    .shadow(color: .black.opacity(0.4), radius: 1.5)
+                    .frame(width: 16, height: 16)
+                    .offset(x: hue * (geo.size.width - 16))
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                hue = min(max((v.location.x - 8) / (geo.size.width - 16), 0), 0.9999)
+                changed()
+            })
+        }
+        .frame(height: 16)
+    }
+
+    private var normalizedHex: String {
+        let t = hexText.trimmingCharacters(in: .whitespaces)
+        return t.hasPrefix("#") ? t : "#" + t
+    }
+
+    private func applyHex() {
+        guard ColorHex.parse(normalizedHex) != nil else { hexText = currentHex; return }
+        set(hex: normalizedHex, updateText: false)
+    }
+
+    private func set(hex: String, updateText: Bool = true) {
+        guard let c = Palette.rgb(hex)?.usingColorSpace(.sRGB) else { return }
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        // Greys have no hue: keep the bar where it is.
+        if s > 0.001 { hue = Double(h) }
+        saturation = Double(s)
+        brightness = Double(b)
+        if updateText { hexText = currentHex }
+        onChange(currentHex)
+    }
+
+    private func changed() {
+        hexFocused = false
+        hexText = currentHex
+        onChange(currentHex)
+    }
+
+    private func pickFromScreen() {
+        NSColorSampler().show { picked in
+            guard let c = picked?.usingColorSpace(.sRGB) else { return }
+            Task { @MainActor in set(hex: ColorHex.format((Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent)))) }
+        }
     }
 }

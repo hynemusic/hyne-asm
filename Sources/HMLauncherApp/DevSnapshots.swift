@@ -51,6 +51,24 @@ extension AppDelegate {
                 NSApp.terminate(nil)
             }
         }
+        // Developer aid: HM_SNAPSHOT_COLORPICKER=<file.png> saves the colour picker, then quits.
+        if let path = Dev.env("HM_SNAPSHOT_COLORPICKER") {
+            let host = NSHostingView(rootView: SimpleColorPicker(initial: "#3CABF7", recent: ["#FF0000", "#FFB901", "#3CABF7", "#22C55E", "#A855F7", "#333333"],
+                                                                 onChange: { _ in }, onDone: {})
+                .themedColorScheme().foregroundColor(DS.textPrimary))
+            host.frame.size = host.fittingSize
+            let w = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            w.contentView = host
+            w.center()
+            w.orderFrontRegardless()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                }
+                NSApp.terminate(nil)
+            }
+        }
         // Developer aid: HM_SNAPSHOT_KNOWN=<dir> saves the shortcut overview (plain and with a hovered shortcut), then quits.
         if let dir = Dev.env("HM_SNAPSHOT_KNOWN") {
             let out = URL(fileURLWithPath: dir)

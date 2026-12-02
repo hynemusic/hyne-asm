@@ -30,6 +30,8 @@ struct CustomizePage: View {
         let subtitle: String
         let symbol: String
         let apply: (inout LauncherConfig) -> Void
+        /// Buttons inside the tile for variants of the layout (the first is what a click on the tile applies).
+        var variants: [(title: String, help: String, apply: (inout LauncherConfig) -> Void)] = []
     }
 
     private var presets: [Preset] {
@@ -43,16 +45,26 @@ struct CustomizePage: View {
                 c.panelStyle = .list; c.panelList = PanelListSize(columns: 2, rows: 9); c.panelOverflow = .pages; c.categoryPlacement = .top
             },
             Preset(id: "classic", title: Loc.t("Klassische Liste", "Classic list"),
-                   subtitle: Loc.t("1 lange Spalte, scrollt, Kategorien links", "1 long column, scrolls, categories left"),
-                   symbol: "sidebar.left") { c in
-                c.panelStyle = .list; c.panelList = PanelListSize(columns: 1, rows: 24); c.panelOverflow = .scroll; c.categoryPlacement = .left
-            },
+                   subtitle: Loc.t("1 lange Spalte, scrollt", "1 long column, scrolls"),
+                   symbol: "sidebar.left", apply: Self.classic(.left),
+                   variants: [(Loc.t("Klassisch", "Classic"), Loc.t("Kategorien als Spalte links", "Categories as a column on the left"), Self.classic(.left)),
+                              ("LES", Loc.t("Ohne Kategorien: jede Kategorie ist eine Zeile der Liste und öffnet ihre Plugins daneben, wie im LES-Menü",
+                                            "No categories: each category is a row of the list and opens its plugins beside it, like the LES menu"),
+                               Self.classic(.hidden))]),
         ]
     }
 
+    private static func classic(_ placement: CategoryPlacement) -> (inout LauncherConfig) -> Void {
+        { c in c.panelStyle = .list; c.panelList = PanelListSize(columns: 1, rows: 24); c.panelOverflow = .scroll; c.categoryPlacement = placement }
+    }
+
     private func isActive(_ preset: Preset) -> Bool {
+        preset.variants.isEmpty ? matches(preset.apply) : preset.variants.contains { matches($0.apply) }
+    }
+
+    private func matches(_ apply: (inout LauncherConfig) -> Void) -> Bool {
         var c = model.config
-        preset.apply(&c)
+        apply(&c)
         let m = model.config
         return c.panelStyle == m.panelStyle && c.panelOverflow == m.panelOverflow && c.categoryPlacement == m.categoryPlacement
             && (m.panelStyle == .grid ? c.panelGrid == m.panelGrid : c.panelList == m.panelList)
@@ -70,9 +82,26 @@ struct CustomizePage: View {
                             Text(preset.title).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
                             Text(preset.subtitle).font(DS.Font.caption).foregroundColor(DS.textTertiary)
                                 .fixedSize(horizontal: false, vertical: true)
+                            if !preset.variants.isEmpty {
+                                HStack(spacing: 4) {
+                                    ForEach(Array(preset.variants.enumerated()), id: \.offset) { _, variant in
+                                        let on = matches(variant.apply)
+                                        Button { variant.apply(&model.config) } label: {
+                                            Text(variant.title).font(DS.Font.caption.weight(.semibold))
+                                                .foregroundColor(on ? .onAccent : DS.textSecondary)
+                                                .padding(.horizontal, 10).frame(height: 22)
+                                                .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color.accent : DS.raised))
+                                                .contentShape(Rectangle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help(variant.help)
+                                    }
+                                }
+                                .padding(.top, 2)
+                            }
                         }
                         .padding(DS.Space.m)
-                        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .plate(lit: active, radius: DS.Radius.m, filled: true)
                         .overlay(RoundedRectangle(cornerRadius: DS.Radius.m).stroke(active ? Color.accent.opacity(0.7) : DS.hairline))
                         .contentShape(Rectangle())
@@ -80,6 +109,7 @@ struct CustomizePage: View {
                     .buttonStyle(.plain)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             caption(Loc.t("Ein Klick stellt alles unten passend ein. Danach kannst du jede Einstellung einzeln ändern.",
                           "One click sets everything below. You can still change each setting afterwards."))
         }
@@ -97,10 +127,13 @@ struct CustomizePage: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
             divider
-            row(Loc.t("Kategorien", "Categories"), Loc.t("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them.")) {
+            row(Loc.t("Kategorien", "Categories"), model.config.categoryPlacement == .hidden
+                ? Loc.t("Aus: jede Kategorie ist eine Zeile und öffnet ihre Plugins daneben (wie im LES-Menü).", "Off: each category is a row and opens its plugins beside it (like the LES menu).")
+                : Loc.t("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them.")) {
                 Picker("", selection: $model.config.categoryPlacement) {
                     Text(Loc.t("Oben", "Top")).tag(CategoryPlacement.top)
                     Text(Loc.t("Links", "Left")).tag(CategoryPlacement.left)
+                    Text(Loc.t("Aus", "Off")).tag(CategoryPlacement.hidden)
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
@@ -278,7 +311,7 @@ struct CustomizePage: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(Loc.t("Farbrad öffnen", "Open the colour wheel"))
+                .help(Loc.t("Farbe wählen", "Choose a colour"))
             }
         }
     }
@@ -306,7 +339,7 @@ struct CustomizePage: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .help(Loc.t("Farbe mischen: im Farbrad wählen, dann das Fenster schließen", "Mix a colour: pick it on the wheel, then close the window"))
+                .help(Loc.t("Eigene Farbe hinzufügen", "Add a colour of your own"))
                 Spacer()
             }
         }

@@ -109,6 +109,10 @@ public static partial class Fixtures
             switch (Str(op["op"]))
             {
                 // ConfigEditing
+                case "hideCategories":
+                    c.CategoryPlacement = CategoryPlacement.Hidden;
+                    for (var i = 0; i < c.Categories.Count; i++) vars["cat" + i] = c.Categories[i].Id;
+                    break;
                 case "addEntry":
                 {
                     var cat = Category(op["cat"]);

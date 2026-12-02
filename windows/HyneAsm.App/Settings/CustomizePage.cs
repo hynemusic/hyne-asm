@@ -15,7 +15,11 @@ sealed class CustomizePage : Page
 {
     public CustomizePage(AppModel model, SettingsWindow window) : base(model, window) { }
 
-    sealed record Preset(string Title, string Subtitle, string Glyph, Action<LauncherConfig> Apply);
+    /// <summary>A ready-made layout; <c>Variants</c> are buttons inside the tile (the first is what a click on the tile applies).</summary>
+    sealed record Preset(string Title, string Subtitle, string Glyph, Action<LauncherConfig> Apply, (string Title, string Tip, Action<LauncherConfig> Apply)[]? Variants = null);
+
+    static Action<LauncherConfig> Classic(CategoryPlacement placement) => c =>
+        { c.PanelStyle = PanelStyle.List; c.PanelList = new PanelListSize(1, 24); c.PanelOverflow = PanelOverflow.Scroll; c.CategoryPlacement = placement; };
 
     static IReadOnlyList<Preset> Presets => new Preset[]
     {
@@ -23,15 +27,21 @@ sealed class CustomizePage : Page
             { c.PanelStyle = PanelStyle.Grid; c.PanelGrid = new PanelGridSize(3, 3); c.PanelOverflow = PanelOverflow.Pages; c.CategoryPlacement = CategoryPlacement.Top; }),
         new(Loc.T("Liste", "List"), Loc.T("2 Spalten à 9, Seiten", "2 columns of 9, pages"), "\uE8FD", c =>
             { c.PanelStyle = PanelStyle.List; c.PanelList = new PanelListSize(2, 9); c.PanelOverflow = PanelOverflow.Pages; c.CategoryPlacement = CategoryPlacement.Top; }),
-        new(Loc.T("Klassische Liste", "Classic list"), Loc.T("1 lange Spalte, scrollt, Kategorien links", "1 long column, scrolls, categories left"), "\uE8A0", c =>
-            { c.PanelStyle = PanelStyle.List; c.PanelList = new PanelListSize(1, 24); c.PanelOverflow = PanelOverflow.Scroll; c.CategoryPlacement = CategoryPlacement.Left; }),
+        new(Loc.T("Klassische Liste", "Classic list"), Loc.T("1 lange Spalte, scrollt", "1 long column, scrolls"), "\uE8A0", Classic(CategoryPlacement.Left), new[]
+        {
+            (Loc.T("Klassisch", "Classic"), Loc.T("Kategorien als Spalte links", "Categories as a column on the left"), Classic(CategoryPlacement.Left)),
+            ("LES", Loc.T("Ohne Kategorien: jede Kategorie ist eine Zeile der Liste und öffnet ihre Plugins daneben, wie im LES-Menü",
+                          "No categories: each category is a row of the list and opens its plugins beside it, like the LES menu"), Classic(CategoryPlacement.Hidden)),
+        }),
     };
 
-    bool IsActive(Preset p)
+    bool IsActive(Preset p) => p.Variants is { } v ? v.Any(x => Matches(x.Apply)) : Matches(p.Apply);
+
+    bool Matches(Action<LauncherConfig> apply)
     {
         var m = Model.Config;
         var (style, grid, list, overflow, placement) = (m.PanelStyle, m.PanelGrid, m.PanelList, m.PanelOverflow, m.CategoryPlacement);
-        p.Apply(m);
+        apply(m);
         var same = m.PanelStyle == style && m.PanelOverflow == overflow && m.CategoryPlacement == placement
             && (style == PanelStyle.Grid ? m.PanelGrid == grid : m.PanelList == list);
         (m.PanelStyle, m.PanelGrid, m.PanelList, m.PanelOverflow, m.CategoryPlacement) = (style, grid, list, overflow, placement);
@@ -57,6 +67,24 @@ sealed class CustomizePage : Page
             stack.Children.Add(new TextBlock { Text = preset.Glyph, FontFamily = Theme.Icons, FontSize = 18, Foreground = active ? Theme.Accent : Theme.TextSecondary, Margin = new Thickness(0, 0, 0, 8) });
             stack.Children.Add(UI.Text(preset.Title, 14.5, weight: FontWeights.SemiBold));
             stack.Children.Add(UI.Text(preset.Subtitle, 12, Theme.TextTertiary, wrap: true));
+            if (preset.Variants is { } variants)
+            {
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+                foreach (var variant in variants)
+                {
+                    var on = Matches(variant.Apply);
+                    var b = new Border
+                    {
+                        Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 4, 0), CornerRadius = new CornerRadius(Theme.Radius(6)), Cursor = Cursors.Hand,
+                        Background = on ? Theme.Accent : UI.Hover, ToolTip = variant.Tip,
+                        Child = UI.Text(variant.Title, 12, on ? Theme.OnAccent : Theme.TextSecondary, FontWeights.SemiBold),
+                    };
+                    var apply = variant.Apply;
+                    b.MouseLeftButtonUp += (_, e) => { e.Handled = true; apply(c); Changed(); };
+                    buttons.Children.Add(b);
+                }
+                stack.Children.Add(buttons);
+            }
             var tile = new Border
             {
                 Child = stack, Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 10, 0), CornerRadius = new CornerRadius(Theme.Radius(10)),
@@ -111,8 +139,10 @@ sealed class CustomizePage : Page
         panel.Children.Add(UI.Card(
             UI.Row(Loc.T("Darstellung", "Layout"), Loc.T("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list."),
                 UI.Segmented(new[] { (Loc.T("Raster", "Grid"), PanelStyle.Grid), (Loc.T("Liste", "List"), PanelStyle.List) }, c.PanelStyle, v => { c.PanelStyle = v; Changed(); })),
-            UI.Row(Loc.T("Kategorien", "Categories"), Loc.T("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them."),
-                UI.Segmented(new[] { (Loc.T("Oben", "Top"), CategoryPlacement.Top), (Loc.T("Links", "Left"), CategoryPlacement.Left) }, c.CategoryPlacement, v => { c.CategoryPlacement = v; Changed(); })),
+            UI.Row(Loc.T("Kategorien", "Categories"), c.CategoryPlacement == CategoryPlacement.Hidden
+                    ? Loc.T("Aus: jede Kategorie ist eine Zeile und öffnet ihre Plugins daneben (wie im LES-Menü).", "Off: each category is a row and opens its plugins beside it (like the LES menu).")
+                    : Loc.T("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them."),
+                UI.Segmented(new[] { (Loc.T("Oben", "Top"), CategoryPlacement.Top), (Loc.T("Links", "Left"), CategoryPlacement.Left), (Loc.T("Aus", "Off"), CategoryPlacement.Hidden) }, c.CategoryPlacement, v => { c.CategoryPlacement = v; Changed(); })),
             UI.Row(Loc.T("Größe", "Size"), sizeText, size, minHeight: 110),
             UI.Row(Loc.T("Mehr Einträge als eine Seite", "More entries than one page"),
                 c.PanelOverflow == PanelOverflow.Pages
@@ -167,7 +197,7 @@ sealed class CustomizePage : Page
         };
         plus.MouseLeftButtonUp += (_, _) =>
         {
-            if (ColorWheel.Pick(Window, Loc.T("Eigene Farbe", "Custom colour"), null) is { } hex) { c.AddCustomColor(hex); Changed(); }
+            if (ColorWheel.Pick(Window, Loc.T("Eigene Farbe", "Custom colour"), null, recent: c.CustomColors) is { } hex) { c.AddCustomColor(hex); Changed(); }
         };
         swatches.Children.Add(plus);
         panel.Children.Add(UI.Card(swatches));
@@ -197,13 +227,13 @@ sealed class CustomizePage : Page
         var button = new Border
         {
             Child = inner, Padding = new Thickness(8, 5, 8, 5), CornerRadius = new CornerRadius(Theme.Radius(6)), Background = UI.Raised, Cursor = Cursors.Hand,
-            ToolTip = Loc.T("Farbrad öffnen", "Open the colour wheel"),
+            ToolTip = Loc.T("Farbe wählen", "Choose a colour"),
         };
         button.MouseLeftButtonUp += (_, _) =>
         {
             var before = c.ThemeColors;
             void Preview(string hex) { c.ThemeColorSettings = set(c.ThemeColorSettings, hex); Theme.Apply(c.Theme, c.ThemeColors); Window.Redraw(); }
-            var picked = ColorWheel.Pick(Window, title, Theme.ToHex(shown), Preview);
+            var picked = ColorWheel.Pick(Window, title, Theme.ToHex(shown), Preview, c.CustomColors);
             c.ThemeColors = before;
             if (picked != null) c.ThemeColorSettings = set(c.ThemeColorSettings, picked);
             Changed();

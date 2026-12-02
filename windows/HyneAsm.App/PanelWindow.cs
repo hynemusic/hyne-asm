@@ -36,7 +36,7 @@ sealed class PanelWindow : Overlay
     bool justDragged;
 
     /// <summary>Pads can be dragged in a category (top level), not in search results.</summary>
-    bool CanReorder => state is { Filter.Length: 0, OpenFolderID: null } && state.Tabs.Count > 0 && state.Tabs[state.SelectedTab] is PanelTab.Category;
+    bool CanReorder => state is { Filter.Length: 0, OpenFolderID: null } && model.Config.CategoryPlacement != CategoryPlacement.Hidden && state.Tabs.Count > 0 && state.Tabs[state.SelectedTab] is PanelTab.Category;
 
     /// <summary>Moves the pad at <paramref name="from"/> so it lands in the gap before <paramref name="insertAt"/>.</summary>
     void Reorder(int from, int insertAt)
@@ -348,9 +348,14 @@ sealed class PanelWindow : Overlay
             return row;
         }
         if (state.Filter.Length > 0) return FilterField();
-        // Tab bar with a hairline underneath.
+        // Tab bar with a hairline underneath. Categories off ("LES"): the categories are the rows, no tabs.
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        for (var i = 0; i < state.Tabs.Count; i++) tabs.Children.Add(Tab(i));
+        if (model.Config.CategoryPlacement == CategoryPlacement.Hidden)
+        {
+            tabs.Children.Add(new TextBlock { Text = Loc.T("Kategorien", "Categories"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Theme.TextPrimary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) });
+            tabs.Children.Add(new TextBlock { Text = state.Rows.Count.ToString(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Theme.TextTertiary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
+        }
+        else for (var i = 0; i < state.Tabs.Count; i++) tabs.Children.Add(Tab(i));
         var bar = new Grid { Height = TabBarHeight - 8, Margin = new Thickness(0, 0, 0, 8) };
         bar.Children.Add(new Border { Height = 1, Background = Theme.Stroke, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -5) });
         bar.Children.Add(tabs);

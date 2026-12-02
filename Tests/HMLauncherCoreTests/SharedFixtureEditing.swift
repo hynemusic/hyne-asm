@@ -128,6 +128,10 @@ extension SharedFixtureTests {
             case "addAction":
                 let cat = try category(op["cat"])
                 config.addAction(try action(op["action"]), to: cat, folder: try optionalEntry(op["folder"], in: cat))
+            case "hideCategories":
+                // Categories off ("LES"): binds every category's id as $cat0, $cat1 … (they become folder rows).
+                config.categoryPlacement = .hidden
+                for (i, c) in config.categories.enumerated() { vars["cat\(i)"] = c.id }
             case "addFolder":
                 return bind(op, config.addFolder(named: try string(op["name"]), to: try category(op["cat"])))
             case "removeEntry":

@@ -53,9 +53,10 @@ public struct PanelGridSize: Codable, Equatable, Sendable {
     private static func clamp(_ v: Int) -> Int { min(max(v, range.lowerBound), range.upperBound) }
 }
 
-/// Where the panel lists the categories: a tab bar on top, or a column on the left.
+/// Where the panel lists the categories: a tab bar on top, a column on the left, or none ("LES" style: every
+/// category is a row of one long list and opens its plugins beside it, see `LauncherConfig.categoriesAsFolders`).
 public enum CategoryPlacement: String, Codable, CaseIterable, Sendable {
-    case top, left
+    case top, left, hidden
 }
 
 /// How the panel shows a page: square pads in a grid, or rows of a list.

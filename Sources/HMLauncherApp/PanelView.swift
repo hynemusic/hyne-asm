@@ -41,7 +41,7 @@ struct PanelView: View {
     static func gridMinX(_ placement: CategoryPlacement) -> CGFloat { padding + gridStart(placement) }
     /// From the window's top edge to the first pad row.
     static func gridTopInset(_ placement: CategoryPlacement) -> CGFloat {
-        padding + (placement == .top ? tabBarHeight : headerHeight)
+        padding + (placement == .left ? headerHeight : tabBarHeight)
     }
 
     /// The panel is always one page, whatever the category holds.
@@ -134,7 +134,7 @@ struct PanelView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if viewModel.placement == .top { topRow }
+            if viewModel.placement != .left { topRow }
             HStack(alignment: .top, spacing: 0) {
                 if viewModel.placement == .left {
                     categoryColumn
@@ -192,9 +192,32 @@ struct PanelView: View {
             HStack(spacing: 8) { searchOrFolder }
                 .frame(height: Self.tabBarHeight - 8)
                 .padding(.bottom, 8)
+        } else if viewModel.placement == .hidden {
+            lesBar
         } else {
             tabBar
         }
+    }
+
+    /// Categories off ("LES"): no tabs, the categories are the rows; just a hint and the settings gear on top.
+    private var lesBar: some View {
+        HStack(spacing: 8) {
+            Text(Loc.t("Kategorien", "Categories")).font(DS.Font.columnTitle).foregroundColor(DS.textPrimary)
+            Text("\(viewModel.state.rows.count)").font(DS.Font.numeric).foregroundColor(DS.textTertiary)
+            Spacer(minLength: 0)
+            Button(action: onOpenSettings) {
+                Image(systemName: "gearshape").font(.themed(12, .medium)).foregroundColor(DS.textTertiary)
+                    .frame(width: 26, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(HoverHighlight())
+            .tooltip(Loc.t("Einstellungen öffnen", "Open Settings"))
+        }
+        .padding(.leading, 4)
+        .frame(height: Self.tabBarHeight - 8)
+        .padding(.bottom, 8)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.panelStroke).frame(height: 1).padding(.bottom, 3) }
     }
 
     /// Categories on the left: the category's name and count, or the search, or an open folder.
@@ -517,7 +540,7 @@ struct PanelView: View {
     private func page(_ page: Int, rows: [PanelRow]) -> some View {
         let m = viewModel.metrics
         let start = page * m.page.size
-        let reorderable = viewModel.state.filter.isEmpty
+        let reorderable = viewModel.state.filter.isEmpty && viewModel.placement != .hidden
         let order: [Int] = {
             guard reorderable, let d = viewModel.drag else { return Array(0..<rows.count) }
             return PanelGrid.order(count: rows.count, moving: d.from, to: d.to)

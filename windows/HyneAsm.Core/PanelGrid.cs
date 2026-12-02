@@ -57,7 +57,8 @@ public sealed record PanelGridSize
 }
 
 /// <summary>Where the panel lists the categories: a tab bar on top, or a column on the left.</summary>
-public enum CategoryPlacement { Top, Left }
+/// <summary>… or none ("LES" style: every category is a row of one long list, see <see cref="LauncherConfig.CategoriesAsFolders"/>).</summary>
+public enum CategoryPlacement { Top, Left, Hidden }
 
 /// <summary>How the panel shows a page: square pads in a grid, or rows of a list.</summary>
 public enum PanelStyle { Grid, List }

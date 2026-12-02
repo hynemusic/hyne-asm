@@ -12099,6 +12099,456 @@
         ]
       },
       "name": "decomposed names match typed text"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "childCount": 1,
+              "folderID": "NEW-1",
+              "iconID": "star",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Favorites",
+              "path": [],
+              "title": "Favorites",
+              "uri": "",
+              "usageKey": "folder:NEW-1"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-2",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Instruments",
+              "path": [],
+              "title": "Instruments",
+              "uri": "",
+              "usageKey": "folder:NEW-2"
+            },
+            {
+              "childCount": 1,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Effects",
+              "path": [],
+              "title": "Effects",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 0,
+          "tabs": [
+            ""
+          ]
+        }
+      ],
+      "input": {
+        "events": [],
+        "installed": [
+          "eq",
+          "util",
+          "prol",
+          "diva"
+        ],
+        "items": {
+          "diva": {
+            "name": "Diva",
+            "uri": "u:diva"
+          },
+          "eq": {
+            "name": "EQ Eight",
+            "source": "audio_effects",
+            "uri": "u:eq"
+          },
+          "prol": {
+            "name": "Pro-L 2",
+            "path": [
+              "VST3",
+              "FabFilter"
+            ],
+            "uri": "u:prol"
+          },
+          "util": {
+            "name": "Utility",
+            "source": "audio_effects",
+            "uri": "u:util"
+          }
+        },
+        "ops": [
+          {
+            "cat": "favorites",
+            "item": "eq",
+            "op": "addEntry"
+          },
+          {
+            "as": "f",
+            "cat": 1,
+            "name": "Tools",
+            "op": "addFolder"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "util",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "prol",
+            "op": "addEntry"
+          },
+          {
+            "cat": 2,
+            "item": "diva",
+            "op": "addEntry"
+          },
+          {
+            "op": "hideCategories"
+          }
+        ]
+      },
+      "name": "categories off: every category is a folder row"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "childCount": 1,
+              "folderID": "NEW-1",
+              "iconID": "star",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Favorites",
+              "path": [],
+              "title": "Favorites",
+              "uri": "",
+              "usageKey": "folder:NEW-1"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-2",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Instruments",
+              "path": [],
+              "title": "Instruments",
+              "uri": "",
+              "usageKey": "folder:NEW-2"
+            },
+            {
+              "childCount": 1,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Effects",
+              "path": [],
+              "title": "Effects",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 0,
+          "tabs": [
+            ""
+          ]
+        },
+        {
+          "action": null,
+          "event": "openFolder",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": "Instruments",
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "utility",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Utility",
+              "path": [],
+              "title": "Utility",
+              "uri": "u:util",
+              "usageKey": "audio_effects|utility"
+            },
+            {
+              "iconID": "limiter",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Pro-L 2",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-L 2",
+              "uri": "u:prol",
+              "usageKey": "plugins|pro-l 2"
+            }
+          ],
+          "tab": 0
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "folder": "$cat1",
+            "type": "openFolder"
+          }
+        ],
+        "installed": [
+          "eq",
+          "util",
+          "prol",
+          "diva"
+        ],
+        "items": {
+          "diva": {
+            "name": "Diva",
+            "uri": "u:diva"
+          },
+          "eq": {
+            "name": "EQ Eight",
+            "source": "audio_effects",
+            "uri": "u:eq"
+          },
+          "prol": {
+            "name": "Pro-L 2",
+            "path": [
+              "VST3",
+              "FabFilter"
+            ],
+            "uri": "u:prol"
+          },
+          "util": {
+            "name": "Utility",
+            "source": "audio_effects",
+            "uri": "u:util"
+          }
+        },
+        "ops": [
+          {
+            "cat": "favorites",
+            "item": "eq",
+            "op": "addEntry"
+          },
+          {
+            "as": "f",
+            "cat": 1,
+            "name": "Tools",
+            "op": "addFolder"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "util",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "prol",
+            "op": "addEntry"
+          },
+          {
+            "cat": 2,
+            "item": "diva",
+            "op": "addEntry"
+          },
+          {
+            "op": "hideCategories"
+          }
+        ]
+      },
+      "name": "categories off: a category opens its plugins, folders flattened"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "childCount": 1,
+              "folderID": "NEW-1",
+              "iconID": "star",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Favorites",
+              "path": [],
+              "title": "Favorites",
+              "uri": "",
+              "usageKey": "folder:NEW-1"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-2",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Instruments",
+              "path": [],
+              "title": "Instruments",
+              "uri": "",
+              "usageKey": "folder:NEW-2"
+            },
+            {
+              "childCount": 1,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Effects",
+              "path": [],
+              "title": "Effects",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 0,
+          "tabs": [
+            ""
+          ]
+        },
+        {
+          "action": "none",
+          "event": "text",
+          "filter": "pro",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "limiter",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Pro-L 2",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-L 2",
+              "uri": "u:prol",
+              "usageKey": "plugins|pro-l 2"
+            }
+          ],
+          "tab": 0
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "chars": "pro",
+            "type": "text"
+          }
+        ],
+        "installed": [
+          "eq",
+          "util",
+          "prol",
+          "diva"
+        ],
+        "items": {
+          "diva": {
+            "name": "Diva",
+            "uri": "u:diva"
+          },
+          "eq": {
+            "name": "EQ Eight",
+            "source": "audio_effects",
+            "uri": "u:eq"
+          },
+          "prol": {
+            "name": "Pro-L 2",
+            "path": [
+              "VST3",
+              "FabFilter"
+            ],
+            "uri": "u:prol"
+          },
+          "util": {
+            "name": "Utility",
+            "source": "audio_effects",
+            "uri": "u:util"
+          }
+        },
+        "ops": [
+          {
+            "cat": "favorites",
+            "item": "eq",
+            "op": "addEntry"
+          },
+          {
+            "as": "f",
+            "cat": 1,
+            "name": "Tools",
+            "op": "addFolder"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "util",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "prol",
+            "op": "addEntry"
+          },
+          {
+            "cat": 2,
+            "item": "diva",
+            "op": "addEntry"
+          },
+          {
+            "op": "hideCategories"
+          }
+        ]
+      },
+      "name": "categories off: search reaches into categories"
     }
   ]
 }
