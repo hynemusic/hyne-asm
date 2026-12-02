@@ -323,14 +323,15 @@ final class ColorWell: NSObject, NSWindowDelegate {
                                      onChange: { [weak self] hex in self?.last = hex; self?.onChange?(hex) },
                                      onDone: { [weak self] in self?.close() })
             .themedColorScheme()
-        let host = NSHostingView(rootView: view)
+        let host = PickerHostingView(rootView: view)
         host.setFrameSize(host.fittingSize)
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                             styleMask: [.titled, .closable, .fullSizeContentView, .utilityWindow],
                             backing: .buffered, defer: false)
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
-        panel.isMovableByWindowBackground = true
+        // Only the top edge moves the window: dragging in the colour field or on the hue bar picks the colour.
+        panel.isMovableByWindowBackground = false
         panel.isFloatingPanel = true
         panel.level = .floating
         panel.hidesOnDeactivate = false
@@ -536,4 +537,9 @@ struct SimpleColorPicker: View {
             Task { @MainActor in set(hex: ColorHex.format((Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent)))) }
         }
     }
+}
+
+/// Hosting view of the colour picker that never drags the window (clicks and drags belong to the colour controls).
+private final class PickerHostingView<Content: View>: NSHostingView<Content> {
+    override var mouseDownCanMoveWindow: Bool { false }
 }
