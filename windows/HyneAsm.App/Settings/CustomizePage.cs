@@ -170,37 +170,29 @@ sealed class CustomizePage : Page
             colorRows.Add(UI.Row(Loc.T("Alle Farben zurücksetzen", "Reset all colours"), null, UI.SmallButton(Loc.T("Zurücksetzen", "Reset"), () => { c.ThemeColors = null; Changed(); })));
         panel.Children.Add(UI.Card(colorRows.ToArray()));
 
-        // Your colours
-        panel.Children.Add(UI.GroupHeader("\uEF3C", Loc.T("Eigene Farben", "Your colours"),
-            Loc.T("Erscheinen im Farbmenü von Einträgen, Ordnern und Kategorien unter den fertigen Farben. Rechtsklick entfernt eine Farbe.",
-                  "Show up in the colour menu of entries, folders and categories, below the ready-made colours. Right-click to remove one.")));
-        var swatches = new WrapPanel { Margin = new Thickness(16, 14, 16, 14) };
-        foreach (var hex in c.CustomColors.ToList())
+        // The right-click colour menu
+        panel.Children.Add(UI.GroupHeader("\uE790", Loc.T("Farben im Rechtsklick-Menü", "Colours in the right-click menu"),
+            Loc.T("Genau diese Farben stehen im Farbmenü von Einträgen, Ordnern und Kategorien. Ändere Namen und Farbe: alles, was die Farbe trägt, ändert sich mit.",
+                  "Exactly these colours are in the colour menu of entries, folders and categories. Change a name or a colour and everything using it follows.")));
+        var labels = c.LabelList;
+        var labelRows = new List<UIElement>();
+        for (var i = 0; i < labels.Count; i++) labelRows.Add(LabelRow(labels[i], i == 0, i == labels.Count - 1));
+        var tools = new DockPanel { Margin = new Thickness(16, 12, 16, 12), LastChildFill = false };
+        var add = UI.SmallButton(Loc.T("Farbe hinzufügen", "Add colour"), () =>
         {
-            var dot = new Border
-            {
-                Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Margin = new Thickness(0, 0, 8, 0), Background = Theme.B(Theme.Hex(hex) ?? Colors.Transparent),
-                BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), ToolTip = hex, Cursor = Cursors.Hand,
-            };
-            dot.MouseRightButtonUp += (_, e) =>
-            {
-                e.Handled = true;
-                UI.Menu(dot, new[] { new UI.MenuItem(Loc.T("Farbe entfernen", "Remove colour"), () => { c.RemoveCustomColor(hex); Changed(); }) });
-            };
-            swatches.Children.Add(dot);
+            if (ColorWheel.Pick(Window, Loc.T("Neue Farbe", "New colour"), null, recent: ColorChoices.Recent(Model)) is { } hex)
+            { c.AddColorLabel(hex, Loc.T("Neue Farbe", "New colour")); Changed(); }
+        }, "\uE710");
+        DockPanel.SetDock(add, Dock.Left);
+        tools.Children.Add(add);
+        if (c.ColorLabels != null)
+        {
+            var reset = UI.Link(Loc.T("Standardfarben wiederherstellen", "Restore default colours"), () => { c.ResetColorLabels(); Changed(); }, accent: false);
+            DockPanel.SetDock(reset, Dock.Right);
+            tools.Children.Add(reset);
         }
-        var plus = new Border
-        {
-            Width = 26, Height = 26, CornerRadius = new CornerRadius(13), BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), Cursor = Cursors.Hand,
-            Background = Brushes.Transparent, ToolTip = Loc.T("Farbe mischen", "Mix a colour"),
-            Child = new TextBlock { Text = "+", FontSize = 15, FontWeight = FontWeights.Bold, Foreground = Theme.TextSecondary, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-        };
-        plus.MouseLeftButtonUp += (_, _) =>
-        {
-            if (ColorWheel.Pick(Window, Loc.T("Eigene Farbe", "Custom colour"), null, recent: c.CustomColors) is { } hex) { c.AddCustomColor(hex); Changed(); }
-        };
-        swatches.Children.Add(plus);
-        panel.Children.Add(UI.Card(swatches));
+        labelRows.Add(tools);
+        panel.Children.Add(UI.Card(labelRows.ToArray()));
         return UI.PageColumn(panel);
     }
 
@@ -233,7 +225,7 @@ sealed class CustomizePage : Page
         {
             var before = c.ThemeColors;
             void Preview(string hex) { c.ThemeColorSettings = set(c.ThemeColorSettings, hex); Theme.Apply(c.Theme, c.ThemeColors); Window.Redraw(); }
-            var picked = ColorWheel.Pick(Window, title, Theme.ToHex(shown), Preview, c.CustomColors);
+            var picked = ColorWheel.Pick(Window, title, Theme.ToHex(shown), Preview, ColorChoices.Recent(Model));
             c.ThemeColors = before;
             if (picked != null) c.ThemeColorSettings = set(c.ThemeColorSettings, picked);
             Changed();
@@ -270,5 +262,52 @@ sealed class CustomizePage : Page
             Padding = new Thickness(12, 10, 9, 7), CornerRadius = new CornerRadius(Theme.Radius(8)), Background = UI.Canvas,
             BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center,
         };
+    }
+
+    /// <summary>One colour of the menu: swatch (opens the colour picker), its name (edit in place), up / down, remove.</summary>
+    UIElement LabelRow(ColorLabel label, bool first, bool last)
+    {
+        var c = Model.Config;
+        var swatch = new Border
+        {
+            Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = Theme.B(Theme.Hex(label.Hex) ?? Colors.Transparent),
+            BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), Cursor = Cursors.Hand, ToolTip = Loc.T("Farbe ändern", "Change colour"),
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0),
+        };
+        swatch.MouseLeftButtonUp += (_, _) =>
+        {
+            if (ColorWheel.Pick(Window, label.Name, label.Hex, recent: ColorChoices.Recent(Model)) is { } hex) { c.UpdateColorLabel(label.Id, hex: hex); Changed(); }
+        };
+        var name = UI.TextBox(label.Name, Loc.T("Name", "Name"));
+        name.Width = 240;
+        name.VerticalAlignment = VerticalAlignment.Center;
+        void Commit()
+        {
+            var t = name.Text.Trim();
+            if (t.Length == 0) { name.Text = label.Name; return; }
+            if (t != label.Name) { c.UpdateColorLabel(label.Id, name: t); Changed(); }
+        }
+        name.LostKeyboardFocus += (_, _) => Commit();
+        name.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Commit(); };
+        var left = new StackPanel { Orientation = Orientation.Horizontal };
+        left.Children.Add(swatch);
+        left.Children.Add(name);
+        var hexText = UI.Text(label.Hex, 12, Theme.TextTertiary);
+        hexText.Margin = new Thickness(12, 0, 0, 0);
+        hexText.VerticalAlignment = VerticalAlignment.Center;
+        left.Children.Add(hexText);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        var up = UI.IconButton("\uE70E", () => { c.MoveColorLabel(label.Id, -1); Changed(); }, Loc.T("Nach oben", "Move up"));
+        up.IsEnabled = !first; up.Opacity = first ? 0.35 : 1;
+        var down = UI.IconButton("\uE70D", () => { c.MoveColorLabel(label.Id, 1); Changed(); }, Loc.T("Nach unten", "Move down"));
+        down.IsEnabled = !last; down.Opacity = last ? 0.35 : 1;
+        buttons.Children.Add(up);
+        buttons.Children.Add(down);
+        buttons.Children.Add(UI.IconButton("\uE74D", () => { c.RemoveColorLabel(label.Id); Changed(); }, Loc.T("Farbe entfernen (Einträge mit dieser Farbe verlieren sie)", "Remove colour (entries with it lose it)")));
+        var row = new DockPanel { Margin = new Thickness(16, 8, 12, 8), LastChildFill = true };
+        DockPanel.SetDock(buttons, Dock.Right);
+        row.Children.Add(buttons);
+        row.Children.Add(left);
+        return row;
     }
 }

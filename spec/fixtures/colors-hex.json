@@ -59,18 +59,6 @@
     },
     {
       "expected": {
-        "custom": true,
-        "hex": "#3CABF7",
-        "id": "#3CABF7"
-      },
-      "input": {
-        "label": "#3cabf7"
-      },
-      "name": "label of a custom colour"
-    },
-    {
-      "expected": {
-        "custom": false,
         "hex": "#40C7BF",
         "id": "teal"
       },
@@ -87,77 +75,641 @@
       "name": "label of nothing"
     },
     {
-      "expected": [
-        "#FF0000",
-        "#00FF00"
-      ],
-      "input": {
-        "add": [
-          "#ff0000",
-          "#00FF00",
-          "#FF0000",
-          "bad"
-        ]
-      },
-      "name": "custom colours newest first, no duplicates"
-    },
-    {
-      "expected": [
-        "#130000",
-        "#120000",
-        "#110000",
-        "#100000",
-        "#0F0000",
-        "#0E0000",
-        "#0D0000",
-        "#0C0000",
-        "#0B0000",
-        "#0A0000",
-        "#090000",
-        "#080000",
-        "#070000",
-        "#060000",
-        "#050000",
-        "#040000"
-      ],
-      "input": {
-        "add": [
-          "#000000",
-          "#010000",
-          "#020000",
-          "#030000",
-          "#040000",
-          "#050000",
-          "#060000",
-          "#070000",
-          "#080000",
-          "#090000",
-          "#0A0000",
-          "#0B0000",
-          "#0C0000",
-          "#0D0000",
-          "#0E0000",
-          "#0F0000",
-          "#100000",
-          "#110000",
-          "#120000",
-          "#130000"
-        ]
-      },
-      "name": "custom colours keep 16"
-    },
-    {
-      "expected": [
-        "#00FF00"
-      ],
-      "input": {
-        "add": [
-          "#ff0000",
-          "#00ff00"
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          }
         ],
-        "remove": "#FF0000"
+        "stored": false
       },
-      "name": "remove a custom colour"
+      "input": {
+        "ops": []
+      },
+      "name": "labels start as the built-in ones"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#FF0000",
+            "id": "red",
+            "name": "Drums"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          }
+        ],
+        "lookup": {
+          "hex": "#FF0000",
+          "id": "red",
+          "name": "Drums"
+        },
+        "stored": true
+      },
+      "input": {
+        "lookup": "red",
+        "ops": [
+          {
+            "hex": "#ff0000",
+            "id": "red",
+            "name": "Drums",
+            "op": "update"
+          }
+        ]
+      },
+      "name": "rename and recolour a built-in"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          }
+        ],
+        "lookup": {
+          "hex": "#5494F5",
+          "id": "blue",
+          "name": "Blue"
+        },
+        "stored": true
+      },
+      "input": {
+        "lookup": "blue",
+        "ops": [
+          {
+            "hex": "nope",
+            "id": "blue",
+            "name": "  ",
+            "op": "update"
+          }
+        ]
+      },
+      "name": "blank name and bad colour are ignored"
+    },
+    {
+      "expected": {
+        "added": [
+          "c1",
+          "c2",
+          null
+        ],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          },
+          {
+            "hex": "#3CABF7",
+            "id": "c1",
+            "name": "Synths"
+          },
+          {
+            "hex": "#112233",
+            "id": "c2",
+            "name": "#112233"
+          }
+        ],
+        "lookup": {
+          "hex": "#112233",
+          "id": "c2",
+          "name": "#112233"
+        },
+        "stored": true
+      },
+      "input": {
+        "lookup": "c2",
+        "ops": [
+          {
+            "hex": "#3cabf7",
+            "name": "Synths",
+            "op": "add"
+          },
+          {
+            "hex": "#112233",
+            "op": "add"
+          },
+          {
+            "hex": "bad",
+            "op": "add"
+          }
+        ]
+      },
+      "name": "add colours get c1, c2"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          }
+        ],
+        "lookup": null,
+        "stored": true
+      },
+      "input": {
+        "lookup": "gray",
+        "ops": [
+          {
+            "id": "gray",
+            "op": "remove"
+          }
+        ]
+      },
+      "name": "remove a built-in, its id no longer resolves"
+    },
+    {
+      "expected": {
+        "added": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          },
+          {
+            "hex": "#222222",
+            "id": "c2",
+            "name": "#222222"
+          },
+          {
+            "hex": "#333333",
+            "id": "c3",
+            "name": "#333333"
+          }
+        ],
+        "stored": true
+      },
+      "input": {
+        "ops": [
+          {
+            "hex": "#111111",
+            "op": "add"
+          },
+          {
+            "hex": "#222222",
+            "op": "add"
+          },
+          {
+            "id": "c1",
+            "op": "remove"
+          },
+          {
+            "hex": "#333333",
+            "op": "add"
+          }
+        ]
+      },
+      "name": "a removed number is never reused"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          }
+        ],
+        "stored": true
+      },
+      "input": {
+        "ops": [
+          {
+            "by": -3,
+            "id": "gray",
+            "op": "move"
+          },
+          {
+            "by": -1,
+            "id": "red",
+            "op": "move"
+          }
+        ]
+      },
+      "name": "move a label"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          }
+        ],
+        "lookup": {
+          "hex": "#ED544F",
+          "id": "red",
+          "name": "Red"
+        },
+        "stored": false
+      },
+      "input": {
+        "lookup": "red",
+        "ops": [
+          {
+            "id": "red",
+            "op": "remove"
+          },
+          {
+            "op": "reset"
+          }
+        ]
+      },
+      "name": "reset brings back the built-in labels"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          }
+        ],
+        "lookup": {
+          "hex": "#00FF00",
+          "id": "#00FF00",
+          "name": "#00FF00"
+        },
+        "stored": false
+      },
+      "input": {
+        "lookup": "#00ff00",
+        "ops": []
+      },
+      "name": "a hex id still resolves"
     }
   ]
 }

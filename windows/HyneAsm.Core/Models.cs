@@ -253,8 +253,10 @@ public sealed partial record LauncherConfig
     public CategoryPlacement CategoryPlacement { get; set; } = CategoryPlacement.Top;
     /// <summary>More entries than a page: further pages, or one list that scrolls.</summary>
     public PanelOverflow PanelOverflow { get; set; } = PanelOverflow.Pages;
-    /// <summary>Colours the user mixed ("#RRGGBB"), offered under the built-in labels.</summary>
-    public List<string> CustomColors { get; set; } = new();
+    /// <summary>The colour menu (names and colours) as the user set it up; null = the built-in labels.</summary>
+    public List<ColorLabel>? ColorLabels { get; set; }
+    /// <summary>Highest number given to a colour of the user's own ("c7" → 7), so a removed colour's id is never reused.</summary>
+    public int LastColorNumber { get; set; }
     /// <summary>The theme's base colours changed by the user; null = the theme as designed.</summary>
     public ThemeColors? ThemeColors { get; set; }
     /// <summary>Short forms for the search ("c1" → "console 1").</summary>
@@ -326,7 +328,8 @@ public sealed partial record LauncherConfig
                 PanelStyle = SwiftJson.Lenient(c, "panelStyle", o, () => PanelStyle.Grid),
                 PanelList = SwiftJson.Lenient(c, "panelList", o, () => PanelListSize.Default),
                 PanelOverflow = SwiftJson.Lenient(c, "panelOverflow", o, () => PanelOverflow.Pages),
-                CustomColors = SwiftJson.Lenient(c, "customColors", o, () => new List<string>()),
+                ColorLabels = SwiftJson.Lenient<List<ColorLabel>?>(c, "colorLabels", o, () => null),
+                LastColorNumber = SwiftJson.Lenient(c, "lastColorNumber", o, () => 0),
                 ThemeColors = SwiftJson.Lenient<ThemeColors?>(c, "themeColors", o, () => null),
                 SearchAliases = SwiftJson.Lenient(c, "searchAliases", o, () => new List<SearchAlias>()),
                 OnboardingDone = SwiftJson.IfPresent(c, "onboardingDone", o, () => false),
@@ -336,7 +339,7 @@ public sealed partial record LauncherConfig
                 PluginWindows = SwiftJson.Lenient<PluginWindowSettings?>(c, "pluginWindows", o, () => null),
             };
             SwiftJson.RejectNullElements(nameof(LauncherConfig), config.Categories, config.ColorRules.Values,
-                config.SearchRules, config.ItemShortcuts, config.Profiles, config.CustomColors, config.SearchAliases);
+                config.SearchRules, config.ItemShortcuts, config.Profiles, config.SearchAliases);
             config.EnsureProfile();
             return config;
         }

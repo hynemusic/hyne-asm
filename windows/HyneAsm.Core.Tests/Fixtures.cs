@@ -265,20 +265,47 @@ public static partial class Fixtures
 
     static JsonObject RuleJSON(SearchRule r) => new() { ["query"] = r.Query, ["pinned"] = Strings(r.Pinned), ["hidden"] = Strings(r.Hidden) };
 
-    /// <summary>One of: <c>{parse}</c> → "#RRGGBB" or null, <c>{label}</c> → the colour's id and rgb, <c>{add, remove?}</c> → custom colours.</summary>
+    /// <summary>One of: <c>{parse}</c>, <c>{label}</c> (built-in labels), <c>{ops, lookup?}</c> → the label list after editing it.</summary>
     static JsonNode? ColorsHex(JsonNode? input)
     {
         var o = input!.AsObject();
         if (o["parse"] is JsonValue p) return ColorHex.Parse(Str(p)) is { } rgb ? ColorHex.Format(rgb) : null;
         if (o["label"] is JsonValue l)
         {
-            if (ColorPalette.Color(Str(l)) is not { } c) return null;
-            return new JsonObject { ["id"] = c.Id, ["custom"] = ColorPalette.IsCustom(Str(l)), ["hex"] = ColorHex.Format((c.Red, c.Green, c.Blue)) };
+            if (ColorPalette.Color(Str(l), null) is not { } c) return null;
+            return new JsonObject { ["id"] = c.Id, ["hex"] = ColorHex.Format((c.Red, c.Green, c.Blue)) };
         }
-        var config = LauncherConfig.MakeDefault();
-        foreach (var hex in StrList(o["add"])) config.AddCustomColor(hex);
-        if (o["remove"] is JsonValue r) config.RemoveCustomColor(Str(r));
-        return Strings(config.CustomColors);
+        var language = Loc.Language;
+        Loc.Language = Language.En;   // the built-in names come in the current language
+        try
+        {
+            var config = LauncherConfig.MakeDefault();
+            var added = new JsonArray();
+            foreach (var op in o["ops"]!.AsArray())
+            {
+                string? Opt(string k) => op![k] is JsonValue v ? Str(v) : null;
+                switch (Str(op!["op"]))
+                {
+                    case "add": added.Add(config.AddColorLabel(Str(op["hex"]), Opt("name"))); break;
+                    case "update": config.UpdateColorLabel(Str(op["id"]), Opt("name"), Opt("hex")); break;
+                    case "remove": config.RemoveColorLabel(Str(op["id"])); break;
+                    case "move": config.MoveColorLabel(Str(op["id"]), op["by"]!.GetValue<int>()); break;
+                    case "reset": config.ResetColorLabels(); break;
+                    default: throw new InvalidOperationException("colors.hex: unknown op");
+                }
+            }
+            var result = new JsonObject
+            {
+                ["added"] = added,
+                ["stored"] = config.ColorLabels != null,
+                ["labels"] = new JsonArray(config.LabelList.Select(x => (JsonNode?)new JsonObject { ["id"] = x.Id, ["name"] = x.Name, ["hex"] = x.Hex }).ToArray()),
+            };
+            if (o["lookup"] is JsonValue lk)
+                result["lookup"] = ColorPalette.Color(Str(lk), config.ColorLabels) is { } d
+                    ? new JsonObject { ["id"] = d.Id, ["name"] = d.Label, ["hex"] = ColorHex.Format((d.Red, d.Green, d.Blue)) } : null;
+            return result;
+        }
+        finally { Loc.Language = language; }
     }
 
     static JsonNode? SearchTuningOp(JsonNode? input)

@@ -220,32 +220,27 @@ static class ColorWheel
     }
 }
 
-/// <summary>The colour submenu of entries, folders and categories: the ready-made labels, the user's own colours and
-/// "Custom colour …" (colour wheel; the colour is then kept under the user's colours).</summary>
+/// <summary>The colour submenu of entries, folders and categories: the menu's colours (Settings → Customize) and
+/// "New colour …" (colour picker; the colour joins the menu and is used).</summary>
 static class ColorChoices
 {
     public static List<UI.MenuItem> Items(AppModel model, Window owner, string? current, Action<string?> pick, string noneTitle)
     {
         var items = new List<UI.MenuItem> { new(noneTitle, () => pick(null), Checked: current == null) };
-        items.AddRange(ColorPalette.All.Select(c => new UI.MenuItem(c.Label, () => pick(c.Id), Checked: current == c.Id, Swatch: Theme.LabelColor(c.Id))));
-        if (model.Config.CustomColors.Count > 0)
-        {
-            items.Add(UI.Separator);
-            items.AddRange(model.Config.CustomColors.Select(hex => new UI.MenuItem(hex, () => pick(hex),
-                Checked: string.Equals(current, hex, StringComparison.OrdinalIgnoreCase), Swatch: Theme.Hex(hex))));
-        }
+        items.AddRange(model.Config.LabelList.Select(l => new UI.MenuItem(l.Name, () => pick(l.Id), Checked: current == l.Id, Swatch: Theme.Hex(l.Hex))));
         items.Add(UI.Separator);
-        items.Add(new(Loc.T("Eigene Farbe …", "Custom colour …"), () =>
+        items.Add(new(Loc.T("Neue Farbe …", "New colour …"), () =>
         {
             var start = ColorPalette.Color(current) is { } d ? ColorHex.Format((d.Red, d.Green, d.Blue)) : null;
-            if (ColorWheel.Pick(owner, Loc.T("Eigene Farbe", "Custom colour"), start, recent: model.Config.CustomColors) is { } hex)
-            {
-                model.Config.AddCustomColor(hex);
-                pick(hex);
-            }
+            if (ColorWheel.Pick(owner, Loc.T("Neue Farbe", "New colour"), start, recent: Recent(model)) is { } hex && model.Config.AddColorLabel(hex) is { } id)
+                pick(id);
         }, Glyph: ""));
         return items;
     }
+
+    /// <summary>The menu's colours for the picker's "Recent" row (no duplicates).</summary>
+    public static List<string> Recent(AppModel model) =>
+        model.Config.LabelList.Select(l => l.Hex).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 }
 
 /// <summary>The icon grid (like the Mac's): search, the user's own icons on top, the built-in ones below. "Add icons …"

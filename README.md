@@ -7,8 +7,8 @@ Insert plugins, presets and Live commands in seconds: a double right-click in Ab
 
 - **Customize** page in Settings: ready-made layouts (pads, list, a classic long list), up to **40 entries per
   column**, and the choice between further **pages** or one list that **scrolls**.
-- Change the theme's base colours (accent, background, pads, text) with a simple colour picker (HEX codes, eyedropper, recent colours), and add **your own colours**
-  to every colour menu.
+- Change the theme's base colours (accent, background, pads, text) with a simple colour picker (HEX codes, eyedropper, recent colours), and **edit the colour menu**:
+  rename its colours, change them, add your own, remove or sort them.
 - **Categories** get their own icon and colour (right-click a category in Settings → Library), or switch them **off**
   (layout **LES**): every category is a row of one long list and opens its plugins beside it, like the LES menu.
 - **43 new icons**, a search in the icon picker, and **your own icons**: import PNG files (Mac also SVG/PDF), a folder or
@@ -17,7 +17,7 @@ Insert plugins, presets and Live commands in seconds: a double right-click in Ab
 - Windows: the category list in Settings no longer jumps to the top on a click, and slim scroll bars everywhere.
 
 *Neu in 1.3.0: Neue Seite „Anpassen“ mit Layout-Vorlagen (auch eine klassische lange Liste), bis zu 40 Einträge pro
-Spalte, Seiten oder Scrollen. Grundfarben mit einfachem Farbwähler ändern (HEX, Pipette, zuletzt benutzte Farben), eigene Farben in jedem Farbmenü. Kategorien bekommen
+Spalte, Seiten oder Scrollen. Grundfarben mit einfachem Farbwähler ändern (HEX, Pipette, zuletzt benutzte Farben), das Farbmenü selbst bearbeiten (Namen, Farben, eigene Farben). Kategorien bekommen
 Icon und Farbe oder lassen sich ausschalten (Layout „LES“: jede Kategorie ist eine Zeile und öffnet ihre Plugins daneben). 43 neue Icons, Suche im Icon-Picker und eigene Icons (PNG, Ordner oder .zip-Pack, auch per Drag & Drop).
 Kürzel für die Suche: „c1“ findet auch „Console 1“. Windows: Die Kategorienliste springt beim Klick nicht mehr nach
 oben, schmale Scrollbalken.*

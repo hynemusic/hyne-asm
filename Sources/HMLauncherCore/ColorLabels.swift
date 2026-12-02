@@ -24,18 +24,47 @@ public enum ColorPalette {
         ColorDef(id: "gray", de: "Grau", en: "Gray", red: 0.62, green: 0.62, blue: 0.62),
     ]
 
-    /// A built-in label, or a colour of the user's own: its id is the colour itself ("#RRGGBB").
+    /// The colour menu as the user set it up (Settings → Customize), set by the app on every config change;
+    /// nil = the built-in labels. Read by `color(_:)` while drawing.
+    nonisolated(unsafe) public static var active: [ColorLabel]?
+
+    /// A colour label: the menu's own (`active`, else the built-in ones), or a colour given as "#RRGGBB".
     public static func color(_ id: String?) -> ColorDef? {
-        if let id, let rgb = ColorHex.parse(id) {
-            return ColorDef(id: ColorHex.format(rgb), de: "Eigene Farbe", en: "Custom colour", red: rgb.red, green: rgb.green, blue: rgb.blue)
-        }
-        return all.first { $0.id == id }
+        color(id, in: active)
     }
 
-    public static func isCustom(_ id: String?) -> Bool { id.flatMap(ColorHex.parse) != nil }
+    public static func color(_ id: String?, in labels: [ColorLabel]?) -> ColorDef? {
+        guard let id else { return nil }
+        if let labels {
+            if let l = labels.first(where: { $0.id == id }), let rgb = ColorHex.parse(l.hex) {
+                return ColorDef(id: l.id, de: l.name, en: l.name, red: rgb.red, green: rgb.green, blue: rgb.blue)
+            }
+        } else if let def = all.first(where: { $0.id == id }) {
+            return def
+        }
+        if let rgb = ColorHex.parse(id) {
+            return ColorDef(id: ColorHex.format(rgb), de: ColorHex.format(rgb), en: ColorHex.format(rgb), red: rgb.red, green: rgb.green, blue: rgb.blue)
+        }
+        return nil
+    }
 
-    /// How many colours of the user's own the picker keeps (newest first).
-    public static let customLimit = 16
+    /// The built-in labels as editable entries (names in the current language).
+    public static var defaultLabels: [ColorLabel] {
+        all.map { ColorLabel(id: $0.id, name: $0.label, hex: ColorHex.format(($0.red, $0.green, $0.blue))) }
+    }
+}
+
+/// One colour of the colour menu: its id is stored on entries and categories, so renaming or recolouring it changes
+/// everything that uses it.
+public struct ColorLabel: Codable, Equatable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    /// "#RRGGBB"
+    public var hex: String
+
+    public init(id: String, name: String, hex: String) {
+        self.id = id; self.name = name; self.hex = hex
+    }
 }
 
 /// "#RRGGBB" colours (custom labels, changed theme colours).
@@ -55,18 +84,51 @@ public enum ColorHex {
 }
 
 public extension LauncherConfig {
-    /// Remembers a colour the user mixed, newest first, without duplicates.
-    mutating func addCustomColor(_ hex: String) {
-        guard let rgb = ColorHex.parse(hex) else { return }
-        let id = ColorHex.format(rgb)
-        customColors.removeAll { $0.caseInsensitiveCompare(id) == .orderedSame }
-        customColors.insert(id, at: 0)
-        if customColors.count > ColorPalette.customLimit { customColors.removeLast(customColors.count - ColorPalette.customLimit) }
+    /// The colours of the colour menu, in menu order (the built-in ones until the user changes the list).
+    var labelList: [ColorLabel] { colorLabels ?? ColorPalette.defaultLabels }
+
+    /// Renames and / or recolours a label. Invalid colours are ignored, an empty name keeps the old one.
+    mutating func updateColorLabel(_ id: String, name: String? = nil, hex: String? = nil) {
+        var list = labelList
+        guard let i = list.firstIndex(where: { $0.id == id }) else { return }
+        if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty { list[i].name = name.trimmingCharacters(in: .whitespaces) }
+        if let hex, let rgb = ColorHex.parse(hex) { list[i].hex = ColorHex.format(rgb) }
+        colorLabels = list
     }
 
-    mutating func removeCustomColor(_ hex: String) {
-        customColors.removeAll { $0.caseInsensitiveCompare(hex) == .orderedSame }
+    /// Adds a colour at the end of the menu and returns its id ("c1", "c2" …, never one used before).
+    @discardableResult
+    mutating func addColorLabel(hex: String, name: String? = nil) -> String? {
+        guard let rgb = ColorHex.parse(hex) else { return nil }
+        var list = labelList
+        // Never reuse a number: entries may still carry a removed colour's id.
+        let highest = list.compactMap { $0.id.hasPrefix("c") ? Int($0.id.dropFirst()) : nil }.max() ?? 0
+        let id = "c\(max(highest, lastColorNumber) + 1)"
+        lastColorNumber = max(highest, lastColorNumber) + 1
+        let label = name?.trimmingCharacters(in: .whitespaces) ?? ""
+        list.append(ColorLabel(id: id, name: label.isEmpty ? ColorHex.format(rgb) : label, hex: ColorHex.format(rgb)))
+        colorLabels = list
+        return id
     }
+
+    /// Takes a colour out of the menu; entries that used it lose their colour.
+    mutating func removeColorLabel(_ id: String) {
+        var list = labelList
+        list.removeAll { $0.id == id }
+        colorLabels = list
+    }
+
+    mutating func moveColorLabel(_ id: String, by offset: Int) {
+        var list = labelList
+        guard let i = list.firstIndex(where: { $0.id == id }) else { return }
+        let j = min(max(i + offset, 0), list.count - 1)
+        let l = list.remove(at: i)
+        list.insert(l, at: j)
+        colorLabels = list
+    }
+
+    /// Back to the built-in colours and names.
+    mutating func resetColorLabels() { colorLabels = nil }
 
     mutating func setCategoryIcon(_ id: UUID, iconID: String?) {
         guard let i = categories.firstIndex(where: { $0.id == id }) else { return }

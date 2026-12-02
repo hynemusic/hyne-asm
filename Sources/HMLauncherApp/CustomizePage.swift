@@ -16,7 +16,7 @@ struct CustomizePage: View {
                 presetsCard
                 panelCard
                 colorsCard
-                customColorsCard
+                menuColorsCard
             }
             .padding(.bottom, DS.Space.l)
         }
@@ -294,9 +294,9 @@ struct CustomizePage: View {
                 }
                 Button {
                     let start = own ?? NSColor(shown).usingColorSpace(.sRGB).map { ColorHex.format((Double($0.redComponent), Double($0.greenComponent), Double($0.blueComponent))) }
-                    ColorWell.shared.open(initial: start, remember: false) { hex in
+                    ColorWell.shared.open(initial: start, onChange: { hex in
                         model.config.themeColorSettings[keyPath: base.keyPath] = hex
-                    }
+                    })
                 } label: {
                     HStack(spacing: 8) {
                         RoundedRectangle(cornerRadius: 5).fill(shown)
@@ -316,32 +316,34 @@ struct CustomizePage: View {
         }
     }
 
-    private var customColorsCard: some View {
-        card(Loc.t("Eigene Farben", "Your colours"), symbol: "eyedropper.halffull") {
-            caption(Loc.t("Erscheinen im Farbmenü von Einträgen, Ordnern und Kategorien unter den fertigen Farben. Rechtsklick entfernt eine Farbe.",
-                          "Show up in the colour menu of entries, folders and categories, below the ready-made colours. Right-click to remove one."))
-            HStack(spacing: 8) {
-                ForEach(model.config.customColors, id: \.self) { hex in
-                    Circle().fill(Palette.rgb(hex).map { Color(nsColor: $0) } ?? .clear)
-                        .overlay(Circle().strokeBorder(DS.hairline))
-                        .frame(width: 24, height: 24)
-                        .help(hex)
-                        .contextMenu {
-                            Button(Loc.t("Farbe entfernen", "Remove colour"), role: .destructive) { model.config.removeCustomColor(hex) }
-                        }
+    /// The colours of the right-click colour menu, in menu order: rename them, change their colour, add, remove, sort.
+    /// Entries and categories keep pointing at the same colour, so a change shows everywhere it is used.
+    private var menuColorsCard: some View {
+        let labels = model.config.labelList
+        return card(Loc.t("Farben im Rechtsklick-Menü", "Colours in the right-click menu"), symbol: "eyedropper.halffull") {
+            caption(Loc.t("Genau diese Farben stehen im Farbmenü von Einträgen, Ordnern und Kategorien. Ändere Namen und Farbe: alles, was die Farbe trägt, ändert sich mit.",
+                          "Exactly these colours are in the colour menu of entries, folders and categories. Change a name or a colour and everything using it follows."))
+            VStack(spacing: 0) {
+                ForEach(Array(labels.enumerated()), id: \.element.id) { i, label in
+                    if i > 0 { divider }
+                    ColorLabelRow(label: label, isFirst: i == 0, isLast: i == labels.count - 1,
+                                  onRename: { model.config.updateColorLabel(label.id, name: $0) },
+                                  onColor: { model.config.updateColorLabel(label.id, hex: $0) },
+                                  onMove: { model.config.moveColorLabel(label.id, by: $0) },
+                                  onRemove: { model.config.removeColorLabel(label.id) })
                 }
-                Button {
-                    ColorWell.shared.open(initial: nil, remember: true) { _ in }
-                } label: {
-                    Image(systemName: "plus").font(.system(size: 11, weight: .bold)).foregroundColor(DS.textSecondary)
-                        .frame(width: 24, height: 24)
-                        .background(Circle().strokeBorder(DS.hairline, style: StrokeStyle(lineWidth: 1, dash: [3])))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .help(Loc.t("Eigene Farbe hinzufügen", "Add a colour of your own"))
-                Spacer()
             }
+            HStack(spacing: DS.Space.s) {
+                Button {
+                    guard let id = model.config.addColorLabel(hex: "#FF8C1A", name: Loc.t("Neue Farbe", "New colour")) else { return }
+                    ColorWell.shared.open(initial: "#FF8C1A", onChange: { model.config.updateColorLabel(id, hex: $0) })
+                } label: { Label(Loc.t("Farbe hinzufügen", "Add colour"), systemImage: "plus") }
+                Spacer()
+                if model.config.colorLabels != nil {
+                    Button(Loc.t("Standardfarben wiederherstellen", "Restore default colours")) { model.config.resetColorLabels() }
+                }
+            }
+            .controlSize(.small)
         }
     }
 
@@ -370,4 +372,50 @@ struct CustomizePage: View {
 
     private var divider: some View { Rectangle().fill(DS.hairline).frame(height: 1) }
     private func caption(_ text: String) -> some View { Text(text).font(DS.Font.caption).foregroundColor(DS.textTertiary) }
+}
+
+/// One colour of the menu: swatch (opens the colour picker), its name (edit in place), move up / down, remove.
+private struct ColorLabelRow: View {
+    let label: ColorLabel
+    let isFirst: Bool
+    let isLast: Bool
+    let onRename: (String) -> Void
+    let onColor: (String) -> Void
+    let onMove: (Int) -> Void
+    let onRemove: () -> Void
+    @State private var name = ""
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        HStack(spacing: DS.Space.m) {
+            Button {
+                ColorWell.shared.open(initial: label.hex, onChange: onColor)
+            } label: {
+                Circle().fill(Palette.rgb(label.hex).map { Color(nsColor: $0) } ?? .clear)
+                    .overlay(Circle().strokeBorder(DS.hairline))
+                    .frame(width: 22, height: 22)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(Loc.t("Farbe ändern", "Change colour"))
+            TextField(Loc.t("Name", "Name"), text: $name)
+                .textFieldStyle(.plain)
+                .font(DS.Font.body)
+                .focused($editing)
+                .onSubmit { commit() }
+                .onChange(of: editing) { focused in if !focused { commit() } }
+            Text(label.hex).font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textTertiary)
+            IconButton(symbol: "chevron.up", help: Loc.t("Nach oben", "Move up")) { onMove(-1) }.disabled(isFirst)
+            IconButton(symbol: "chevron.down", help: Loc.t("Nach unten", "Move down")) { onMove(1) }.disabled(isLast)
+            IconButton(symbol: "trash", help: Loc.t("Farbe entfernen (Einträge mit dieser Farbe verlieren sie)", "Remove colour (entries with it lose it)"), action: onRemove)
+        }
+        .frame(height: 38)
+        .onAppear { name = label.name }
+        .onChange(of: label.name) { name = $0 }
+    }
+
+    private func commit() {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { name = label.name } else if trimmed != label.name { onRename(trimmed) }
+    }
 }

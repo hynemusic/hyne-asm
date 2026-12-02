@@ -235,17 +235,40 @@ final class SharedFixtureTests: XCTestCase {
         return .array(c.searchRules.map(ruleJSON))
     }
 
-    /// One of: `{parse}` → "#RRGGBB" or null, `{label}` → the colour's id and rgb, `{add, remove?}` → custom colours.
+    /// One of: `{parse}` → "#RRGGBB" or null, `{label}` → the colour's id and hex (built-in labels),
+    /// `{ops: [{op, id?, name?, hex?, by?}], lookup?}` → the label list after editing it (and what `lookup` resolves to).
     static func colorsHex(_ input: JSONValue) throws -> JSONValue {
         if case .string(let s)? = input["parse"] { return optional(ColorHex.parse(s).map(ColorHex.format)) }
         if case .string(let s)? = input["label"] {
-            guard let c = ColorPalette.color(s) else { return .null }
-            return .object(["id": .string(c.id), "custom": .bool(ColorPalette.isCustom(s)), "hex": .string(ColorHex.format((c.red, c.green, c.blue)))])
+            guard let c = ColorPalette.color(s, in: nil) else { return .null }
+            return .object(["id": .string(c.id), "hex": .string(ColorHex.format((c.red, c.green, c.blue)))])
         }
+        guard case .array(let ops)? = input["ops"] else { throw FixtureError(description: "colors.hex: unknown input") }
+        let language = Loc.language
+        Loc.language = .en   // the built-in names come in the current language
+        defer { Loc.language = language }
         var c = LauncherConfig.makeDefault()
-        for hex in try strings(input["add"]) { c.addCustomColor(hex) }
-        if case .string(let r)? = input["remove"] { c.removeCustomColor(r) }
-        return .array(c.customColors.map(JSONValue.string))
+        var added: [JSONValue] = []
+        for op in ops {
+            func opt(_ k: String) -> String? { if case .string(let v)? = op[k] { return v } else { return nil } }
+            switch try string(op["op"]) {
+            case "add": added.append(optional(c.addColorLabel(hex: try string(op["hex"]), name: opt("name"))))
+            case "update": c.updateColorLabel(try string(op["id"]), name: opt("name"), hex: opt("hex"))
+            case "remove": c.removeColorLabel(try string(op["id"]))
+            case "move": c.moveColorLabel(try string(op["id"]), by: try int(op["by"]))
+            case "reset": c.resetColorLabels()
+            default: throw FixtureError(description: "colors.hex: unknown op")
+            }
+        }
+        var out: [String: JSONValue] = [
+            "added": .array(added),
+            "stored": .bool(c.colorLabels != nil),
+            "labels": .array(c.labelList.map { .object(["id": .string($0.id), "name": .string($0.name), "hex": .string($0.hex)]) }),
+        ]
+        if case .string(let id)? = input["lookup"] {
+            out["lookup"] = ColorPalette.color(id, in: c.colorLabels).map { .object(["id": .string($0.id), "name": .string($0.label), "hex": .string(ColorHex.format(($0.red, $0.green, $0.blue)))]) } ?? .null
+        }
+        return .object(out)
     }
 
     /// Items → groups (uris, formats, channels, labels) and the usage key of every item.

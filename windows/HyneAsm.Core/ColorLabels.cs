@@ -23,18 +23,46 @@ public static class ColorPalette
         new("gray", "Grau", "Gray", 0.62, 0.62, 0.62),
     };
 
-    /// <summary>A built-in label, or a colour of the user's own: its id is the colour itself ("#RRGGBB").</summary>
-    public static ColorDef? Color(string? id)
+    /// <summary>The colour menu as the user set it up (Settings → Customize), set by the app on every config change;
+    /// null = the built-in labels. Read by <see cref="Color(string?)"/> while drawing.</summary>
+    public static List<ColorLabel>? Active { get; set; }
+
+    /// <summary>A colour label: the menu's own (<see cref="Active"/>, else the built-in ones), or a colour given as "#RRGGBB".</summary>
+    public static ColorDef? Color(string? id) => Color(id, Active);
+
+    public static ColorDef? Color(string? id, IReadOnlyList<ColorLabel>? labels)
     {
-        if (id != null && ColorHex.Parse(id) is { } rgb)
-            return new ColorDef(ColorHex.Format(rgb), "Eigene Farbe", "Custom colour", rgb.Red, rgb.Green, rgb.Blue);
-        return All.FirstOrDefault(c => Text.Equal(c.Id, id));
+        if (id == null) return null;
+        if (labels != null)
+        {
+            if (labels.FirstOrDefault(l => Text.Equal(l.Id, id)) is { } l && ColorHex.Parse(l.Hex) is { } lrgb)
+                return new ColorDef(l.Id, l.Name, l.Name, lrgb.Red, lrgb.Green, lrgb.Blue);
+        }
+        else if (All.FirstOrDefault(c => Text.Equal(c.Id, id)) is { } def) return def;
+        if (ColorHex.Parse(id) is { } rgb)
+        {
+            var hex = ColorHex.Format(rgb);
+            return new ColorDef(hex, hex, hex, rgb.Red, rgb.Green, rgb.Blue);
+        }
+        return null;
     }
 
-    public static bool IsCustom(string? id) => id != null && ColorHex.Parse(id) != null;
+    /// <summary>The built-in labels as editable entries (names in the current language).</summary>
+    public static List<ColorLabel> DefaultLabels => All.Select(c => new ColorLabel(c.Id, c.Label, ColorHex.Format((c.Red, c.Green, c.Blue)))).ToList();
+}
 
-    /// <summary>How many colours of the user's own the picker keeps (newest first).</summary>
-    public const int CustomLimit = 16;
+/// <summary>One colour of the colour menu: its id is stored on entries and categories, so renaming or recolouring it
+/// changes everything that uses it.</summary>
+public sealed record ColorLabel
+{
+    [System.Text.Json.Serialization.JsonRequired] public string Id { get; set; } = "";
+    [System.Text.Json.Serialization.JsonRequired] public string Name { get; set; } = "";
+    /// <summary>"#RRGGBB"</summary>
+    [System.Text.Json.Serialization.JsonRequired] public string Hex { get; set; } = "";
+
+    public ColorLabel() { }
+
+    public ColorLabel(string id, string name, string hex) { Id = id; Name = name; Hex = hex; }
 }
 
 /// <summary>"#RRGGBB" colours (custom labels, changed theme colours).</summary>
@@ -131,17 +159,59 @@ public sealed partial record LauncherConfig
 
 public sealed partial record LauncherConfig
 {
-    /// <summary>Remembers a colour the user mixed, newest first, without duplicates.</summary>
-    public void AddCustomColor(string hex)
+    /// <summary>The colours of the colour menu, in menu order (the built-in ones until the user changes the list).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<ColorLabel> LabelList => ColorLabels?.Select(l => l with { }).ToList() ?? ColorPalette.DefaultLabels;
+
+    /// <summary>Renames and / or recolours a label. Invalid colours are ignored, a blank name keeps the old one.</summary>
+    public void UpdateColorLabel(string id, string? name = null, string? hex = null)
     {
-        if (ColorHex.Parse(hex) is not { } rgb) return;
-        var id = ColorHex.Format(rgb);
-        CustomColors.RemoveAll(c => string.Equals(c, id, StringComparison.OrdinalIgnoreCase));
-        CustomColors.Insert(0, id);
-        if (CustomColors.Count > ColorPalette.CustomLimit) CustomColors.RemoveRange(ColorPalette.CustomLimit, CustomColors.Count - ColorPalette.CustomLimit);
+        var list = LabelList;
+        var i = list.FindIndex(l => Text.Equal(l.Id, id));
+        if (i < 0) return;
+        if (name != null && Text.TrimWhitespaces(name).Length > 0) list[i].Name = Text.TrimWhitespaces(name);
+        if (hex != null && ColorHex.Parse(hex) is { } rgb) list[i].Hex = ColorHex.Format(rgb);
+        ColorLabels = list;
     }
 
-    public void RemoveCustomColor(string hex) => CustomColors.RemoveAll(c => string.Equals(c, hex, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Adds a colour at the end of the menu and returns its id ("c1", "c2" …, never one used before).</summary>
+    public string? AddColorLabel(string hex, string? name = null)
+    {
+        if (ColorHex.Parse(hex) is not { } rgb) return null;
+        var list = LabelList;
+        // Never reuse a number: entries may still carry a removed colour's id.
+        var highest = list.Select(l => l.Id.StartsWith('c') && int.TryParse(l.Id[1..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : (int?)null)
+            .Where(n => n != null).Select(n => n!.Value).DefaultIfEmpty(0).Max();
+        var next = Math.Max(highest, LastColorNumber) + 1;
+        LastColorNumber = next;
+        var label = name == null ? "" : Text.TrimWhitespaces(name);
+        list.Add(new ColorLabel("c" + next, label.Length == 0 ? ColorHex.Format(rgb) : label, ColorHex.Format(rgb)));
+        ColorLabels = list;
+        return "c" + next;
+    }
+
+    /// <summary>Takes a colour out of the menu; entries that used it lose their colour.</summary>
+    public void RemoveColorLabel(string id)
+    {
+        var list = LabelList;
+        list.RemoveAll(l => Text.Equal(l.Id, id));
+        ColorLabels = list;
+    }
+
+    public void MoveColorLabel(string id, int offset)
+    {
+        var list = LabelList;
+        var i = list.FindIndex(l => Text.Equal(l.Id, id));
+        if (i < 0) return;
+        var j = Math.Min(Math.Max(i + offset, 0), list.Count - 1);
+        var l = list[i];
+        list.RemoveAt(i);
+        list.Insert(j, l);
+        ColorLabels = list;
+    }
+
+    /// <summary>Back to the built-in colours and names.</summary>
+    public void ResetColorLabels() => ColorLabels = null;
 
     public void SetCategoryIcon(Guid id, string? iconID) { if (Categories.FirstOrDefault(c => c.Id == id) is { } c) c.IconID = iconID; }
 

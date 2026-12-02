@@ -268,23 +268,20 @@ struct ColorMenu: View {
 
     var body: some View {
         Menu(title) {
-            ForEach(ColorPalette.all, id: \.id) { def in
-                Button { onPick(def.id) } label: {
-                    Label { Text(def.label + (current == def.id ? "  ✓" : "")) } icon: { colorDot(def) }
-                }
-            }
-            if !CustomColors.list.isEmpty {
-                Divider()
-                ForEach(CustomColors.list, id: \.self) { hex in
-                    if let def = ColorPalette.color(hex) {
-                        Button { onPick(def.id) } label: {
-                            Label { Text(hex + (current?.caseInsensitiveCompare(hex) == .orderedSame ? "  ✓" : "")) } icon: { colorDot(def) }
-                        }
+            ForEach(MenuColors.labels) { label in
+                if let def = ColorPalette.color(label.id) {
+                    Button { onPick(def.id) } label: {
+                        Label { Text(label.name + (current == label.id ? "  ✓" : "")) } icon: { colorDot(def) }
                     }
                 }
             }
-            Button(Loc.t("Eigene Farbe …", "Custom Color …")) {
-                ColorWell.shared.open(initial: current.flatMap(ColorPalette.color).map { ColorHex.format(($0.red, $0.green, $0.blue)) }) { onPick($0) }
+            Button(Loc.t("Neue Farbe …", "New Color …")) {
+                let start = current.flatMap(ColorPalette.color).map { ColorHex.format(($0.red, $0.green, $0.blue)) }
+                // Previews live; on Done the colour joins the menu (Settings → Customize names it) and is used.
+                ColorWell.shared.open(initial: start, onChange: { onPick($0) }, onClose: { final in
+                    guard let final, let id = MenuColors.add(final) else { return }
+                    onPick(id)
+                })
             }
             Divider()
             Button(Loc.t("Keine Farbe", "No Color")) { onPick(ColorPalette.noneID) }
@@ -295,31 +292,33 @@ struct ColorMenu: View {
     }
 }
 
-
-/// The user's own colours for the colour menus (kept in sync with the config by `AppModel`).
+/// The colour menu's colours (Settings → Customize). `AppModel` keeps `ColorPalette.active` in sync and sets `add`.
 @MainActor
-enum CustomColors {
-    static var list: [String] = []
-    /// Remembers a colour mixed in the colour panel (newest first in the menus).
-    static var remember: (String) -> Void = { _ in }
+enum MenuColors {
+    static var labels: [ColorLabel] { ColorPalette.active ?? ColorPalette.defaultLabels }
+    /// Adds a colour to the menu; returns its id.
+    static var add: (String) -> String? = { _ in nil }
 }
 
-/// A small floating colour picker next to the mouse (`SimpleColorPicker`): every change is applied right away, and
-/// the last one is remembered under the user's colours when the picker closes (Done, Esc or clicking elsewhere).
+/// A small floating colour picker next to the mouse (`SimpleColorPicker`): every change is applied right away;
+/// `onClose` hears the last colour when the picker closes (Done, Esc or the close button).
 @MainActor
 final class ColorWell: NSObject, NSWindowDelegate {
     static let shared = ColorWell()
     private var panel: NSPanel?
     private var onChange: ((String) -> Void)?
     private var last: String?
-    private var rememberOnClose = true
+    private var onClose: ((String?) -> Void)?
 
-    func open(initial: String?, remember: Bool = true, onChange: @escaping (String) -> Void) {
+    /// `onClose` gets the last colour picked (nil when nothing was changed).
+    func open(initial: String?, onChange: @escaping (String) -> Void, onClose: ((String?) -> Void)? = nil) {
         close()
         self.onChange = onChange
-        rememberOnClose = remember
+        self.onClose = onClose
         last = nil
-        let view = SimpleColorPicker(initial: initial ?? "#FF8C1A", recent: CustomColors.list,
+        var recent: [String] = []
+        for hex in MenuColors.labels.map(\.hex) where !recent.contains(where: { $0.caseInsensitiveCompare(hex) == .orderedSame }) { recent.append(hex) }
+        let view = SimpleColorPicker(initial: initial ?? "#FF8C1A", recent: recent,
                                      onChange: { [weak self] hex in self?.last = hex; self?.onChange?(hex) },
                                      onDone: { [weak self] in self?.close() })
             .themedColorScheme()
@@ -367,9 +366,11 @@ final class ColorWell: NSObject, NSWindowDelegate {
     }
 
     private func finish() {
-        if rememberOnClose, let last { CustomColors.remember(last) }
+        let close = onClose, final = last
         last = nil
         onChange = nil
+        onClose = nil
+        close?(final)
     }
 }
 

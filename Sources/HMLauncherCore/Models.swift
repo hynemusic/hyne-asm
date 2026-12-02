@@ -163,8 +163,10 @@ public struct LauncherConfig: Codable, Sendable {
     public var categoryPlacement: CategoryPlacement = .top
     /// More entries than a page: further pages, or one list that scrolls.
     public var panelOverflow: PanelOverflow = .pages
-    /// Colours the user mixed ("#RRGGBB"), offered under the built-in labels.
-    public var customColors: [String] = []
+    /// The colour menu (names and colours) as the user set it up; nil = the built-in labels.
+    public var colorLabels: [ColorLabel]?
+    /// Highest number given to a colour of the user's own ("c7" → 7), so a removed colour's id is never reused.
+    public var lastColorNumber = 0
     /// The theme's base colours changed by the user; nil = the theme as designed.
     public var themeColors: ThemeColors?
     /// Short forms for the search ("c1" → "console 1").
@@ -215,7 +217,8 @@ public struct LauncherConfig: Codable, Sendable {
         panelStyle = (try? c.decodeIfPresent(PanelStyle.self, forKey: .panelStyle)) ?? .grid
         panelList = (try? c.decodeIfPresent(PanelListSize.self, forKey: .panelList)) ?? .default
         panelOverflow = (try? c.decodeIfPresent(PanelOverflow.self, forKey: .panelOverflow)) ?? .pages
-        customColors = (try? c.decodeIfPresent([String].self, forKey: .customColors)) ?? []
+        colorLabels = try? c.decodeIfPresent([ColorLabel].self, forKey: .colorLabels)
+        lastColorNumber = (try? c.decodeIfPresent(Int.self, forKey: .lastColorNumber)) ?? 0
         themeColors = try? c.decodeIfPresent(ThemeColors.self, forKey: .themeColors)
         searchAliases = (try? c.decodeIfPresent([SearchAlias].self, forKey: .searchAliases)) ?? []
         onboardingDone = try c.decodeIfPresent(Bool.self, forKey: .onboardingDone) ?? false

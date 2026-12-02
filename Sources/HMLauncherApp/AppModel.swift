@@ -8,7 +8,7 @@ final class AppModel: ObservableObject {
     @Published var config: LauncherConfig {
         didSet {
             Loc.language = Language.resolve(config.language)
-            if oldValue.customColors != config.customColors { CustomColors.list = config.customColors }
+            if oldValue.colorLabels != config.colorLabels { ColorPalette.active = config.colorLabels }
             if oldValue.theme != config.theme || oldValue.themeColors != config.themeColors { Self.applyTheme(config.theme, colors: config.themeColors) }
             invalidateSearchIndex()
             saveConfig()
@@ -86,7 +86,7 @@ final class AppModel: ObservableObject {
         Loc.language = Language.resolve(loaded.language)
         config = loaded
         Self.applyTheme(loaded.theme, colors: loaded.themeColors)
-        CustomColors.list = loaded.customColors
+        ColorPalette.active = loaded.colorLabels
         catalog = PluginCatalog(cacheURL: PluginCatalog.defaultCacheURL, client: client)
         saveConfig() // persists migrations right away
         catalogWatch = catalog.$items.dropFirst().sink { [weak self] _ in
@@ -96,7 +96,7 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async { self?.invalidateSearchIndex() }
         }
         invalidateSearchIndex() // first NEW check
-        CustomColors.remember = { [weak self] hex in self?.config.addCustomColor(hex) }
+        MenuColors.add = { [weak self] hex in self?.config.addColorLabel(hex: hex) }
     }
 
     /// HM_THEME=<name> previews a theme without saving it (developer aid for screenshots).
