@@ -158,9 +158,12 @@ struct LauncherListRow<Badges: View>: View {
 
     private static var onLit: Color { Palette.current.onLitPad }
 
+    /// Low rows (`PanelSize.compactHeight`): the stripe runs down the right edge, the row gets tighter.
+    private var compact: Bool { Double(height) < PanelSize.compactHeight }
+
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: CGFloat(8).themedRadius)
-        HStack(spacing: 9) {
+        let shape = RoundedRectangle(cornerRadius: CGFloat(compact ? 6 : 8).themedRadius)
+        HStack(spacing: compact ? 6 : 9) {
             if showsNumber {
                 Text(number.map { $0 < 9 ? "\($0 + 1)" : "" } ?? "")
                     .font(DS.Font.numeric)
@@ -186,10 +189,17 @@ struct LauncherListRow<Badges: View>: View {
             Spacer(minLength: 4)
             HStack(spacing: 4) { badges() }
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 2)
+        .padding(.leading, compact ? 7 : 10)
+        .padding(.trailing, compact ? 13 : 10)
+        .padding(.bottom, compact ? 0 : 2)
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-        .overlay(alignment: .bottom) { PadStripe(active: active, color: color, width: 64, height: 3).padding(.bottom, 4) }
+        .overlay(alignment: compact ? .trailing : .bottom) {
+            if compact {
+                PadStripe(active: active, color: color, width: 3, height: max(height - 12, 8)).padding(.trailing, 5)
+            } else {
+                PadStripe(active: active, color: color, width: 64, height: 3).padding(.bottom, 4)
+            }
+        }
         .modifier(PadSurface(active: active, lit: color ?? Color.accent, shape: shape))
     }
 }

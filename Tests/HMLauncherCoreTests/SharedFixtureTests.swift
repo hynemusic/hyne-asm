@@ -239,6 +239,8 @@ final class SharedFixtureTests: XCTestCase {
     /// `{ops: [{op, id?, name?, hex?, by?}], lookup?}` → the label list after editing it (and what `lookup` resolves to).
     static func colorsHex(_ input: JSONValue) throws -> JSONValue {
         if case .string(let s)? = input["parse"] { return optional(ColorHex.parse(s).map(ColorHex.format)) }
+        if case .string(let s)? = input["extract"] { return .array(ColorHex.extract(from: s).map(JSONValue.string)) }
+        if case .array? = input["spread"] { return .array(ColorHex.spread(try strings(input["spread"]), count: try int(input["count"])).map(JSONValue.string)) }
         if case .string(let s)? = input["label"] {
             guard let c = ColorPalette.color(s, in: nil) else { return .null }
             return .object(["id": .string(c.id), "hex": .string(ColorHex.format((c.red, c.green, c.blue)))])
@@ -258,6 +260,7 @@ final class SharedFixtureTests: XCTestCase {
             case "move": c.moveColorLabel(try string(op["id"]), by: try int(op["by"]))
             case "reset": c.resetColorLabels()
             case "preset": c.applyColorPreset(try string(op["id"]))
+            case "custom": c.applyCustomPalette(try strings(op["colors"]))
             default: throw FixtureError(description: "colors.hex: unknown op")
             }
         }

@@ -14,7 +14,14 @@ namespace HyneAsm.App;
 /// Same layout and metrics as the Mac panel (PanelView.swift).</summary>
 sealed class PanelWindow : Overlay
 {
-    const double Inset = 8, PadSpacing = 6, TabBarHeight = 34, FooterHeight = 22, EdgeWidth = 30;
+    const double PadSpacing = 6, TabBarHeight = 34;
+    /// <summary>Low list rows: a tighter, lighter frame (like the Mac's PanelFrame).</summary>
+    bool Compact => !IsGrid && model.Config.PanelSize.IsCompact;
+    double Inset => Compact ? 5 : 8;
+    double FooterHeight => Compact ? 18 : 22;
+    /// <summary>A scrolling list turns no pages, so its edge strips shrink.</summary>
+    double EdgeWidth => Scrolls || Compact ? 12 : 30;
+    double LeftStrip => Scrolls || Compact ? 6 : 14;
 
     readonly AppModel model;
     PanelState? state;
@@ -30,7 +37,6 @@ sealed class PanelWindow : Overlay
     readonly DispatcherTimer flyoutHide = new() { Interval = TimeSpan.FromMilliseconds(100) };
     DateTime? flyoutLeftAt;
     readonly DispatcherTimer edgeTimer = new();
-    const double LeftStrip = 14;
     const string PadFormat = "HyneAsm.PanelPad";
     (int Index, Point At)? dragFrom;
     bool justDragged;
@@ -239,7 +245,7 @@ sealed class PanelWindow : Overlay
 
     double ItemWidth => IsGrid ? (model.Config.PanelSize.ColumnWidth - PadSpacing * 2) / 3 : model.Config.PanelSize.ColumnWidth;
     double ItemHeight => IsGrid ? model.Config.PanelSize.ItemHeight + 38 : model.Config.PanelSize.ItemHeight;
-    double VSpacing => IsGrid ? PadSpacing : 4;
+    double VSpacing => IsGrid ? PadSpacing : Compact ? 2 : 4;
     double GridWidth => layout.Columns * ItemWidth + (layout.Columns - 1) * PadSpacing;
     double GridHeight => layout.Rows * ItemHeight + (layout.Rows - 1) * VSpacing;
 
@@ -262,7 +268,7 @@ sealed class PanelWindow : Overlay
         DockPanel.SetDock(pads, Dock.Left);
         body.Children.Add(pads);
         var next = EdgeArrow(!Scrolls && page < PageCount - 1 ? "\uE76C" : "", 1);
-        if (Scrolls) next.Width = EdgeWidth - 10;   // room for the scroll bar
+        if (Scrolls) next.Width = Math.Max(EdgeWidth - 10, 2);   // room for the scroll bar
         DockPanel.SetDock(next, Dock.Right);
         body.Children.Add(next);
         body.Loaded += (_, _) =>
@@ -272,7 +278,7 @@ sealed class PanelWindow : Overlay
         };
         root.Children.Add(body);
         root.Children.Add(Footer());
-        if (!left) { Content = Theme.Chrome(root, 12); return; }
+        if (!left) { Content = Theme.Chrome(root, Compact ? 9 : 12); return; }
         // Categories as a column on the left (Behavior → Categories: Left).
         var column = new StackPanel { Width = 132, Margin = new Thickness(Inset, Inset, 6, Inset) };
         for (var i = 0; i < state.Tabs.Count; i++)
@@ -292,7 +298,7 @@ sealed class PanelWindow : Overlay
         row.Children.Add(new Border { Width = 1, Background = Theme.Stroke, Margin = new Thickness(0, Inset, 0, Inset) });
         root.Margin = new Thickness(12, Inset, Inset, Inset);
         row.Children.Add(root);
-        Content = Theme.Chrome(row, 12);
+        Content = Theme.Chrome(row, Compact ? 9 : 12);
     }
 
     /// <summary>Categories on the left: the category's name and count above the pads.</summary>
@@ -548,7 +554,7 @@ sealed class PanelWindow : Overlay
         return holder;
     }
 
-    Border Plate(PanelRow row, int slot, bool active) => PadView.Build(PadData.Of(row, slot), IsGrid, active);
+    Border Plate(PanelRow row, int slot, bool active) => PadView.Build(PadData.Of(row, slot), IsGrid, active, compact: Compact);
 
     /// <summary>Bottom line: what typing does (or that the panel is pinned, or how many hits), page dots on the right.</summary>
     UIElement Footer()

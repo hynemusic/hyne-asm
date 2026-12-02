@@ -673,6 +673,12 @@ struct SettingsView: View {
                 IconButton(symbol: "folder.badge.plus", help: Loc.t("Neuer Ordner", "New folder")) { newFolder() }
             }
             if let category {
+                if model.config.categoryPlacement == .hidden && !category.isFavorites {
+                    NoticeBox(title: Loc.t("Im LES-Modus deaktiviert", "Disabled in LES mode"),
+                              text: Loc.t("Diese Kategorie ist nicht im Panel, es zeigt nur Favoriten. Du kannst sie hier weiter sortieren und Einträge in Favoriten ziehen. Die Suche findet ihre Plugins trotzdem.",
+                                          "This category is not in the panel, it shows Favorites only. You can still sort it here and drag entries into Favorites. The search still finds its plugins."),
+                              icon: "eye.slash.fill")
+                }
                 if category.entries.isEmpty {
                     VStack(spacing: DS.Space.s) {
                         Image(systemName: "tray").font(.system(size: 26)).foregroundColor(DS.textTertiary)

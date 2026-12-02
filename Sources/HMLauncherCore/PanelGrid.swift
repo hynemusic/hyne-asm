@@ -11,8 +11,12 @@ public enum PanelGrid {
 
 /// How big the panel's entries are: dragged with the panel's resize grip, kept in the config.
 public struct PanelSize: Codable, Equatable, Sendable {
-    public static let widthRange: ClosedRange<Double> = 240...560
+    public static let widthRange: ClosedRange<Double> = 180...560
     public static let heightRange: ClosedRange<Double> = 24...64
+    /// List rows lower than this are compact: the colour stripe runs down the right edge instead of along the bottom,
+    /// and the panel around them gets tighter.
+    public static let compactHeight: Double = 32
+    public var isCompact: Bool { itemHeight < Self.compactHeight }
     public static let `default` = PanelSize(columnWidth: 316, itemHeight: 42)
 
     public var columnWidth: Double

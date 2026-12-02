@@ -20,8 +20,12 @@ public static class PanelGrid
 /// <summary>How big the panel's entries are: dragged with the panel's resize grip, kept in the config.</summary>
 public sealed record PanelSize
 {
-    public static readonly (double Lower, double Upper) WidthRange = (240, 560);
+    public static readonly (double Lower, double Upper) WidthRange = (180, 560);
     public static readonly (double Lower, double Upper) HeightRange = (24, 64);
+    /// <summary>List rows lower than this are compact: the colour stripe runs down the right edge instead of along the
+    /// bottom, and the panel around them gets tighter.</summary>
+    public const double CompactHeight = 32;
+    [JsonIgnore] public bool IsCompact => ItemHeight < CompactHeight;
     /// <summary>A fresh copy of the default on every call.</summary>
     public static PanelSize Default => new(316, 42);
 

@@ -303,3 +303,75 @@ public sealed partial record LauncherConfig
         }
     }
 }
+
+public static class ColorPaletteFiles
+{
+    /// <summary>Every colour in a text (a palette file): "#RRGGBB" / "RRGGBB" words and "R G B" lines (GIMP .gpl), in
+    /// order, without duplicates.</summary>
+    public static List<string> Extract(string text)
+    {
+        var found = new List<string>();
+        void Add(string hex) { if (!found.Contains(hex)) found.Add(hex); }
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.TrimEnd('\r');
+            var parts = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 3 && int.TryParse(parts[0], System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var r)
+                && int.TryParse(parts[1], System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var g)
+                && int.TryParse(parts[2], System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var b)
+                && new[] { r, g, b }.All(v => v is >= 0 and <= 255))
+            {
+                Add(ColorHex.Format((r / 255.0, g / 255.0, b / 255.0)));
+                continue;
+            }
+            foreach (var w in System.Text.RegularExpressions.Regex.Split(line, "[^0-9A-Fa-f#]+"))
+            {
+                if (w.Length == 0) continue;
+                var digits = w.StartsWith('#') ? w[1..] : w;
+                if (digits.Length != 6 || digits.Contains('#') || ColorHex.Parse("#" + digits) is not { } rgb) continue;
+                // A bare word like "decade" is hex too: only take it with a "#" or when it has a digit in it.
+                if (!w.StartsWith('#') && !digits.Any(char.IsDigit)) continue;
+                Add(ColorHex.Format(rgb));
+            }
+        }
+        return found;
+    }
+
+    /// <summary><paramref name="count"/> colours spread evenly along the fade through <paramref name="stops"/>.</summary>
+    public static List<string> Spread(IReadOnlyList<string> stops, int count)
+    {
+        var rgb = stops.Select(ColorHex.Parse).Where(c => c != null).Select(c => c!.Value).ToList();
+        if (count <= 0 || rgb.Count == 0) return new();
+        if (rgb.Count == 1) return Enumerable.Repeat(ColorHex.Format(rgb[0]), count).ToList();
+        return Enumerable.Range(0, count).Select(i =>
+        {
+            var t = count == 1 ? 0 : (double)i / (count - 1) * (rgb.Count - 1);
+            var k = Math.Min((int)t, rgb.Count - 2);
+            var f = t - k;
+            var (a, b) = (rgb[k], rgb[k + 1]);
+            return ColorHex.Format((a.Red + (b.Red - a.Red) * f, a.Green + (b.Green - a.Green) * f, a.Blue + (b.Blue - a.Blue) * f));
+        }).ToList();
+    }
+}
+
+public sealed partial record LauncherConfig
+{
+    /// <summary>A palette of the user's own: the nine built-in colours take the given colours (nine or more: the first
+    /// nine; fewer: spread along the fade through them, e.g. a start and an end colour). Own colours stay.</summary>
+    public void ApplyCustomPalette(IReadOnlyList<string> colors)
+    {
+        var valid = colors.Select(ColorHex.Parse).Where(c => c != null).Select(c => ColorHex.Format(c!.Value)).ToList();
+        if (valid.Count < 2) return;
+        var n = ColorPalette.All.Count;
+        var nine = valid.Count >= n ? valid.Take(n).ToList() : ColorPaletteFiles.Spread(valid, n);
+        var list = LabelList;
+        for (var i = 0; i < n; i++)
+        {
+            var j = list.FindIndex(l => Text.Equal(l.Id, ColorPalette.All[i].Id));
+            if (j < 0) continue;
+            list[j].Name = Loc.T($"Ton {i + 1}", $"Shade {i + 1}");
+            list[j].Hex = nine[i];
+        }
+        ColorLabels = list;
+    }
+}

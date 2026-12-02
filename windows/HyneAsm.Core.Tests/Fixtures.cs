@@ -270,6 +270,8 @@ public static partial class Fixtures
     {
         var o = input!.AsObject();
         if (o["parse"] is JsonValue p) return ColorHex.Parse(Str(p)) is { } rgb ? ColorHex.Format(rgb) : null;
+        if (o["extract"] is JsonValue ex) return Strings(ColorPaletteFiles.Extract(Str(ex)));
+        if (o["spread"] is JsonArray sp) return Strings(ColorPaletteFiles.Spread(StrList(sp), o["count"]!.GetValue<int>()));
         if (o["label"] is JsonValue l)
         {
             if (ColorPalette.Color(Str(l), null) is not { } c) return null;
@@ -292,6 +294,7 @@ public static partial class Fixtures
                     case "move": config.MoveColorLabel(Str(op["id"]), op["by"]!.GetValue<int>()); break;
                     case "reset": config.ResetColorLabels(); break;
                     case "preset": config.ApplyColorPreset(Str(op["id"])); break;
+                    case "custom": config.ApplyCustomPalette(StrList(op["colors"])); break;
                     default: throw new InvalidOperationException("colors.hex: unknown op");
                 }
             }

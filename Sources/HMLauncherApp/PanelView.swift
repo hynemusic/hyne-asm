@@ -35,19 +35,21 @@ struct PanelView: View {
     static func padWidth(columnWidth: CGFloat) -> CGFloat { (columnWidth - padSpacing * 2) / 3 }
 
     /// Left edge of the pads inside the panel content (after the padding) and inside the window.
-    static func gridStart(_ placement: CategoryPlacement) -> CGFloat {
-        (placement == .left ? categoryWidth + 6 : 0) + sidebarGap
+    static func gridStart(_ placement: CategoryPlacement, _ chrome: PanelFrame = .standard) -> CGFloat {
+        (placement == .left ? categoryWidth + 6 : 0) + chrome.sidebarGap
     }
-    static func gridMinX(_ placement: CategoryPlacement) -> CGFloat { padding + gridStart(placement) }
+    static func gridMinX(_ placement: CategoryPlacement, _ chrome: PanelFrame = .standard) -> CGFloat {
+        chrome.padding + gridStart(placement, chrome)
+    }
     /// From the window's top edge to the first pad row.
-    static func gridTopInset(_ placement: CategoryPlacement) -> CGFloat {
-        padding + (placement == .left ? headerHeight : tabBarHeight)
+    static func gridTopInset(_ placement: CategoryPlacement, _ chrome: PanelFrame = .standard) -> CGFloat {
+        chrome.padding + (placement == .left ? headerHeight : tabBarHeight)
     }
 
     /// The panel is always one page, whatever the category holds.
-    static func size(_ metrics: PageMetrics, placement: CategoryPlacement) -> CGSize {
-        let width = gridMinX(placement) + metrics.width + edgeWidth + padding
-        let height = gridTopInset(placement) + metrics.height + 6 + footerHeight + padding
+    static func size(_ metrics: PageMetrics, placement: CategoryPlacement, chrome: PanelFrame = .standard) -> CGSize {
+        let width = gridMinX(placement, chrome) + metrics.width + chrome.edgeWidth + chrome.padding
+        let height = gridTopInset(placement, chrome) + metrics.height + 6 + chrome.footerHeight + chrome.padding
         return CGSize(width: width, height: height)
     }
     static var width: CGFloat {
@@ -81,8 +83,8 @@ struct PanelView: View {
 
     /// Which page strip a point of the panel's content (inside the padding) is in.
     private func edgeZone(_ x: CGFloat) -> Int? {
-        let gridStart = Self.gridStart(viewModel.placement)
-        let leftStart = gridStart - Self.sidebarGap + (viewModel.placement == .left ? 1 : 0)
+        let gridStart = Self.gridStart(viewModel.placement, viewModel.chrome)
+        let leftStart = gridStart - viewModel.chrome.sidebarGap + (viewModel.placement == .left ? 1 : 0)
         let gridEnd = gridStart + viewModel.metrics.width
         if x >= gridEnd { return 1 }
         if x >= leftStart && x < gridStart { return -1 }
@@ -140,7 +142,7 @@ struct PanelView: View {
                     categoryColumn
                     Rectangle().fill(Color.panelStroke).frame(width: 1)
                 }
-                edgeStrip(-1).frame(width: Self.sidebarGap - (viewModel.placement == .left ? 1 : 0))
+                edgeStrip(-1).frame(width: viewModel.chrome.sidebarGap - (viewModel.placement == .left ? 1 : 0))
                 VStack(spacing: 0) {
                     if viewModel.placement == .left { header }
                     pagedGrid
@@ -148,13 +150,13 @@ struct PanelView: View {
                     footer
                 }
                 .frame(width: viewModel.metrics.width)
-                edgeStrip(1).frame(width: Self.edgeWidth)
+                edgeStrip(1).frame(width: viewModel.chrome.edgeWidth)
             }
             .onContinuousHover(coordinateSpace: .local) { edgeTracking($0) }
         }
         .overlay(alignment: .bottomTrailing) { resizeGrip }
-        .padding(Self.padding)
-        .modifier(PanelChrome(radius: 14 * Palette.current.radiusScale))
+        .padding(viewModel.chrome.padding)
+        .modifier(PanelChrome(radius: viewModel.chrome.radius * Palette.current.radiusScale))
         .id(Palette.theme)
         .onChange(of: viewModel.state.selectedTab) { _ in viewModel.page = 0 }
         .onChange(of: viewModel.state.filter) { _ in viewModel.page = 0 }
@@ -306,7 +308,7 @@ struct PanelView: View {
             if pageCount > 1 && !viewModel.scrolls { pageDots }
         }
         .padding(.leading, 2).padding(.trailing, 4)
-        .frame(maxWidth: .infinity, minHeight: Self.footerHeight, maxHeight: Self.footerHeight)
+        .frame(maxWidth: .infinity, minHeight: viewModel.chrome.footerHeight, maxHeight: viewModel.chrome.footerHeight)
     }
 
     /// Bottom-right corner: drag to make the entries wider or taller (saved).
@@ -314,7 +316,7 @@ struct PanelView: View {
         Image(systemName: "arrow.up.left.and.arrow.down.right")
             .font(.themed(9.5, .semibold))
             .foregroundColor(DS.textTertiary.opacity(0.8))
-            .frame(width: Self.edgeWidth + 6, height: Self.footerHeight)
+            .frame(width: max(viewModel.chrome.edgeWidth + 6, 18), height: viewModel.chrome.footerHeight)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
                 .onChanged { _ in onResize(true) }
@@ -692,7 +694,7 @@ struct PageMetrics {
     }
     var itemHeight: CGFloat { style == .grid ? PanelView.padHeight(size) : CGFloat(size.itemHeight) }
     var hSpacing: CGFloat { PanelView.padSpacing }
-    var vSpacing: CGFloat { style == .grid ? PanelView.padSpacing : 4 }
+    var vSpacing: CGFloat { style == .grid ? PanelView.padSpacing : (size.isCompact ? 2 : 4) }
     var width: CGFloat { CGFloat(page.columns) * itemWidth + CGFloat(page.columns - 1) * hSpacing }
     var height: CGFloat { CGFloat(page.rows) * itemHeight + CGFloat(page.rows - 1) * vSpacing }
 
@@ -713,4 +715,23 @@ final class PointerSample {
 private struct PanelScrollOffset: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// The panel's frame around the entries. A scrolling list needs no page-turning strips, and compact list rows
+/// (`PanelSize.isCompact`) get a tighter, lighter frame.
+struct PanelFrame: Equatable {
+    var padding: CGFloat = 8
+    var edgeWidth: CGFloat = 30
+    var sidebarGap: CGFloat = 12
+    var footerHeight: CGFloat = 22
+    var radius: CGFloat = 14
+
+    static let standard = PanelFrame()
+
+    static func make(scrolls: Bool, compact: Bool) -> PanelFrame {
+        var f = PanelFrame()
+        if scrolls { f.edgeWidth = 12; f.sidebarGap = 6 }
+        if compact { f.padding = 5; f.footerHeight = 18; f.radius = 10; f.edgeWidth = min(f.edgeWidth, 12); f.sidebarGap = min(f.sidebarGap, 4) }
+        return f
+    }
 }

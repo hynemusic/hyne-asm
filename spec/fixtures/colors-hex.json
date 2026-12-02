@@ -1077,6 +1077,316 @@
         ]
       },
       "name": "unknown palette does nothing"
+    },
+    {
+      "expected": [
+        "#FF0000",
+        "#00FF00",
+        "#0000FF",
+        "#CAFE12"
+      ],
+      "input": {
+        "extract": "Palette: #FF0000, 00ff00; #0000FF #abc #1234567 decade cafe12"
+      },
+      "name": "extract hex words"
+    },
+    {
+      "expected": [
+        "#FF0000",
+        "#0080FF"
+      ],
+      "input": {
+        "extract": "GIMP Palette\nName: Test\nColumns: 3\n#\n255   0   0\tRed\n  0 128 255\tSky\n300 0 0 bad\n255 0 0 again"
+      },
+      "name": "extract gimp palette"
+    },
+    {
+      "expected": [],
+      "input": {
+        "extract": "no colours here"
+      },
+      "name": "extract nothing"
+    },
+    {
+      "expected": [
+        "#000000",
+        "#202020",
+        "#404040",
+        "#606060",
+        "#808080",
+        "#9F9F9F",
+        "#BFBFBF",
+        "#DFDFDF",
+        "#FFFFFF"
+      ],
+      "input": {
+        "count": 9,
+        "spread": [
+          "#000000",
+          "#FFFFFF"
+        ]
+      },
+      "name": "spread two stops"
+    },
+    {
+      "expected": [
+        "#FF0000",
+        "#808000",
+        "#00FF00",
+        "#008080",
+        "#0000FF"
+      ],
+      "input": {
+        "count": 5,
+        "spread": [
+          "#FF0000",
+          "#00FF00",
+          "#0000FF"
+        ]
+      },
+      "name": "spread three stops"
+    },
+    {
+      "expected": [
+        "#123456",
+        "#123456",
+        "#123456"
+      ],
+      "input": {
+        "count": 3,
+        "spread": [
+          "#123456"
+        ]
+      },
+      "name": "spread one stop repeats it"
+    },
+    {
+      "expected": [],
+      "input": {
+        "count": 3,
+        "spread": [
+          "bad"
+        ]
+      },
+      "name": "spread nothing"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#0B3D91",
+            "id": "red",
+            "name": "Shade 1"
+          },
+          {
+            "hex": "#155399",
+            "id": "orange",
+            "name": "Shade 2"
+          },
+          {
+            "hex": "#2068A2",
+            "id": "yellow",
+            "name": "Shade 3"
+          },
+          {
+            "hex": "#2A7EAA",
+            "id": "green",
+            "name": "Shade 4"
+          },
+          {
+            "hex": "#3593B3",
+            "id": "teal",
+            "name": "Shade 5"
+          },
+          {
+            "hex": "#3FA9BB",
+            "id": "blue",
+            "name": "Shade 6"
+          },
+          {
+            "hex": "#49BFC3",
+            "id": "purple",
+            "name": "Shade 7"
+          },
+          {
+            "hex": "#54D4CC",
+            "id": "pink",
+            "name": "Shade 8"
+          },
+          {
+            "hex": "#5EEAD4",
+            "id": "gray",
+            "name": "Shade 9"
+          }
+        ],
+        "lookup": {
+          "hex": "#5EEAD4",
+          "id": "gray",
+          "name": "Shade 9"
+        },
+        "preset": null,
+        "stored": true
+      },
+      "input": {
+        "lookup": "gray",
+        "ops": [
+          {
+            "colors": [
+              "#0B3D91",
+              "#5EEAD4"
+            ],
+            "op": "custom"
+          }
+        ]
+      },
+      "name": "custom palette from start and end"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#010101",
+            "id": "red",
+            "name": "Shade 1"
+          },
+          {
+            "hex": "#020202",
+            "id": "orange",
+            "name": "Shade 2"
+          },
+          {
+            "hex": "#030303",
+            "id": "yellow",
+            "name": "Shade 3"
+          },
+          {
+            "hex": "#040404",
+            "id": "green",
+            "name": "Shade 4"
+          },
+          {
+            "hex": "#050505",
+            "id": "teal",
+            "name": "Shade 5"
+          },
+          {
+            "hex": "#060606",
+            "id": "blue",
+            "name": "Shade 6"
+          },
+          {
+            "hex": "#070707",
+            "id": "purple",
+            "name": "Shade 7"
+          },
+          {
+            "hex": "#080808",
+            "id": "pink",
+            "name": "Shade 8"
+          },
+          {
+            "hex": "#090909",
+            "id": "gray",
+            "name": "Shade 9"
+          }
+        ],
+        "lookup": {
+          "hex": "#090909",
+          "id": "gray",
+          "name": "Shade 9"
+        },
+        "preset": null,
+        "stored": true
+      },
+      "input": {
+        "lookup": "gray",
+        "ops": [
+          {
+            "colors": [
+              "#010101",
+              "#020202",
+              "#030303",
+              "#040404",
+              "#050505",
+              "#060606",
+              "#070707",
+              "#080808",
+              "#090909",
+              "#0A0A0A"
+            ],
+            "op": "custom"
+          }
+        ]
+      },
+      "name": "custom palette takes the first nine of many"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          }
+        ],
+        "preset": "standard",
+        "stored": false
+      },
+      "input": {
+        "ops": [
+          {
+            "colors": [
+              "#010101",
+              "bad"
+            ],
+            "op": "custom"
+          }
+        ]
+      },
+      "name": "custom palette needs two colours"
     }
   ]
 }

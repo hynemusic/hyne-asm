@@ -439,6 +439,10 @@ sealed class LibraryPage : Page
             hints.Children.Add(h);
         }
         head.Children.Add(hints);
+        if (Model.Config.CategoryPlacement == CategoryPlacement.Hidden && !category.IsFavorites)
+            head.Children.Add(UI.Notice(Loc.T("Im LES-Modus deaktiviert", "Disabled in LES mode"),
+                Loc.T("Diese Kategorie ist nicht im Panel, es zeigt nur Favoriten. Du kannst sie hier weiter sortieren und Einträge in Favoriten ziehen. Die Suche findet ihre Plugins trotzdem.",
+                      "This category is not in the panel, it shows Favorites only. You can still sort it here and drag entries into Favorites. The search still finds its plugins.")));
 
         FrameworkElement body;
         if (entries.Count == 0)

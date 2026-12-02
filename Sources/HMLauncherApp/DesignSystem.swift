@@ -371,3 +371,24 @@ struct NewBadge: View {
             .accessibilityLabel(Loc.t("Neu", "New"))
     }
 }
+
+/// A short notice in an accent-tinted box (e.g. "Categories off: only Favorites is in the panel").
+struct NoticeBox: View {
+    let title: String
+    let text: String
+    var icon = "info.circle.fill"
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DS.Space.s) {
+            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundColor(.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
+                Text(text).font(DS.Font.caption).foregroundColor(DS.textSecondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(DS.Space.m)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.m).fill(Color.accent.opacity(0.10)))
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.m).strokeBorder(Color.accent.opacity(0.35)))
+    }
+}

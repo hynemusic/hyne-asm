@@ -547,4 +547,26 @@ static class UI
         b.BorderThickness = new Thickness(1.5);
         b.Effect = new DropShadowEffect { Color = AccentColor, BlurRadius = 16, ShadowDepth = 0, Opacity = 0.45 };
     }
+
+    /// <summary>A short notice in an accent-tinted box (e.g. "Categories off: only Favorites is in the panel").</summary>
+    public static Border Notice(string title, string text, string glyph = "\uE946")
+    {
+        var icon = Icon(glyph, 14, Theme.Accent);
+        icon.VerticalAlignment = VerticalAlignment.Top;
+        icon.Margin = new Thickness(0, 2, 10, 0);
+        var stack = new StackPanel();
+        stack.Children.Add(Text(title, 13.5, weight: FontWeights.SemiBold));
+        var t = Text(text, 12.5, Theme.TextSecondary, wrap: true);
+        t.Margin = new Thickness(0, 3, 0, 0);
+        stack.Children.Add(t);
+        var line = new DockPanel();
+        DockPanel.SetDock(icon, Dock.Left);
+        line.Children.Add(icon);
+        line.Children.Add(stack);
+        return new Border
+        {
+            Child = line, Padding = new Thickness(14, 11, 14, 11), Margin = new Thickness(0, 0, 0, 12), CornerRadius = new CornerRadius(Theme.Radius(8)),
+            Background = AccentTint(0.10), BorderBrush = AccentTint(0.35), BorderThickness = new Thickness(1),
+        };
+    }
 }

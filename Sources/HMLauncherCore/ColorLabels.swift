@@ -284,3 +284,60 @@ public extension LauncherConfig {
         }?.id
     }
 }
+
+public extension ColorHex {
+    /// Every colour in a text (a palette file): "#RRGGBB" / "RRGGBB" words and "R G B" lines (GIMP .gpl), in order,
+    /// without duplicates.
+    static func extract(from text: String) -> [String] {
+        var found: [String] = []
+        func add(_ hex: String) { if !found.contains(hex) { found.append(hex) } }
+        for line in text.split(whereSeparator: \.isNewline) {
+            let parts = line.split(whereSeparator: { $0 == " " || $0 == "\t" })
+            if parts.count >= 3, let r = Int(parts[0]), let g = Int(parts[1]), let b = Int(parts[2]),
+               [r, g, b].allSatisfy({ (0...255).contains($0) }) {
+                add(format((Double(r) / 255, Double(g) / 255, Double(b) / 255)))
+                continue
+            }
+            let words = line.split(whereSeparator: { !($0.isHexDigit || $0 == "#") })
+            for w in words {
+                let digits = w.hasPrefix("#") ? String(w.dropFirst()) : String(w)
+                guard digits.count == 6, !digits.contains("#"), let rgb = parse("#" + digits) else { continue }
+                // A bare word like "decade" is hex too: only take it with a "#" or when it has a digit in it.
+                guard w.hasPrefix("#") || digits.contains(where: \.isNumber) else { continue }
+                add(format(rgb))
+            }
+        }
+        return found
+    }
+
+    /// `count` colours spread evenly along the fade through `stops` (straight lines between neighbouring stops).
+    static func spread(_ stops: [String], count: Int) -> [String] {
+        let rgb = stops.compactMap(parse)
+        guard count > 0, !rgb.isEmpty else { return [] }
+        guard rgb.count > 1 else { return Array(repeating: format(rgb[0]), count: count) }
+        return (0..<count).map { i in
+            let t = count == 1 ? 0 : Double(i) / Double(count - 1) * Double(rgb.count - 1)
+            let k = min(Int(t), rgb.count - 2)
+            let f = t - Double(k)
+            let a = rgb[k], b = rgb[k + 1]
+            return format((a.red + (b.red - a.red) * f, a.green + (b.green - a.green) * f, a.blue + (b.blue - a.blue) * f))
+        }
+    }
+}
+
+public extension LauncherConfig {
+    /// A palette of the user's own: the nine built-in colours take the given colours (nine or more: the first nine;
+    /// fewer: spread along the fade through them, e.g. a start and an end colour). Own colours stay.
+    mutating func applyCustomPalette(_ colors: [String]) {
+        let valid = colors.compactMap(ColorHex.parse).map(ColorHex.format)
+        guard valid.count >= 2 else { return }
+        let nine = valid.count >= ColorPalette.all.count ? Array(valid.prefix(ColorPalette.all.count)) : ColorHex.spread(valid, count: ColorPalette.all.count)
+        var list = labelList
+        for (i, def) in ColorPalette.all.enumerated() {
+            guard let j = list.firstIndex(where: { $0.id == def.id }) else { continue }
+            list[j].name = Loc.t("Ton \(i + 1)", "Shade \(i + 1)")
+            list[j].hex = nine[i]
+        }
+        colorLabels = list
+    }
+}

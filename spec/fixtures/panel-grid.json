@@ -119,7 +119,7 @@
     },
     {
       "expected": {
-        "columnWidth": 240,
+        "columnWidth": 180,
         "itemHeight": 64
       },
       "input": {
@@ -804,6 +804,32 @@
         }
       },
       "name": "config damaged overflow falls back"
+    },
+    {
+      "expected": {
+        "columnWidth": 180,
+        "itemHeight": 24
+      },
+      "input": {
+        "size": [
+          180,
+          24
+        ]
+      },
+      "name": "size allows narrow compact rows"
+    },
+    {
+      "expected": {
+        "columnWidth": 180,
+        "itemHeight": 24
+      },
+      "input": {
+        "size": [
+          100,
+          10
+        ]
+      },
+      "name": "size clamps below the narrow minimum"
     }
   ]
 }

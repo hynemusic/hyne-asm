@@ -132,10 +132,17 @@ sealed class CustomizePage : Page
         size.Children.Add(steppers);
         var s = c.PanelSize;
         var entry = new StackPanel();
+        var resetSize = UI.SmallButton(Loc.T("Standard", "Default"), () => { c.PanelSize = PanelSize.Default; Changed(); });
+        resetSize.ToolTip = Loc.T($"Breite {PanelSize.Default.ColumnWidth:0}, Höhe {PanelSize.Default.ItemHeight:0}", $"Width {PanelSize.Default.ColumnWidth:0}, height {PanelSize.Default.ItemHeight:0}");
+        resetSize.HorizontalAlignment = HorizontalAlignment.Right;
+        resetSize.Margin = new Thickness(0, 6, 0, 0);
+        resetSize.IsEnabled = c.PanelSize != PanelSize.Default;
+        resetSize.Opacity = resetSize.IsEnabled ? 1 : 0.4;
         entry.Children.Add(UI.Stepper(Loc.T("Breite", "Width"), (int)Math.Round(s.ColumnWidth), (int)PanelSize.WidthRange.Lower, (int)PanelSize.WidthRange.Upper,
             v => { c.PanelSize = new PanelSize(Math.Clamp(Math.Round(s.ColumnWidth / 10) * 10 + (v > s.ColumnWidth ? 10 : -10), PanelSize.WidthRange.Lower, PanelSize.WidthRange.Upper), s.ItemHeight); Changed(); }));
         entry.Children.Add(UI.Stepper(Loc.T("Höhe", "Height"), (int)Math.Round(s.ItemHeight), (int)PanelSize.HeightRange.Lower, (int)PanelSize.HeightRange.Upper,
             v => { c.PanelSize = new PanelSize(s.ColumnWidth, Math.Clamp(s.ItemHeight + (v > s.ItemHeight ? 2 : -2), PanelSize.HeightRange.Lower, PanelSize.HeightRange.Upper)); Changed(); }));
+        entry.Children.Add(resetSize);
         panel.Children.Add(UI.Card(
             UI.Row(Loc.T("Darstellung", "Layout"), Loc.T("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list."),
                 UI.Segmented(new[] { (Loc.T("Raster", "Grid"), PanelStyle.Grid), (Loc.T("Liste", "List"), PanelStyle.List) }, c.PanelStyle, v => { c.PanelStyle = v; Changed(); })),
@@ -149,7 +156,12 @@ sealed class CustomizePage : Page
                     ? Loc.T("Weitere Seiten: blättern mit Mausrad oder am Rand.", "Further pages: turn with the scroll wheel or the edges.")
                     : Loc.T("Eine durchgehende Liste, die du mit dem Mausrad scrollst.", "One continuous list you scroll with the wheel."),
                 UI.Segmented(new[] { (Loc.T("Seiten", "Pages"), PanelOverflow.Pages), (Loc.T("Scrollen", "Scroll"), PanelOverflow.Scroll) }, c.PanelOverflow, v => { c.PanelOverflow = v; Changed(); })),
-            UI.Row(Loc.T("Größe der Einträge", "Entry size"), Loc.T("Breite einer Spalte und Höhe jedes Eintrags (im Panel auch mit dem Griff unten rechts). Klein für lange, dichte Listen.", "Width of a column and height of each entry (also with the grip in the panel). Small for long, dense lists."), entry, minHeight: 80)));
+            UI.Row(Loc.T("Größe der Einträge", "Entry size"), Loc.T($"Breite einer Spalte und Höhe jedes Eintrags (im Panel auch mit dem Griff unten rechts). Unter {PanelSize.CompactHeight:0} wird die Liste kompakt: der Farbstreifen wandert nach rechts, der Rahmen wird schlanker.", $"Width of a column and height of each entry (also with the grip in the panel). Below {PanelSize.CompactHeight:0} the list turns compact: the colour stripe moves right, the frame gets slimmer."), entry, minHeight: 80)));
+
+        if (c.CategoryPlacement == CategoryPlacement.Hidden)
+            panel.Children.Add(UI.Notice(Loc.T("LES-Modus: nur Favoriten", "LES mode: Favorites only"),
+                Loc.T("Das Panel zeigt nur die Kategorie Favoriten als eine lange Liste. Die anderen Kategorien sind solange deaktiviert (in der Bibliothek ausgegraut), bleiben aber erhalten. Lege Ordner in Favoriten an, um der Liste Tiefe zu geben. Die Suche findet weiter alle Plugins.",
+                      "The panel shows only the Favorites category, as one long list. The other categories are disabled meanwhile (greyed out in the Library) but kept. Create folders in Favorites to give the list depth. The search still finds every plugin.")));
 
         // Colours
         panel.Children.Add(UI.GroupHeader("\uE790", Loc.T("Farben", "Colours")));
@@ -337,6 +349,91 @@ sealed class CustomizePage : Page
             tile.MouseLeftButtonUp += (_, _) => { c.ApplyColorPreset(id); Changed(); };
             grid.Children.Add(tile);
         }
+        // "Custom …": a fade from a start to an end colour, or a palette file.
+        var custom = new StackPanel();
+        custom.Children.Add(new Border
+        {
+            Height = 18, CornerRadius = new CornerRadius(4),
+            Background = new LinearGradientBrush(Theme.Hex(paletteStart) ?? Colors.Blue, Theme.Hex(paletteEnd) ?? Colors.Violet, 0),
+            Child = new TextBlock { Text = "+", FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        });
+        var customName = UI.Text(Loc.T("Eigene …", "Custom …"), 12, active == null ? Theme.TextPrimary : Theme.TextSecondary, FontWeights.SemiBold);
+        customName.Margin = new Thickness(0, 7, 0, 0);
+        custom.Children.Add(customName);
+        var customTile = new Border
+        {
+            Child = custom, Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 0), CornerRadius = new CornerRadius(Theme.Radius(8)),
+            Background = UI.Raised, BorderBrush = active == null ? Theme.Accent : Theme.Stroke, BorderThickness = new Thickness(active == null ? 1.5 : 1), Cursor = Cursors.Hand,
+            ToolTip = Loc.T("Eigene Palette: Verlauf aus Start- und Endfarbe, oder aus einer Datei laden", "Your own palette: a fade from a start to an end colour, or load one from a file"),
+        };
+        customTile.MouseLeftButtonUp += (_, _) => CustomPalette();
+        grid.Children.Add(customTile);
         return grid;
+    }
+
+    string paletteStart = "#0B3D91", paletteEnd = "#F472B6";
+
+    /// <summary>"Custom palette": the nine base colours spread along a fade from a start to an end colour, or taken from a
+    /// palette file (hex codes, GIMP .gpl, any text with "#RRGGBB" in it).</summary>
+    void CustomPalette()
+    {
+        List<string>? fromFile = null;
+        var preview = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Height = 28, Margin = new Thickness(0, 14, 0, 0) };
+        var startDot = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+        var endDot = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(12), BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+        var fileText = UI.Text("", 12, Theme.TextSecondary);
+        fileText.Margin = new Thickness(10, 0, 0, 0);
+        fileText.VerticalAlignment = VerticalAlignment.Center;
+        List<string> Colours() => fromFile is { } f ? (f.Count >= 9 ? f.Take(9).ToList() : ColorPaletteFiles.Spread(f, 9)) : ColorPaletteFiles.Spread(new[] { paletteStart, paletteEnd }, 9);
+        void Draw()
+        {
+            startDot.Background = Theme.B(Theme.Hex(paletteStart) ?? Colors.Transparent);
+            endDot.Background = Theme.B(Theme.Hex(paletteEnd) ?? Colors.Transparent);
+            startDot.Opacity = endDot.Opacity = fromFile == null ? 1 : 0.35;
+            preview.Children.Clear();
+            foreach (var hex in Colours()) preview.Children.Add(new Border { Background = Theme.B(Theme.Hex(hex) ?? Colors.Transparent) });
+        }
+        startDot.MouseLeftButtonUp += (_, _) => { if (fromFile == null && ColorWheel.Pick(Window, Loc.T("Startfarbe", "Start colour"), paletteStart) is { } h) { paletteStart = h; Draw(); } };
+        endDot.MouseLeftButtonUp += (_, _) => { if (fromFile == null && ColorWheel.Pick(Window, Loc.T("Endfarbe", "End colour"), paletteEnd) is { } h) { paletteEnd = h; Draw(); } };
+        var panel = new StackPanel { Width = 380 };
+        panel.Children.Add(UI.Text(Loc.T("Eigene Palette", "Custom palette"), 16, weight: FontWeights.Bold));
+        var stops = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+        stops.Children.Add(startDot);
+        var startLabel = UI.Text(Loc.T("Start", "Start"), 12.5, Theme.TextSecondary);
+        startLabel.Margin = new Thickness(8, 0, 18, 0); startLabel.VerticalAlignment = VerticalAlignment.Center;
+        stops.Children.Add(startLabel);
+        stops.Children.Add(endDot);
+        var endLabel = UI.Text(Loc.T("Ende", "End"), 12.5, Theme.TextSecondary);
+        endLabel.Margin = new Thickness(8, 0, 0, 0); endLabel.VerticalAlignment = VerticalAlignment.Center;
+        stops.Children.Add(endLabel);
+        panel.Children.Add(stops);
+        var fileLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        fileLine.Children.Add(UI.SmallButton(Loc.T("Aus Datei laden …", "Load from file …"), () =>
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Title = Loc.T("Palette wählen (Hex-Codes, GIMP .gpl …)", "Choose a palette (hex codes, GIMP .gpl …)") };
+            if (dialog.ShowDialog() != true) return;
+            string text;
+            try { text = System.IO.File.ReadAllText(dialog.FileName); } catch { text = ""; }
+            var colors = ColorPaletteFiles.Extract(text);
+            if (colors.Count >= 2) { fromFile = colors; fileText.Text = System.IO.Path.GetFileName(dialog.FileName); fileText.Foreground = Theme.TextSecondary; }
+            else { fileText.Text = Loc.T("Keine zwei Farben (#RRGGBB) in der Datei", "Fewer than two colours (#RRGGBB) in the file"); fileText.Foreground = Theme.Accent; }
+            Draw();
+        }, "\uE8E5"));
+        fileLine.Children.Add(fileText);
+        panel.Children.Add(fileLine);
+        panel.Children.Add(new Border { CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = preview });
+        var note = UI.Caption(Loc.T("Die neun Grundfarben bekommen diese Töne (deine eigenen Farben bleiben).", "The nine base colours take these shades (your own colours stay)."));
+        note.Margin = new Thickness(0, 8, 0, 0);
+        panel.Children.Add(note);
+        Window? w = null;
+        var apply = false;
+        panel.Children.Add(UI.Buttons(UI.Button(Loc.T("Abbrechen", "Cancel"), () => w!.Close()), UI.Primary(Loc.T("Übernehmen", "Apply"), () => { apply = true; w!.Close(); })));
+        w = UI.Dialog(Window, panel);
+        w.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) w.Close(); };
+        Draw();
+        w.ShowDialog();
+        if (!apply) return;
+        Model.Config.ApplyCustomPalette(fromFile ?? new List<string> { paletteStart, paletteEnd });
+        Changed();
     }
 }

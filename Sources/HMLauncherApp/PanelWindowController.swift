@@ -11,6 +11,8 @@ final class PanelViewModel: ObservableObject {
     @Published var pageLayout = PanelPage(columns: 3, rows: 3, columnMajor: false)
     @Published var placement = CategoryPlacement.top
     var metrics: PageMetrics { PageMetrics(style: style, page: pageLayout, size: size) }
+    /// The frame around the entries: tighter for a scrolling list and for compact rows.
+    var chrome: PanelFrame { PanelFrame.make(scrolls: scrolls, compact: style == .list && size.isCompact) }
     /// The page of 9 on show, and which way the last turn went (for the slide).
     @Published var page = 0
     var forward = true
@@ -318,8 +320,8 @@ final class PanelWindowController {
             let m = viewModel.metrics
             item.origin.y += CGFloat(index / m.page.size) * (m.height + m.vSpacing) - viewModel.scrollOffset
         }
-        let padX = panel.frame.minX + PanelView.gridMinX(viewModel.placement) + item.minX
-        let padTop = panel.frame.maxY - PanelView.gridTopInset(viewModel.placement) - item.minY
+        let padX = panel.frame.minX + PanelView.gridMinX(viewModel.placement, viewModel.chrome) + item.minX
+        let padTop = panel.frame.maxY - PanelView.gridTopInset(viewModel.placement, viewModel.chrome) - item.minY
         let padFrame = NSRect(x: padX, y: padTop - item.height, width: item.width, height: item.height)
         flyout.show(rows: viewModel.state.folderRows(folder),
                     besides: padFrame, in: panel.frame, top: padTop + PanelView.padding,
@@ -372,7 +374,7 @@ final class PanelWindowController {
         let screen = NSScreen.screens.first { $0.frame.contains(topLeft) } ?? NSScreen.main
         guard let available = screen?.visibleFrame.height else { return }
         let m = viewModel.metrics
-        let chrome = PanelView.size(m, placement: viewModel.placement).height - m.height
+        let chrome = PanelView.size(m, placement: viewModel.placement, chrome: viewModel.chrome).height - m.height
         let fit = Int((available - chrome - 8 + m.vSpacing) / (m.itemHeight + m.vSpacing))
         let page = viewModel.pageLayout
         guard fit >= 1, page.rows > fit else { return }
@@ -381,7 +383,7 @@ final class PanelWindowController {
 
     /// Always one page of 3×3 pads; the top-left corner stays at the click, clamped to the screen.
     private func layout(animated: Bool = true) {
-        let size = PanelView.size(viewModel.metrics, placement: viewModel.placement)
+        let size = PanelView.size(viewModel.metrics, placement: viewModel.placement, chrome: viewModel.chrome)
         let height = size.height
         let screen = NSScreen.screens.first { $0.frame.contains(topLeft) } ?? NSScreen.main
         var frame = NSRect(x: topLeft.x, y: topLeft.y - height, width: size.width, height: height)

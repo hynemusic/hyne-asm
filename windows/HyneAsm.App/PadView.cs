@@ -17,7 +17,8 @@ readonly record struct PadData(string Title, string IconID, string? ColorID, boo
 /// Shared by the panel and the settings preview, so both look the same.</summary>
 static class PadView
 {
-    public static Border Build(PadData d, bool grid, bool active, bool selected = false)
+    /// <param name="compact">Low list rows (<see cref="PanelSize.IsCompact"/>): the stripe runs down the right edge.</param>
+    public static Border Build(PadData d, bool grid, bool active, bool selected = false, bool compact = false)
     {
         // Folders stand out in the accent unless they have their own colour label.
         var label = Theme.LabelColor(d.ColorID);
@@ -55,7 +56,7 @@ static class PadView
         }
         else
         {
-            var line = new DockPanel { LastChildFill = true, Margin = new Thickness(10, 0, 10, 2) };
+            var line = new DockPanel { LastChildFill = true, Margin = compact ? new Thickness(7, 0, 14, 0) : new Thickness(10, 0, 10, 2) };
             var number = new TextBlock { Text = d.Number is { } n && n < 9 ? (n + 1).ToString() : "", Width = 12, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = numberBrush, VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(number, Dock.Left);
             line.Children.Add(number);
@@ -70,9 +71,21 @@ static class PadView
             line.Children.Add(badges);
             line.Children.Add(new TextBlock { Text = d.Title, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = titleBrush, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
             content.Children.Add(line);
-            var stripe = (FrameworkElement)Theme.Stripe(active, color, 64, 3);
-            stripe.VerticalAlignment = VerticalAlignment.Bottom;
-            stripe.Margin = new Thickness(0, 0, 0, 4);
+            var stripe = (FrameworkElement)Theme.Stripe(active, color, compact ? 3 : 64, 3);
+            if (compact)
+            {
+                // Down the right edge, so a low row keeps its colour mark.
+                stripe.Height = double.NaN;
+                if (stripe is Border b) b.CornerRadius = new CornerRadius(1.5);
+                stripe.HorizontalAlignment = HorizontalAlignment.Right;
+                stripe.VerticalAlignment = VerticalAlignment.Stretch;
+                stripe.Margin = new Thickness(0, 5, 5, 5);
+            }
+            else
+            {
+                stripe.VerticalAlignment = VerticalAlignment.Bottom;
+                stripe.Margin = new Thickness(0, 0, 0, 4);
+            }
             content.Children.Add(stripe);
         }
         var plate = Theme.Plate(content, active, lit);

@@ -6,6 +6,9 @@ import HMLauncherCore
 /// or scrolling, where the categories sit), the theme and its base colours, and the user's own colour labels.
 struct CustomizePage: View {
     @ObservedObject var model: AppModel
+    @State private var customPalette = false
+    @State private var paletteStart = "#0B3D91"
+    @State private var paletteEnd = "#F472B6"
 
     var body: some View {
         PageContainer(title: Loc.t("Anpassen", "Customize"),
@@ -142,6 +145,11 @@ struct CustomizePage: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
+            if model.config.categoryPlacement == .hidden {
+                NoticeBox(title: Loc.t("LES-Modus: nur Favoriten", "LES mode: Favorites only"),
+                          text: Loc.t("Das Panel zeigt nur die Kategorie Favoriten als eine lange Liste. Die anderen Kategorien sind solange deaktiviert (in der Bibliothek ausgegraut), bleiben aber erhalten. Lege Ordner in Favoriten an, um der Liste Tiefe zu geben. Die Suche findet weiter alle Plugins.",
+                                      "The panel shows only the Favorites category, as one long list. The other categories are disabled meanwhile (greyed out in the Library) but kept. Create folders in Favorites to give the list depth. The search still finds every plugin."))
+            }
             divider
             HStack(alignment: .center, spacing: DS.Space.l) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -174,14 +182,14 @@ struct CustomizePage: View {
             }
             divider
             sizeSlider(Loc.t("Höhe der Einträge", "Entry height"),
-                       Loc.t("Wie hoch jeder Eintrag im Panel ist. Klein für lange, dichte Listen.", "How tall each entry in the panel is. Small for long, dense lists."),
-                       value: model.config.panelSize.itemHeight, range: PanelSize.heightRange) {
+                       Loc.t("Wie hoch jeder Eintrag im Panel ist. Unter \(Int(PanelSize.compactHeight)) wird die Liste kompakt: der Farbstreifen wandert nach rechts, der Rahmen wird schlanker.", "How tall each entry in the panel is. Below \(Int(PanelSize.compactHeight)) the list turns compact: the colour stripe moves to the right, the frame gets slimmer."),
+                       value: model.config.panelSize.itemHeight, range: PanelSize.heightRange, defaultValue: PanelSize.default.itemHeight) {
                 model.config.panelSize = PanelSize(columnWidth: model.config.panelSize.columnWidth, itemHeight: $0)
             }
             divider
             sizeSlider(Loc.t("Breite", "Width"),
                        Loc.t("Breite einer Spalte (Raster: drei Pads). Geht auch mit dem Griff unten rechts im Panel.", "Width of a column (grid: three pads). Also with the grip at the bottom right of the panel."),
-                       value: model.config.panelSize.columnWidth, range: PanelSize.widthRange) {
+                       value: model.config.panelSize.columnWidth, range: PanelSize.widthRange, defaultValue: PanelSize.default.columnWidth) {
                 model.config.panelSize = PanelSize(columnWidth: $0, itemHeight: model.config.panelSize.itemHeight)
             }
             divider
@@ -198,9 +206,14 @@ struct CustomizePage: View {
         }
     }
 
-    private func sizeSlider(_ title: String, _ subtitle: String, value: Double, range: ClosedRange<Double>, set: @escaping (Double) -> Void) -> some View {
+    private func sizeSlider(_ title: String, _ subtitle: String, value: Double, range: ClosedRange<Double>, defaultValue: Double,
+                            set: @escaping (Double) -> Void) -> some View {
         row(title, subtitle) {
             HStack(spacing: DS.Space.s) {
+                Button(Loc.t("Standard", "Default")) { set(defaultValue) }
+                    .controlSize(.small)
+                    .disabled(value == defaultValue)
+                    .help(Loc.t("Auf \(Int(defaultValue)) zurücksetzen", "Reset to \(Int(defaultValue))"))
                 Slider(value: Binding(get: { value }, set: { set($0.rounded()) }), in: range).frame(width: 170).controlSize(.small)
                 Text("\(Int(value))").font(DS.Font.bodyStrong.monospacedDigit()).foregroundColor(DS.textPrimary).frame(width: 30, alignment: .trailing)
             }
@@ -371,6 +384,31 @@ struct CustomizePage: View {
                     .help(Loc.t("Färbt und benennt die neun Grundfarben neu. Deine eigenen Farben bleiben.",
                                 "Recolours and renames the nine base colours. Your own colours stay."))
                 }
+                Button { customPalette = true } label: {
+                    VStack(alignment: .leading, spacing: 7) {
+                        LinearGradient(colors: [Color(nsColor: Palette.rgb(paletteStart) ?? .blue), Color(nsColor: Palette.rgb(paletteEnd) ?? .purple)],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(height: 18).clipShape(RoundedRectangle(cornerRadius: 4))
+                            .overlay(Image(systemName: "plus").font(.system(size: 10, weight: .bold)).foregroundColor(.white))
+                        Text(Loc.t("Eigene …", "Custom …")).font(DS.Font.caption.weight(.semibold))
+                            .foregroundColor(active == nil ? DS.textPrimary : DS.textSecondary)
+                    }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .plate(lit: active == nil, radius: DS.Radius.m, filled: true)
+                    .overlay(RoundedRectangle(cornerRadius: DS.Radius.m).stroke(active == nil ? Color.accent.opacity(0.7) : DS.hairline))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(Loc.t("Eigene Palette: Verlauf aus Start- und Endfarbe, oder aus einer Datei laden", "Your own palette: a fade from a start to an end colour, or load one from a file"))
+                // A sheet, not a popover: the colour picker window opens next to it and must not close it.
+                .sheet(isPresented: $customPalette) {
+                    CustomPaletteEditor(start: $paletteStart, end: $paletteEnd, onApply: { colors in
+                        model.config.applyCustomPalette(colors)
+                        customPalette = false
+                    }, onCancel: { customPalette = false })
+                    .themedColorScheme()
+                }
             }
         }
     }
@@ -478,5 +516,91 @@ private struct ColorLabelRow: View {
     private func commit() {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty { name = label.name } else if trimmed != label.name { onRename(trimmed) }
+    }
+}
+
+/// "Custom palette": the nine base colours spread along a fade from a start to an end colour, or taken from a
+/// palette file (hex codes, GIMP .gpl, any text with "#RRGGBB" in it).
+private struct CustomPaletteEditor: View {
+    @Binding var start: String
+    @Binding var end: String
+    let onApply: ([String]) -> Void
+    let onCancel: () -> Void
+    @State private var fromFile: [String]?
+    @State private var fileName: String?
+    @State private var fileError = false
+
+    private var preview: [String] {
+        if let fromFile { return fromFile.count >= 9 ? Array(fromFile.prefix(9)) : ColorHex.spread(fromFile, count: 9) }
+        return ColorHex.spread([start, end], count: 9)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            Text(Loc.t("Eigene Palette", "Custom palette")).font(DS.Font.columnTitle).foregroundColor(DS.textPrimary)
+            HStack(spacing: DS.Space.m) {
+                colorButton(Loc.t("Start", "Start"), $start)
+                Image(systemName: "arrow.right").foregroundColor(DS.textTertiary)
+                colorButton(Loc.t("Ende", "End"), $end)
+                Spacer()
+            }
+            .opacity(fromFile == nil ? 1 : 0.4)
+            HStack(spacing: DS.Space.s) {
+                Button {
+                    let panel = NSOpenPanel()
+                    panel.allowsMultipleSelection = false
+                    panel.message = Loc.t("Palette wählen: Textdatei mit Hex-Codes, GIMP-Palette (.gpl) …", "Choose a palette: a text file with hex codes, a GIMP palette (.gpl) …")
+                    guard panel.runModal() == .OK, let url = panel.url else { return }
+                    let text = (try? String(contentsOf: url, encoding: .utf8)) ?? (try? String(contentsOf: url, encoding: .isoLatin1)) ?? ""
+                    let colors = ColorHex.extract(from: text)
+                    if colors.count >= 2 { fromFile = colors; fileName = url.lastPathComponent; fileError = false } else { fileError = true }
+                } label: { Label(Loc.t("Aus Datei laden …", "Load from file …"), systemImage: "square.and.arrow.down") }
+                if let fileName {
+                    Text(fileName).font(DS.Font.caption).foregroundColor(DS.textSecondary).lineLimit(1)
+                    Button { fromFile = nil; self.fileName = nil } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).foregroundColor(DS.textTertiary)
+                }
+            }
+            .controlSize(.small)
+            if fileError {
+                Text(Loc.t("In der Datei stehen keine zwei Farben (#RRGGBB).", "The file holds fewer than two colours (#RRGGBB)."))
+                    .font(DS.Font.caption).foregroundColor(DS.warning)
+            }
+            HStack(spacing: 0) {
+                ForEach(Array(preview.enumerated()), id: \.offset) { _, hex in
+                    Rectangle().fill(Palette.rgb(hex).map { Color(nsColor: $0) } ?? .clear)
+                }
+            }
+            .frame(height: 28)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            Text(Loc.t("Die neun Grundfarben bekommen diese Töne (deine eigenen Farben bleiben).", "The nine base colours take these shades (your own colours stay)."))
+                .font(DS.Font.caption).foregroundColor(DS.textTertiary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button(Loc.t("Abbrechen", "Cancel"), action: onCancel).keyboardShortcut(.cancelAction)
+                Button(Loc.t("Übernehmen", "Apply")) { onApply(fromFile ?? [start, end]) }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(DS.Space.l)
+        .frame(width: 380)
+        .background(DS.surface)
+    }
+
+    private func colorButton(_ title: String, _ value: Binding<String>) -> some View {
+        Button {
+            ColorWell.shared.open(initial: value.wrappedValue, onChange: { value.wrappedValue = $0 })
+        } label: {
+            HStack(spacing: 6) {
+                Circle().fill(Palette.rgb(value.wrappedValue).map { Color(nsColor: $0) } ?? .clear)
+                    .overlay(Circle().strokeBorder(DS.hairline)).frame(width: 22, height: 22)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(DS.Font.caption).foregroundColor(DS.textTertiary)
+                    Text(value.wrappedValue).font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textPrimary)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(fromFile != nil)
     }
 }
