@@ -5,23 +5,19 @@ Insert plugins, presets and Live commands in seconds: a double right-click in Ab
 
 ## New in 1.3.0
 
-- **Customize** page in Settings: ready-made layouts (pads, list, a classic long list), up to **40 entries per
-  column**, adjustable entry height (low rows turn into a slim, compact list), and the choice between further **pages** or one list that **scrolls**.
-- Change the theme's base colours (accent, background, pads, text) with a simple colour picker (HEX codes, eyedropper, recent colours), and **edit the colour menu**:
-  pick a palette (Standard, Ocean, Sunset, Pastel, or your own: a fade between two colours or a palette file), rename its colours, change them, add your own, remove or sort them.
-- **Categories** get their own icon and colour (right-click a category in Settings → Library), or switch them **off**
-  (layout **LES**): the panel shows Favorites only, like the LES menu; folders in Favorites add depth, the search
-  still finds everything.
-- **43 new icons**, a search in the icon picker, and **your own icons**: import PNG files (Mac also SVG/PDF), a folder or
-  a .zip icon pack, or drop them onto the picker.
-- **Short forms** for the search (Settings → Shape Search): “c1” also finds “Console 1”.
-- Windows: the category list in Settings no longer jumps to the top on a click, and slim scroll bars everywhere.
+- **Customize** your panel: layouts from pads to a classic long list, up to 40 entries per column, scrolling instead
+  of pages, entry height and width, and a slim compact list for low rows.
+- **LES mode:** switch categories off and the panel shows just Favorites as one long list; folders add depth.
+- **Colours your way:** a simple colour picker, palettes (Ocean, Sunset, Pastel, your own fade or a palette file),
+  save your own palettes, and rename or recolour every colour in the right-click menu.
+- **Categories** with their own icon and colour, **43 new icons** and **your own icon packs**.
+- **Search short forms:** “c1” also finds “Console 1”.
 
-*Neu in 1.3.0: Neue Seite „Anpassen“ mit Layout-Vorlagen (auch eine klassische lange Liste), bis zu 40 Einträge pro
-Spalte, Seiten oder Scrollen. Grundfarben mit einfachem Farbwähler ändern (HEX, Pipette, zuletzt benutzte Farben), das Farbmenü selbst bearbeiten (Paletten, eigene Palette als Verlauf oder aus Datei, Namen, Farben, eigene Farben). Höhe der Einträge einstellbar. Kategorien bekommen
-Icon und Farbe oder lassen sich ausschalten (Layout „LES“: nur Favoriten im Panel, Ordner darin geben Tiefe). 43 neue Icons, Suche im Icon-Picker und eigene Icons (PNG, Ordner oder .zip-Pack, auch per Drag & Drop).
-Kürzel für die Suche: „c1“ findet auch „Console 1“. Windows: Die Kategorienliste springt beim Klick nicht mehr nach
-oben, schmale Scrollbalken.*
+*Neu in 1.3.0: Panel frei anpassen (bis zu 40 Einträge pro Spalte, Scrollen, Höhe und Breite, kompakte Liste),
+LES-Modus mit nur Favoriten, Paletten und eigener Farbwähler, Kategorien mit Icon und Farbe, 43 neue Icons und eigene
+Icon-Packs, Such-Kürzel. Alle Details im [Changelog](#changelog).*
+
+See every change in the **[Changelog](#changelog)**.
 
 ## Right Click Panel
 
@@ -199,6 +195,78 @@ Einstellungen bleiben erhalten.
    Control Surface back to None.
 
 ---
+
+## Changelog
+
+### 1.3.0
+
+**Panel & layout** (Settings → Customize, a new page)
+- Ready-made layouts: Pads, List, and Classic list with two variants: **Classic** (categories on the left) and **LES**
+  (categories off).
+- Lists can hold **up to 40 entries per column** (default 9). “Per column” is the maximum: with fewer entries the panel
+  is only as tall as they need and grows with each one, also while searching. Columns taller than the screen are cut
+  to fit.
+- **Pages or scrolling:** more entries than a page either go on further pages or into one list you scroll.
+- **Entry height and width** as sliders (with a Default button). Rows lower than 32 turn into a **compact list**: the
+  colour stripe moves to the right edge and the frame around the panel gets slimmer. Columns can be as narrow as 180.
+
+**Categories & LES mode**
+- Categories get their **own icon and colour** (right-click a category in Settings → Library), shown in the panel's
+  tabs and category column.
+- **Categories off (LES mode):** the panel shows only Favorites, as one long list like the LES menu. Folders in
+  Favorites add depth. The other categories stay in Settings (greyed out, marked “Disabled in LES mode”) and you can
+  still sort them; the search still finds every plugin. Customize explains the mode when it is on.
+
+**Colours**
+- A simple **colour picker**: colour field, hue bar, eyedropper, HEX field and recent colours. Dragging in it picks
+  the colour.
+- Change the theme's **base colours** (accent, background, pads, text).
+- **The right-click colour menu is editable:** rename and recolour its colours, add your own, sort or remove them,
+  restore the defaults. Entries keep their colour slot, so a change shows everywhere.
+- **Palettes:** Standard, Ocean, Sunset and Pastel; a **custom palette** as a fade between a start and an end colour or
+  from a palette file (hex codes, GIMP .gpl); **save your own palettes** and apply, overwrite or delete them.
+
+**Icons**
+- **43 new icons** and a search in the icon picker.
+- **Your own icons:** add PNG files (Mac also SVG and PDF), a folder or a .zip icon pack, or drop them onto the
+  picker. One-colour icons are tinted like the built-in ones.
+
+**Search**
+- **Short forms** (Settings → Shape Search): “c1” also finds “Console 1”, and its hits come first.
+
+**Fixes**
+- Mac: the panel no longer crashes when switching to the LES layout.
+- Windows: Settings keep their scroll position when you pick a category or a colour (the window no longer jumps to the
+  top), and slim, rounded scroll bars everywhere.
+
+*Neu in 1.3.0: Neue Seite „Anpassen“ mit Layout-Vorlagen (Pads, Liste, Klassische Liste mit „Klassisch“ und „LES“),
+bis zu 40 Einträge pro Spalte (das Panel wächst mit der Anzahl), Seiten oder Scrollen, Höhe und Breite als Regler, kompakte
+Liste mit Farbstreifen rechts. Kategorien mit eigenem Icon und eigener Farbe, LES-Modus mit nur Favoriten (andere
+Kategorien ausgegraut, Suche findet weiter alles). Einfacher Farbwähler mit HEX und Pipette, Grundfarben änderbar, das
+Farbmenü frei bearbeitbar, Paletten (auch als Verlauf oder aus Datei) speichern. 43 neue Icons, eigene Icons und
+Icon-Packs. Such-Kürzel wie „c1“ → „Console 1“. Behoben: Absturz beim Wechsel in den LES-Modus (Mac), Einstellungen
+springen nicht mehr nach oben (Windows), schmale Scrollbalken (Windows).*
+
+### 1.2.2
+
+- Big plugin libraries load reliably and much faster. Update the Live script once: menu → **Install Live Script …**,
+  then restart Live.
+- Folder side lists open away from neighbouring folders. Mac: folders in Settings open on hover or click.
+- Copy, cut and paste pads in Settings → Library: ⌘C / ⌘X / ⌘V (Ctrl on Windows), also across categories.
+- Windows: dropping plugins onto a folder puts them inside it.
+
+### 1.2.1
+
+- **Where your plugins come from:** the wrench next to the Plugins & Presets count (Settings → Library) lists the
+  folders Live reads, each with a button to open it, and shows how to add a folder of your own in Live.
+
+### 1.2
+
+- **Click to open plugins:** a click in the big X-Y field of a plugin opens or closes its window; ⇧-click several
+  plugins to open them all at once. Hold ⌥ (Mac) or Alt (Windows) to use the field as usual.
+- **Open all plugin windows of the track** with a shortcut of your choice (Settings → Shortcuts → Plugin Windows).
+
+Older versions: see the [releases](https://github.com/hynemusic/hyne-asm/releases).
 
 ## For developers
 
