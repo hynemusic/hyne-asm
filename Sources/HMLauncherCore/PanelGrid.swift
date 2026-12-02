@@ -128,4 +128,13 @@ public struct PanelPage: Equatable, Sendable {
         let s = slot % size
         return columnMajor ? (s % rows, s / rows) : (s / columns, s % columns)
     }
+
+    /// The page as the panel draws it for `count` entries: a list's rows ("per column") are the most it shows, it
+    /// is only as tall as the entries need (at least one row, two when it is empty for the "nothing found" line).
+    /// The grid keeps its full size, its empty sockets show the layout.
+    public func shown(for count: Int) -> PanelPage {
+        guard columnMajor else { return self }
+        let needed = count <= 0 ? 2 : (count + columns - 1) / columns
+        return needed >= rows ? self : PanelPage(columns: columns, rows: needed, columnMajor: true)
+    }
 }

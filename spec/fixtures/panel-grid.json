@@ -830,6 +830,125 @@
         ]
       },
       "name": "size clamps below the narrow minimum"
+    },
+    {
+      "expected": {
+        "columnMajor": true,
+        "columns": 1,
+        "rows": 8,
+        "size": 8
+      },
+      "input": {
+        "count": 8,
+        "page": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 24
+        }
+      },
+      "name": "shown list of 8 in 24 rows"
+    },
+    {
+      "expected": {
+        "columnMajor": true,
+        "columns": 1,
+        "rows": 24,
+        "size": 24
+      },
+      "input": {
+        "count": 30,
+        "page": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 24
+        }
+      },
+      "name": "shown list of 30 in 24 rows"
+    },
+    {
+      "expected": {
+        "columnMajor": true,
+        "columns": 1,
+        "rows": 24,
+        "size": 24
+      },
+      "input": {
+        "count": 24,
+        "page": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 24
+        }
+      },
+      "name": "shown list exactly full"
+    },
+    {
+      "expected": {
+        "columnMajor": true,
+        "columns": 1,
+        "rows": 2,
+        "size": 2
+      },
+      "input": {
+        "count": 0,
+        "page": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 24
+        }
+      },
+      "name": "shown empty list keeps two rows"
+    },
+    {
+      "expected": {
+        "columnMajor": true,
+        "columns": 1,
+        "rows": 1,
+        "size": 1
+      },
+      "input": {
+        "count": 1,
+        "page": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 24
+        }
+      },
+      "name": "shown single entry is one row"
+    },
+    {
+      "expected": {
+        "columnMajor": true,
+        "columns": 2,
+        "rows": 3,
+        "size": 6
+      },
+      "input": {
+        "count": 5,
+        "page": {
+          "columnMajor": true,
+          "columns": 2,
+          "rows": 9
+        }
+      },
+      "name": "shown two columns round up"
+    },
+    {
+      "expected": {
+        "columnMajor": false,
+        "columns": 3,
+        "rows": 3,
+        "size": 9
+      },
+      "input": {
+        "count": 2,
+        "page": {
+          "columnMajor": false,
+          "columns": 3,
+          "rows": 3
+        }
+      },
+      "name": "shown grid keeps its size"
     }
   ]
 }

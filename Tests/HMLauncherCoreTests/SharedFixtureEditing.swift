@@ -417,6 +417,7 @@ extension SharedFixtureTests {
                 let major: Bool = { if case .bool(true)? = p["columnMajor"] { return true } else { return false } }()
                 page = PanelPage(columns: try int(p["columns"]), rows: try int(p["rows"]), columnMajor: major)
             }
+            if case .number(let n)? = input["count"] { return pageJSON(page.shown(for: Int(n))) }
             guard case .object(var o) = pageJSON(page) else { return .null }
             var slots: [JSONValue] = []
             if case .array(let list)? = input["slots"] {

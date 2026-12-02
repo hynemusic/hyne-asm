@@ -10,7 +10,8 @@ final class PanelViewModel: ObservableObject {
     @Published var style = PanelStyle.grid
     @Published var pageLayout = PanelPage(columns: 3, rows: 3, columnMajor: false)
     @Published var placement = CategoryPlacement.top
-    var metrics: PageMetrics { PageMetrics(style: style, page: pageLayout, size: size) }
+    /// A list is only as tall as its entries need ("per column" is the most it shows), see `PanelPage.shown(for:)`.
+    var metrics: PageMetrics { PageMetrics(style: style, page: pageLayout.shown(for: state.rows.count), size: size) }
     /// The frame around the entries: tighter for a scrolling list and for compact rows.
     var chrome: PanelFrame { PanelFrame.make(scrolls: scrolls, compact: style == .list && size.isCompact) }
     /// The page of 9 on show, and which way the last turn went (for the slide).

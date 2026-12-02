@@ -409,6 +409,7 @@ public static partial class Fixtures
                 page = new PanelPage(Decode<PanelStyle>(style), new PanelGridSize(gc, gr), new PanelListSize(lc, lr));
             }
             else page = new PanelPage(Int(p["columns"]), Int(p["rows"]), IsTrue(p["columnMajor"]));
+            if (input["count"] is JsonValue n) return PageJSON(page.Shown(Int(n)));
             var o = PageJSON(page);
             o["slots"] = new JsonArray((input["slots"] as JsonArray ?? new JsonArray()).Select(rc =>
             {

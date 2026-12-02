@@ -25,6 +25,9 @@ sealed class PanelWindow : Overlay
 
     readonly AppModel model;
     PanelState? state;
+    /// <summary>The page from the settings, cut to the screen; <see cref="layout"/> is what is drawn (a list only as
+    /// tall as its entries need, see <see cref="PanelPage.Shown"/>).</summary>
+    PanelPage fullLayout;
     PanelPage layout;
     int page, lastTab;
     int? hovered;
@@ -82,7 +85,7 @@ sealed class PanelWindow : Overlay
     /// <summary>The panel or its folder side list.</summary>
     public new bool Contains(Native.POINT p) => base.Contains(p) || flyout.Contains(p);
 
-    int PageCount => state == null ? 1 : Math.Max(1, (state.Rows.Count + layout.Size - 1) / layout.Size);
+    int PageCount => state == null ? 1 : Math.Max(1, (state.Rows.Count + fullLayout.Size - 1) / fullLayout.Size);
     /// <summary>More entries than a page: all pages stacked in one list that scrolls.</summary>
     bool Scrolls => model.Config.PanelOverflow == PanelOverflow.Scroll;
     ScrollViewer? padScroll;
@@ -108,7 +111,8 @@ sealed class PanelWindow : Overlay
     public void ShowAt(Native.POINT p)
     {
         state = new PanelState(model.Config, model.SearchIndex, lastTab, model.Usage.Counts);
-        layout = FittedLayout(p);
+        fullLayout = FittedLayout(p);
+        layout = fullLayout;
         page = 0;
         scrollOffset = 0;
         hovered = null;
@@ -122,7 +126,7 @@ sealed class PanelWindow : Overlay
     public void Warm()
     {
         state = new PanelState(model.Config, model.SearchIndex, lastTab, model.Usage.Counts);
-        layout = model.Config.PanelPage;
+        fullLayout = layout = model.Config.PanelPage;
         Render();
         Prewarm();
         flyout.Prewarm();
@@ -132,12 +136,12 @@ sealed class PanelWindow : Overlay
     {
         if (state == null || !IsVisible) return;
         state.Page = page;
-        state.PageSize = layout.Size;
+        state.PageSize = fullLayout.Size;
         var action = state.Handle(key);
         lastTab = state.SelectedTab;
         hovered = null;
         if (Scrolls) page = 0;
-        else if (state.Highlighted is { } h) page = h / layout.Size;
+        else if (state.Highlighted is { } h) page = h / fullLayout.Size;
         else page = Math.Min(page, PageCount - 1);
         Perform(action);
         if (IsVisible) { Render(); Reposition(); }
@@ -252,6 +256,7 @@ sealed class PanelWindow : Overlay
     void Render()
     {
         if (state == null) return;
+        layout = fullLayout.Shown(state.Rows.Count);
         FontFamily = Theme.Display;
         var left = model.Config.CategoryPlacement == CategoryPlacement.Left;
         var root = new StackPanel { Margin = new Thickness(Inset) };

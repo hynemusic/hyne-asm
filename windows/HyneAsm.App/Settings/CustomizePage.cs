@@ -138,10 +138,8 @@ sealed class CustomizePage : Page
         resetSize.Margin = new Thickness(0, 6, 0, 0);
         resetSize.IsEnabled = c.PanelSize != PanelSize.Default;
         resetSize.Opacity = resetSize.IsEnabled ? 1 : 0.4;
-        entry.Children.Add(UI.Stepper(Loc.T("Breite", "Width"), (int)Math.Round(s.ColumnWidth), (int)PanelSize.WidthRange.Lower, (int)PanelSize.WidthRange.Upper,
-            v => { c.PanelSize = new PanelSize(Math.Clamp(Math.Round(s.ColumnWidth / 10) * 10 + (v > s.ColumnWidth ? 10 : -10), PanelSize.WidthRange.Lower, PanelSize.WidthRange.Upper), s.ItemHeight); Changed(); }));
-        entry.Children.Add(UI.Stepper(Loc.T("Höhe", "Height"), (int)Math.Round(s.ItemHeight), (int)PanelSize.HeightRange.Lower, (int)PanelSize.HeightRange.Upper,
-            v => { c.PanelSize = new PanelSize(s.ColumnWidth, Math.Clamp(s.ItemHeight + (v > s.ItemHeight ? 2 : -2), PanelSize.HeightRange.Lower, PanelSize.HeightRange.Upper)); Changed(); }));
+        entry.Children.Add(SizeSlider(Loc.T("Breite", "Width"), s.ColumnWidth, PanelSize.WidthRange, v => new PanelSize(v, c.PanelSize.ItemHeight)));
+        entry.Children.Add(SizeSlider(Loc.T("Höhe", "Height"), s.ItemHeight, PanelSize.HeightRange, v => new PanelSize(c.PanelSize.ColumnWidth, v)));
         entry.Children.Add(resetSize);
         panel.Children.Add(UI.Card(
             UI.Row(Loc.T("Darstellung", "Layout"), Loc.T("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list."),
@@ -475,5 +473,33 @@ sealed class CustomizePage : Page
         if (!apply) return;
         Model.Config.ApplyCustomPalette(fromFile ?? new List<string> { paletteStart, paletteEnd });
         Changed();
+    }
+
+    /// <summary>A slider for the entry width or height with its value; saved when let go (a redraw while dragging would
+    /// drop the slider), the arrow keys work too.</summary>
+    FrameworkElement SizeSlider(string label, double value, (double Lower, double Upper) range, Func<double, PanelSize> make)
+    {
+        var c = Model.Config;
+        var line = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 2) };
+        var title = UI.Text(label, 12.5, Theme.TextSecondary);
+        title.Width = 52;
+        title.VerticalAlignment = VerticalAlignment.Center;
+        line.Children.Add(title);
+        var number = UI.Text(((int)Math.Round(value)).ToString(), 13, weight: FontWeights.SemiBold);
+        number.Width = 34;
+        number.TextAlignment = TextAlignment.Right;
+        number.VerticalAlignment = VerticalAlignment.Center;
+        var slider = new Slider
+        {
+            Minimum = range.Lower, Maximum = range.Upper, Value = value, Width = 170, IsSnapToTickEnabled = true, TickFrequency = 1,
+            SmallChange = 1, LargeChange = 10, VerticalAlignment = VerticalAlignment.Center,
+        };
+        slider.ValueChanged += (_, e) => number.Text = ((int)Math.Round(e.NewValue)).ToString();
+        void Save() { var p = make(Math.Round(slider.Value)); if (p != c.PanelSize) { c.PanelSize = p; Changed(); } }
+        slider.PreviewMouseLeftButtonUp += (_, _) => Save();
+        slider.KeyUp += (_, _) => Save();
+        line.Children.Add(slider);
+        line.Children.Add(number);
+        return line;
     }
 }

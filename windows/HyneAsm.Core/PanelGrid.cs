@@ -120,4 +120,14 @@ public readonly record struct PanelPage
         var s = slot % Size;
         return ColumnMajor ? (s % Rows, s / Rows) : (s / Columns, s % Columns);
     }
+
+    /// <summary>The page as the panel draws it for <paramref name="count"/> entries: a list's rows ("per column") are the
+    /// most it shows, it is only as tall as the entries need (at least one row, two when it is empty). The grid keeps
+    /// its full size.</summary>
+    public PanelPage Shown(int count)
+    {
+        if (!ColumnMajor) return this;
+        var needed = count <= 0 ? 2 : (count + Columns - 1) / Columns;
+        return needed >= Rows ? this : new PanelPage(Columns, needed, true);
+    }
 }
