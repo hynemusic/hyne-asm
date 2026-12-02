@@ -21,7 +21,7 @@ public static class PanelGrid
 public sealed record PanelSize
 {
     public static readonly (double Lower, double Upper) WidthRange = (240, 560);
-    public static readonly (double Lower, double Upper) HeightRange = (34, 64);
+    public static readonly (double Lower, double Upper) HeightRange = (24, 64);
     /// <summary>A fresh copy of the default on every call.</summary>
     public static PanelSize Default => new(316, 42);
 
@@ -57,7 +57,7 @@ public sealed record PanelGridSize
 }
 
 /// <summary>Where the panel lists the categories: a tab bar on top, or a column on the left.</summary>
-/// <summary>… or none ("LES" style: every category is a row of one long list, see <see cref="LauncherConfig.CategoriesAsFolders"/>).</summary>
+/// <summary>… or none ("LES" style: only Favorites is in the panel, see <see cref="LauncherConfig.FavoritesOnly"/>).</summary>
 public enum CategoryPlacement { Top, Left, Hidden }
 
 /// <summary>How the panel shows a page: square pads in a grid, or rows of a list.</summary>

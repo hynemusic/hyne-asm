@@ -257,11 +257,13 @@ final class SharedFixtureTests: XCTestCase {
             case "remove": c.removeColorLabel(try string(op["id"]))
             case "move": c.moveColorLabel(try string(op["id"]), by: try int(op["by"]))
             case "reset": c.resetColorLabels()
+            case "preset": c.applyColorPreset(try string(op["id"]))
             default: throw FixtureError(description: "colors.hex: unknown op")
             }
         }
         var out: [String: JSONValue] = [
             "added": .array(added),
+            "preset": optional(c.activeColorPreset),
             "stored": .bool(c.colorLabels != nil),
             "labels": .array(c.labelList.map { .object(["id": .string($0.id), "name": .string($0.name), "hex": .string($0.hex)]) }),
         ]

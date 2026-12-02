@@ -204,3 +204,83 @@ public extension LauncherConfig {
         a.uri == b.uri || (a.name == b.name && a.source == b.source)
     }
 }
+
+/// Ready-made colour sets for the colour menu (Settings → Customize). Picking one recolours and renames the nine
+/// built-in colours in place, so entries keep their colour slot; colours the user added stay as they are.
+public struct ColorPreset: Identifiable, Sendable {
+    public let id: String
+    let de: String
+    let en: String
+    /// Name (de, en) and "#RRGGBB" for each built-in colour, in `ColorPalette.all` order.
+    public let colors: [(de: String, en: String, hex: String)]
+    public var name: String { Loc.t(de, en) }
+
+    public static let standard = ColorPreset(id: "standard", de: "Standard", en: "Standard",
+                                             colors: ColorPalette.all.map { ($0.de, $0.en, ColorHex.format(($0.red, $0.green, $0.blue))) })
+
+    public static let all: [ColorPreset] = [
+        standard,
+        ColorPreset(id: "ocean", de: "Ozean", en: "Ocean", colors: [
+            ("Tiefsee", "Deep sea", "#0B3D91"),
+            ("Kobalt", "Cobalt", "#1D4ED8"),
+            ("Ozean", "Ocean", "#2F80ED"),
+            ("Himmel", "Sky", "#3CABF7"),
+            ("Cyan", "Cyan", "#22D3EE"),
+            ("Lagune", "Lagoon", "#14B8A6"),
+            ("Aqua", "Aqua", "#5EEAD4"),
+            ("Eis", "Ice", "#93C5FD"),
+            ("Schiefer", "Slate", "#64748B"),
+        ]),
+        ColorPreset(id: "sunset", de: "Sonnenuntergang", en: "Sunset", colors: [
+            ("Wein", "Wine", "#9F1239"),
+            ("Rot", "Red", "#DC2626"),
+            ("Orange", "Orange", "#F97316"),
+            ("Bernstein", "Amber", "#F59E0B"),
+            ("Gold", "Gold", "#FACC15"),
+            ("Koralle", "Coral", "#FB7185"),
+            ("Rosa", "Rose", "#EC4899"),
+            ("Violett", "Violet", "#A855F7"),
+            ("Stein", "Stone", "#A8A29E"),
+        ]),
+        ColorPreset(id: "pastel", de: "Pastell", en: "Pastel", colors: [
+            ("Rosé", "Blush", "#F4A6A6"),
+            ("Pfirsich", "Peach", "#F8C59B"),
+            ("Zitrone", "Lemon", "#F6E7A1"),
+            ("Minze", "Mint", "#B8E6B0"),
+            ("Aqua", "Aqua", "#A8E6E0"),
+            ("Himmel", "Sky", "#A9C8F5"),
+            ("Lavendel", "Lavender", "#C9B6F2"),
+            ("Flieder", "Lilac", "#F3B6D6"),
+            ("Wolke", "Cloud", "#CFCFD4"),
+        ]),
+    ]
+}
+
+public extension LauncherConfig {
+    /// Recolours and renames the built-in colours with a ready-made set (the user's own colours stay).
+    mutating func applyColorPreset(_ id: String) {
+        guard let preset = ColorPreset.all.first(where: { $0.id == id }) else { return }
+        if preset.id == ColorPreset.standard.id && (colorLabels ?? []).allSatisfy({ l in ColorPalette.all.contains { $0.id == l.id } }) {
+            colorLabels = nil   // only built-in colours: back to the plain default
+            return
+        }
+        var list = labelList
+        for (i, def) in ColorPalette.all.enumerated() {
+            guard let j = list.firstIndex(where: { $0.id == def.id }) else { continue }
+            list[j].name = Loc.t(preset.colors[i].de, preset.colors[i].en)
+            list[j].hex = preset.colors[i].hex
+        }
+        colorLabels = list
+    }
+
+    /// The ready-made set the built-in colours currently match, if any.
+    var activeColorPreset: String? {
+        let list = labelList
+        return ColorPreset.all.first { preset in
+            ColorPalette.all.enumerated().allSatisfy { i, def in
+                guard let l = list.first(where: { $0.id == def.id }) else { return true }
+                return l.hex.caseInsensitiveCompare(preset.colors[i].hex) == .orderedSame
+            }
+        }?.id
+    }
+}

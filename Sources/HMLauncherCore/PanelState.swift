@@ -80,7 +80,7 @@ public struct PanelState {
 
     public init(config: LauncherConfig, index: SearchIndex, selectedTab: Int = 0, usage: [String: Int] = [:]) {
         self.usage = usage
-        self.config = config.categoryPlacement == .hidden ? config.categoriesAsFolders : config
+        self.config = config.categoryPlacement == .hidden ? config.favoritesOnly : config
         search = index
         tabs = self.config.categories.map { .category($0.id, $0.name) }
         self.selectedTab = min(max(selectedTab, 0), tabs.count - 1)
@@ -258,22 +258,11 @@ public struct PanelState {
 }
 
 public extension LauncherConfig {
-    /// The menu with categories switched off ("LES" style): one category whose rows are the categories, each a folder
-    /// holding that category's entries (the entries of its folders follow in place, as side lists hold no folders).
-    /// A category keeps its id, name, icon and colour, so its row looks like it and opens its plugins beside it.
-    var categoriesAsFolders: LauncherConfig {
+    /// The menu with categories switched off ("LES" style): only Favorites is in the panel, one long list whose
+    /// folders open beside it. The other categories stay in Settings (greyed out) and are still found by the search.
+    var favoritesOnly: LauncherConfig {
         var c = self
-        let folders = categories.map { cat -> Entry in
-            var folder = Entry(folderNamed: cat.name)
-            folder.id = cat.id
-            folder.iconID = cat.iconID ?? (cat.isFavorites ? "star" : IconCatalog.folderID)
-            folder.colorID = cat.colorID
-            folder.children = cat.entries.flatMap { $0.isFolder ? ($0.children ?? []) : [$0] }
-            return folder
-        }
-        var all = Category(name: "", entries: folders)
-        all.id = categories.first?.id ?? all.id
-        c.categories = [all]
+        if let favorites = categories.first(where: \.isFavorites) { c.categories = [favorites] }
         return c
     }
 }

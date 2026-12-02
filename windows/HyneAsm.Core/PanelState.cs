@@ -131,7 +131,7 @@ public sealed class PanelState
             .Select(g => g.Last()), Text.Canonical);
         // A snapshot, as Swift copies the config: later edits to the app's config never reach an open panel.
         this.config = SwiftJson.Clone(config);
-        if (this.config.CategoryPlacement == CategoryPlacement.Hidden) this.config = this.config.CategoriesAsFolders();
+        if (this.config.CategoryPlacement == CategoryPlacement.Hidden) this.config = this.config.FavoritesOnly();
         search = index;
         Tabs = this.config.Categories.Select(c => (PanelTab)new PanelTab.Category(c.Id, c.Name)).ToList();
         this.selectedTab = Math.Min(Math.Max(selectedTab, 0), Tabs.Count - 1);
@@ -332,24 +332,13 @@ public sealed class PanelState
 
 public sealed partial record LauncherConfig
 {
-    /// <summary>The menu with categories switched off ("LES" style): one category whose rows are the categories, each a
-    /// folder holding that category's entries (the entries of its folders follow in place). A category keeps its id,
-    /// name, icon and colour. Works on a copy; this config is left as it is.</summary>
-    public LauncherConfig CategoriesAsFolders()
+    /// <summary>The menu with categories switched off ("LES" style): only Favorites is in the panel, one long list whose
+    /// folders open beside it. The other categories stay in Settings (greyed out) and are still found by the search.
+    /// Works on a copy.</summary>
+    public LauncherConfig FavoritesOnly()
     {
         var c = SwiftJson.Clone(this);
-        var folders = c.Categories.Select(cat =>
-        {
-            var folder = Entry.FolderNamed(cat.Name);
-            folder.Id = cat.Id;
-            folder.IconID = cat.IconID ?? (cat.IsFavorites ? "star" : IconCatalog.FolderID);
-            folder.ColorID = cat.ColorID;
-            folder.Children = cat.Entries.SelectMany(e => e.IsFolder ? (e.Children ?? new()) : new List<Entry> { e }).ToList();
-            return folder;
-        }).ToList();
-        var all = new Category("", entries: folders);
-        if (c.Categories.Count > 0) all.Id = c.Categories[0].Id;
-        c.Categories = new List<Category> { all };
+        if (c.Categories.FirstOrDefault(x => x.IsFavorites) is { } favorites) c.Categories = new List<Category> { favorites };
         return c;
     }
 }

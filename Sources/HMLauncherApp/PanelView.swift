@@ -199,10 +199,10 @@ struct PanelView: View {
         }
     }
 
-    /// Categories off ("LES"): no tabs, the categories are the rows; just a hint and the settings gear on top.
+    /// Categories off ("LES"): no tabs, only Favorites; its name, the count and the settings gear on top.
     private var lesBar: some View {
         HStack(spacing: 8) {
-            Text(Loc.t("Kategorien", "Categories")).font(DS.Font.columnTitle).foregroundColor(DS.textPrimary)
+            Text(categoryTitle).font(DS.Font.columnTitle).foregroundColor(DS.textPrimary)
             Text("\(viewModel.state.rows.count)").font(DS.Font.numeric).foregroundColor(DS.textTertiary)
             Spacer(minLength: 0)
             Button(action: onOpenSettings) {

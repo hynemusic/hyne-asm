@@ -217,3 +217,89 @@ public sealed partial record LauncherConfig
 
     public void SetCategoryColor(Guid id, string? colorID) { if (Categories.FirstOrDefault(c => c.Id == id) is { } c) c.ColorID = colorID; }
 }
+
+/// <summary>Ready-made colour sets for the colour menu (Settings → Customize). Picking one recolours and renames the nine
+/// built-in colours in place, so entries keep their colour slot; colours the user added stay as they are.</summary>
+public sealed record ColorPreset(string Id, string De, string En, IReadOnlyList<(string De, string En, string Hex)> Colors)
+{
+    public string Name => Loc.T(De, En);
+
+    public static readonly ColorPreset Standard = new("standard", "Standard", "Standard",
+        ColorPalette.All.Select(c => (c.De, c.En, ColorHex.Format((c.Red, c.Green, c.Blue)))).ToList());
+
+    public static readonly IReadOnlyList<ColorPreset> All = new[]
+    {
+        Standard,
+        new ColorPreset("ocean", "Ozean", "Ocean", new[]
+        {
+            ("Tiefsee", "Deep sea", "#0B3D91"),
+            ("Kobalt", "Cobalt", "#1D4ED8"),
+            ("Ozean", "Ocean", "#2F80ED"),
+            ("Himmel", "Sky", "#3CABF7"),
+            ("Cyan", "Cyan", "#22D3EE"),
+            ("Lagune", "Lagoon", "#14B8A6"),
+            ("Aqua", "Aqua", "#5EEAD4"),
+            ("Eis", "Ice", "#93C5FD"),
+            ("Schiefer", "Slate", "#64748B"),
+        }),
+        new ColorPreset("sunset", "Sonnenuntergang", "Sunset", new[]
+        {
+            ("Wein", "Wine", "#9F1239"),
+            ("Rot", "Red", "#DC2626"),
+            ("Orange", "Orange", "#F97316"),
+            ("Bernstein", "Amber", "#F59E0B"),
+            ("Gold", "Gold", "#FACC15"),
+            ("Koralle", "Coral", "#FB7185"),
+            ("Rosa", "Rose", "#EC4899"),
+            ("Violett", "Violet", "#A855F7"),
+            ("Stein", "Stone", "#A8A29E"),
+        }),
+        new ColorPreset("pastel", "Pastell", "Pastel", new[]
+        {
+            ("Rosé", "Blush", "#F4A6A6"),
+            ("Pfirsich", "Peach", "#F8C59B"),
+            ("Zitrone", "Lemon", "#F6E7A1"),
+            ("Minze", "Mint", "#B8E6B0"),
+            ("Aqua", "Aqua", "#A8E6E0"),
+            ("Himmel", "Sky", "#A9C8F5"),
+            ("Lavendel", "Lavender", "#C9B6F2"),
+            ("Flieder", "Lilac", "#F3B6D6"),
+            ("Wolke", "Cloud", "#CFCFD4"),
+        }),
+    };
+}
+
+public sealed partial record LauncherConfig
+{
+    /// <summary>Recolours and renames the built-in colours with a ready-made set (the user's own colours stay).</summary>
+    public void ApplyColorPreset(string id)
+    {
+        if (ColorPreset.All.FirstOrDefault(p => p.Id == id) is not { } preset) return;
+        if (preset.Id == ColorPreset.Standard.Id && (ColorLabels ?? new()).All(l => ColorPalette.All.Any(d => Text.Equal(d.Id, l.Id))))
+        {
+            ColorLabels = null;   // only built-in colours: back to the plain default
+            return;
+        }
+        var list = LabelList;
+        for (var i = 0; i < ColorPalette.All.Count; i++)
+        {
+            var j = list.FindIndex(l => Text.Equal(l.Id, ColorPalette.All[i].Id));
+            if (j < 0) continue;
+            list[j].Name = Loc.T(preset.Colors[i].De, preset.Colors[i].En);
+            list[j].Hex = preset.Colors[i].Hex;
+        }
+        ColorLabels = list;
+    }
+
+    /// <summary>The ready-made set the built-in colours currently match, if any.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ActiveColorPreset
+    {
+        get
+        {
+            var list = LabelList;
+            return ColorPreset.All.FirstOrDefault(p => ColorPalette.All.Select((d, i) => (d, i)).All(x =>
+                list.FirstOrDefault(l => Text.Equal(l.Id, x.d.Id)) is not { } l || string.Equals(l.Hex, p.Colors[x.i].Hex, StringComparison.OrdinalIgnoreCase)))?.Id;
+        }
+    }
+}

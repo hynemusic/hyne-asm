@@ -596,6 +596,11 @@ struct SettingsView: View {
         }
         .padding(.horizontal, DS.Space.s)
         .frame(height: 30)
+        // Categories off ("LES"): only Favorites is in the panel; the others stay editable but look inactive.
+        .opacity(model.config.categoryPlacement == .hidden && !c.isFavorites ? 0.42 : 1)
+        .help(model.config.categoryPlacement == .hidden && !c.isFavorites
+              ? Loc.t("Nicht im Panel: Kategorien sind aus (LES), es zeigt nur Favoriten. Die Suche findet diese Plugins trotzdem.",
+                      "Not in the panel: categories are off (LES), it shows Favorites only. The search still finds these plugins.") : "")
         .plate(lit: selected, radius: DS.Radius.s)
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.s))
         .contentShape(Rectangle())

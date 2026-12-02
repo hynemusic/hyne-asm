@@ -107,7 +107,7 @@
     {
       "expected": {
         "columnWidth": 560,
-        "itemHeight": 34
+        "itemHeight": 24
       },
       "input": {
         "size": [
@@ -592,7 +592,7 @@
         },
         "panelSize": {
           "columnWidth": 560,
-          "itemHeight": 34
+          "itemHeight": 24
         },
         "panelStyle": "list"
       },

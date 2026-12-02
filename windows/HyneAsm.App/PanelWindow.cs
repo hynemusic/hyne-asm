@@ -348,11 +348,11 @@ sealed class PanelWindow : Overlay
             return row;
         }
         if (state.Filter.Length > 0) return FilterField();
-        // Tab bar with a hairline underneath. Categories off ("LES"): the categories are the rows, no tabs.
+        // Tab bar with a hairline underneath. Categories off ("LES"): Favorites only, its name instead of tabs.
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         if (model.Config.CategoryPlacement == CategoryPlacement.Hidden)
         {
-            tabs.Children.Add(new TextBlock { Text = Loc.T("Kategorien", "Categories"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Theme.TextPrimary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) });
+            tabs.Children.Add(new TextBlock { Text = state.Tabs.ElementAtOrDefault(0) is PanelTab.Category fav ? fav.Name : "", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Theme.TextPrimary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) });
             tabs.Children.Add(new TextBlock { Text = state.Rows.Count.ToString(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Theme.TextTertiary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
         }
         else for (var i = 0; i < state.Tabs.Count; i++) tabs.Children.Add(Tab(i));

@@ -327,6 +327,13 @@ sealed class LibraryPage : Page
             BorderBrush = Brushes.Transparent, AllowDrop = true,
         };
         if (selected) UI.Glow(row);
+        // Categories off ("LES"): only Favorites is in the panel; the others stay editable but look inactive.
+        if (Model.Config.CategoryPlacement == CategoryPlacement.Hidden && !c.IsFavorites)
+        {
+            line.Opacity = 0.42;
+            row.ToolTip = Loc.T("Nicht im Panel: Kategorien sind aus (LES), es zeigt nur Favoriten. Die Suche findet diese Plugins trotzdem.",
+                                "Not in the panel: categories are off (LES), it shows Favorites only. The search still finds these plugins.");
+        }
         row.MouseLeftButtonUp += (_, _) => { selectedCategory = c.Id; selectedEntries.Clear(); Window.Redraw(); };
         // Drag a category onto another to move it there.
         row.PreviewMouseLeftButtonDown += (_, e) => dragStart = e.GetPosition(Window);

@@ -30,8 +30,8 @@ sealed class CustomizePage : Page
         new(Loc.T("Klassische Liste", "Classic list"), Loc.T("1 lange Spalte, scrollt", "1 long column, scrolls"), "\uE8A0", Classic(CategoryPlacement.Left), new[]
         {
             (Loc.T("Klassisch", "Classic"), Loc.T("Kategorien als Spalte links", "Categories as a column on the left"), Classic(CategoryPlacement.Left)),
-            ("LES", Loc.T("Ohne Kategorien: jede Kategorie ist eine Zeile der Liste und öffnet ihre Plugins daneben, wie im LES-Menü",
-                          "No categories: each category is a row of the list and opens its plugins beside it, like the LES menu"), Classic(CategoryPlacement.Hidden)),
+            ("LES", Loc.T("Ohne Kategorien: nur Favoriten als eine lange Liste, Ordner darin öffnen sich daneben, wie im LES-Menü",
+                          "No categories: Favorites only, one long list whose folders open beside it, like the LES menu"), Classic(CategoryPlacement.Hidden)),
         }),
     };
 
@@ -140,7 +140,7 @@ sealed class CustomizePage : Page
             UI.Row(Loc.T("Darstellung", "Layout"), Loc.T("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list."),
                 UI.Segmented(new[] { (Loc.T("Raster", "Grid"), PanelStyle.Grid), (Loc.T("Liste", "List"), PanelStyle.List) }, c.PanelStyle, v => { c.PanelStyle = v; Changed(); })),
             UI.Row(Loc.T("Kategorien", "Categories"), c.CategoryPlacement == CategoryPlacement.Hidden
-                    ? Loc.T("Aus: jede Kategorie ist eine Zeile und öffnet ihre Plugins daneben (wie im LES-Menü).", "Off: each category is a row and opens its plugins beside it (like the LES menu).")
+                    ? Loc.T("Aus: das Panel zeigt nur Favoriten, wie das LES-Menü. Mit Ordnern in Favoriten baust du Tiefe. Die Suche findet weiter alles.", "Off: the panel shows Favorites only, like the LES menu. Folders in Favorites add depth. The search still finds everything.")
                     : Loc.T("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them."),
                 UI.Segmented(new[] { (Loc.T("Oben", "Top"), CategoryPlacement.Top), (Loc.T("Links", "Left"), CategoryPlacement.Left), (Loc.T("Aus", "Off"), CategoryPlacement.Hidden) }, c.CategoryPlacement, v => { c.CategoryPlacement = v; Changed(); })),
             UI.Row(Loc.T("Größe", "Size"), sizeText, size, minHeight: 110),
@@ -149,7 +149,7 @@ sealed class CustomizePage : Page
                     ? Loc.T("Weitere Seiten: blättern mit Mausrad oder am Rand.", "Further pages: turn with the scroll wheel or the edges.")
                     : Loc.T("Eine durchgehende Liste, die du mit dem Mausrad scrollst.", "One continuous list you scroll with the wheel."),
                 UI.Segmented(new[] { (Loc.T("Seiten", "Pages"), PanelOverflow.Pages), (Loc.T("Scrollen", "Scroll"), PanelOverflow.Scroll) }, c.PanelOverflow, v => { c.PanelOverflow = v; Changed(); })),
-            UI.Row(Loc.T("Einträge", "Entries"), Loc.T("Breite einer Spalte und Höhe eines Eintrags (im Panel auch mit dem Griff unten rechts).", "Width of a column and height of an entry."), entry, minHeight: 80)));
+            UI.Row(Loc.T("Größe der Einträge", "Entry size"), Loc.T("Breite einer Spalte und Höhe jedes Eintrags (im Panel auch mit dem Griff unten rechts). Klein für lange, dichte Listen.", "Width of a column and height of each entry (also with the grip in the panel). Small for long, dense lists."), entry, minHeight: 80)));
 
         // Colours
         panel.Children.Add(UI.GroupHeader("\uE790", Loc.T("Farben", "Colours")));
@@ -175,7 +175,7 @@ sealed class CustomizePage : Page
             Loc.T("Genau diese Farben stehen im Farbmenü von Einträgen, Ordnern und Kategorien. Ändere Namen und Farbe: alles, was die Farbe trägt, ändert sich mit.",
                   "Exactly these colours are in the colour menu of entries, folders and categories. Change a name or a colour and everything using it follows.")));
         var labels = c.LabelList;
-        var labelRows = new List<UIElement>();
+        var labelRows = new List<UIElement> { PaletteChooser() };
         for (var i = 0; i < labels.Count; i++) labelRows.Add(LabelRow(labels[i], i == 0, i == labels.Count - 1));
         var tools = new DockPanel { Margin = new Thickness(16, 12, 16, 12), LastChildFill = false };
         var add = UI.SmallButton(Loc.T("Farbe hinzufügen", "Add colour"), () =>
@@ -309,5 +309,34 @@ sealed class CustomizePage : Page
         row.Children.Add(buttons);
         row.Children.Add(left);
         return row;
+    }
+
+    /// <summary>Ready-made colour sets: picking one recolours and renames the nine built-in colours (own colours stay).</summary>
+    UIElement PaletteChooser()
+    {
+        var c = Model.Config;
+        var active = c.ActiveColorPreset;
+        var grid = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(16, 12, 6, 12) };
+        foreach (var preset in ColorPreset.All)
+        {
+            var on = preset.Id == active;
+            var strip = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Height = 18 };
+            foreach (var col in preset.Colors) strip.Children.Add(new Border { Background = Theme.B(Theme.Hex(col.Hex) ?? Colors.Transparent) });
+            var stack = new StackPanel();
+            stack.Children.Add(new Border { CornerRadius = new CornerRadius(4), ClipToBounds = true, Child = strip });
+            var name = UI.Text(preset.Name, 12, on ? Theme.TextPrimary : Theme.TextSecondary, FontWeights.SemiBold);
+            name.Margin = new Thickness(0, 7, 0, 0);
+            stack.Children.Add(name);
+            var tile = new Border
+            {
+                Child = stack, Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 0), CornerRadius = new CornerRadius(Theme.Radius(8)),
+                Background = UI.Raised, BorderBrush = on ? Theme.Accent : Theme.Stroke, BorderThickness = new Thickness(on ? 1.5 : 1), Cursor = Cursors.Hand,
+                ToolTip = Loc.T("Färbt und benennt die neun Grundfarben neu. Deine eigenen Farben bleiben.", "Recolours and renames the nine base colours. Your own colours stay."),
+            };
+            var id = preset.Id;
+            tile.MouseLeftButtonUp += (_, _) => { c.ApplyColorPreset(id); Changed(); };
+            grid.Children.Add(tile);
+        }
+        return grid;
     }
 }

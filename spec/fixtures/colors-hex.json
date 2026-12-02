@@ -124,6 +124,7 @@
             "name": "Gray"
           }
         ],
+        "preset": "standard",
         "stored": false
       },
       "input": {
@@ -186,6 +187,7 @@
           "id": "red",
           "name": "Drums"
         },
+        "preset": null,
         "stored": true
       },
       "input": {
@@ -256,6 +258,7 @@
           "id": "blue",
           "name": "Blue"
         },
+        "preset": "standard",
         "stored": true
       },
       "input": {
@@ -340,6 +343,7 @@
           "id": "c2",
           "name": "#112233"
         },
+        "preset": "standard",
         "stored": true
       },
       "input": {
@@ -408,6 +412,7 @@
           }
         ],
         "lookup": null,
+        "preset": "standard",
         "stored": true
       },
       "input": {
@@ -485,6 +490,7 @@
             "name": "#333333"
           }
         ],
+        "preset": "standard",
         "stored": true
       },
       "input": {
@@ -559,6 +565,7 @@
             "name": "Pink"
           }
         ],
+        "preset": "standard",
         "stored": true
       },
       "input": {
@@ -632,6 +639,7 @@
           "id": "red",
           "name": "Red"
         },
+        "preset": "standard",
         "stored": false
       },
       "input": {
@@ -703,6 +711,7 @@
           "id": "#00FF00",
           "name": "#00FF00"
         },
+        "preset": "standard",
         "stored": false
       },
       "input": {
@@ -710,6 +719,364 @@
         "ops": []
       },
       "name": "a hex id still resolves"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#0B3D91",
+            "id": "red",
+            "name": "Deep sea"
+          },
+          {
+            "hex": "#1D4ED8",
+            "id": "orange",
+            "name": "Cobalt"
+          },
+          {
+            "hex": "#2F80ED",
+            "id": "yellow",
+            "name": "Ocean"
+          },
+          {
+            "hex": "#3CABF7",
+            "id": "green",
+            "name": "Sky"
+          },
+          {
+            "hex": "#22D3EE",
+            "id": "teal",
+            "name": "Cyan"
+          },
+          {
+            "hex": "#14B8A6",
+            "id": "blue",
+            "name": "Lagoon"
+          },
+          {
+            "hex": "#5EEAD4",
+            "id": "purple",
+            "name": "Aqua"
+          },
+          {
+            "hex": "#93C5FD",
+            "id": "pink",
+            "name": "Ice"
+          },
+          {
+            "hex": "#64748B",
+            "id": "gray",
+            "name": "Slate"
+          }
+        ],
+        "lookup": {
+          "hex": "#0B3D91",
+          "id": "red",
+          "name": "Deep sea"
+        },
+        "preset": "ocean",
+        "stored": true
+      },
+      "input": {
+        "lookup": "red",
+        "ops": [
+          {
+            "id": "ocean",
+            "op": "preset"
+          }
+        ]
+      },
+      "name": "ocean palette recolours and renames the built-ins"
+    },
+    {
+      "expected": {
+        "added": [
+          "c1"
+        ],
+        "labels": [
+          {
+            "hex": "#F4A6A6",
+            "id": "red",
+            "name": "Blush"
+          },
+          {
+            "hex": "#F8C59B",
+            "id": "orange",
+            "name": "Peach"
+          },
+          {
+            "hex": "#F6E7A1",
+            "id": "yellow",
+            "name": "Lemon"
+          },
+          {
+            "hex": "#B8E6B0",
+            "id": "green",
+            "name": "Mint"
+          },
+          {
+            "hex": "#A8E6E0",
+            "id": "teal",
+            "name": "Aqua"
+          },
+          {
+            "hex": "#A9C8F5",
+            "id": "blue",
+            "name": "Sky"
+          },
+          {
+            "hex": "#C9B6F2",
+            "id": "purple",
+            "name": "Lavender"
+          },
+          {
+            "hex": "#F3B6D6",
+            "id": "pink",
+            "name": "Lilac"
+          },
+          {
+            "hex": "#CFCFD4",
+            "id": "gray",
+            "name": "Cloud"
+          },
+          {
+            "hex": "#123456",
+            "id": "c1",
+            "name": "Mine"
+          }
+        ],
+        "lookup": {
+          "hex": "#123456",
+          "id": "c1",
+          "name": "Mine"
+        },
+        "preset": "pastel",
+        "stored": true
+      },
+      "input": {
+        "lookup": "c1",
+        "ops": [
+          {
+            "hex": "#123456",
+            "name": "Mine",
+            "op": "add"
+          },
+          {
+            "id": "pastel",
+            "op": "preset"
+          }
+        ]
+      },
+      "name": "palette keeps own colours"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          }
+        ],
+        "preset": "standard",
+        "stored": false
+      },
+      "input": {
+        "ops": [
+          {
+            "id": "sunset",
+            "op": "preset"
+          },
+          {
+            "id": "standard",
+            "op": "preset"
+          }
+        ]
+      },
+      "name": "standard palette with only built-ins is the plain default"
+    },
+    {
+      "expected": {
+        "added": [
+          "c1"
+        ],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          },
+          {
+            "hex": "#123456",
+            "id": "c1",
+            "name": "#123456"
+          }
+        ],
+        "preset": "standard",
+        "stored": true
+      },
+      "input": {
+        "ops": [
+          {
+            "id": "sunset",
+            "op": "preset"
+          },
+          {
+            "hex": "#123456",
+            "op": "add"
+          },
+          {
+            "id": "standard",
+            "op": "preset"
+          }
+        ]
+      },
+      "name": "standard palette keeps own colours"
+    },
+    {
+      "expected": {
+        "added": [],
+        "labels": [
+          {
+            "hex": "#ED544F",
+            "id": "red",
+            "name": "Red"
+          },
+          {
+            "hex": "#FA9433",
+            "id": "orange",
+            "name": "Orange"
+          },
+          {
+            "hex": "#F7D440",
+            "id": "yellow",
+            "name": "Yellow"
+          },
+          {
+            "hex": "#66CC61",
+            "id": "green",
+            "name": "Green"
+          },
+          {
+            "hex": "#40C7BF",
+            "id": "teal",
+            "name": "Teal"
+          },
+          {
+            "hex": "#5494F5",
+            "id": "blue",
+            "name": "Blue"
+          },
+          {
+            "hex": "#AB78ED",
+            "id": "purple",
+            "name": "Purple"
+          },
+          {
+            "hex": "#F273B3",
+            "id": "pink",
+            "name": "Pink"
+          },
+          {
+            "hex": "#9E9E9E",
+            "id": "gray",
+            "name": "Gray"
+          }
+        ],
+        "preset": "standard",
+        "stored": false
+      },
+      "input": {
+        "ops": [
+          {
+            "id": "nope",
+            "op": "preset"
+          }
+        ]
+      },
+      "name": "unknown palette does nothing"
     }
   ]
 }

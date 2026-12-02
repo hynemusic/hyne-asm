@@ -13,10 +13,15 @@ struct CustomizePage: View {
                                       "Make the panel yours: a grid or a long list, as many entries per column as you like, your colours."),
                       maxWidth: 780) { EmptyView() } content: {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
-                presetsCard
-                panelCard
-                colorsCard
-                menuColorsCard
+                if Dev.env("HM_CUSTOMIZE_COLORS") != nil {   // developer aid: colour cards first, for screenshots
+                    menuColorsCard
+                    colorsCard
+                } else {
+                    presetsCard
+                    panelCard
+                    colorsCard
+                    menuColorsCard
+                }
             }
             .padding(.bottom, DS.Space.l)
         }
@@ -48,8 +53,8 @@ struct CustomizePage: View {
                    subtitle: Loc.t("1 lange Spalte, scrollt", "1 long column, scrolls"),
                    symbol: "sidebar.left", apply: Self.classic(.left),
                    variants: [(Loc.t("Klassisch", "Classic"), Loc.t("Kategorien als Spalte links", "Categories as a column on the left"), Self.classic(.left)),
-                              ("LES", Loc.t("Ohne Kategorien: jede Kategorie ist eine Zeile der Liste und öffnet ihre Plugins daneben, wie im LES-Menü",
-                                            "No categories: each category is a row of the list and opens its plugins beside it, like the LES menu"),
+                              ("LES", Loc.t("Ohne Kategorien: nur Favoriten als eine lange Liste, Ordner darin öffnen sich daneben, wie im LES-Menü",
+                                            "No categories: Favorites only, one long list whose folders open beside it, like the LES menu"),
                                Self.classic(.hidden))]),
         ]
     }
@@ -128,7 +133,7 @@ struct CustomizePage: View {
             }
             divider
             row(Loc.t("Kategorien", "Categories"), model.config.categoryPlacement == .hidden
-                ? Loc.t("Aus: jede Kategorie ist eine Zeile und öffnet ihre Plugins daneben (wie im LES-Menü).", "Off: each category is a row and opens its plugins beside it (like the LES menu).")
+                ? Loc.t("Aus: das Panel zeigt nur Favoriten, wie das LES-Menü. Mit Ordnern in Favoriten baust du Tiefe. Die Suche findet weiter alles.", "Off: the panel shows Favorites only, like the LES menu. Folders in Favorites add depth. The search still finds everything.")
                 : Loc.t("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them.")) {
                 Picker("", selection: $model.config.categoryPlacement) {
                     Text(Loc.t("Oben", "Top")).tag(CategoryPlacement.top)
@@ -168,6 +173,18 @@ struct CustomizePage: View {
                 }
             }
             divider
+            sizeSlider(Loc.t("Höhe der Einträge", "Entry height"),
+                       Loc.t("Wie hoch jeder Eintrag im Panel ist. Klein für lange, dichte Listen.", "How tall each entry in the panel is. Small for long, dense lists."),
+                       value: model.config.panelSize.itemHeight, range: PanelSize.heightRange) {
+                model.config.panelSize = PanelSize(columnWidth: model.config.panelSize.columnWidth, itemHeight: $0)
+            }
+            divider
+            sizeSlider(Loc.t("Breite", "Width"),
+                       Loc.t("Breite einer Spalte (Raster: drei Pads). Geht auch mit dem Griff unten rechts im Panel.", "Width of a column (grid: three pads). Also with the grip at the bottom right of the panel."),
+                       value: model.config.panelSize.columnWidth, range: PanelSize.widthRange) {
+                model.config.panelSize = PanelSize(columnWidth: $0, itemHeight: model.config.panelSize.itemHeight)
+            }
+            divider
             row(Loc.t("Mehr Einträge als eine Seite", "More entries than one page"),
                 model.config.panelOverflow == .pages
                     ? Loc.t("Weitere Seiten: blättern mit Mausrad, Wischen oder am Rand.", "Further pages: turn with the scroll wheel, a swipe or the edges.")
@@ -177,6 +194,15 @@ struct CustomizePage: View {
                     Text(Loc.t("Scrollen", "Scroll")).tag(PanelOverflow.scroll)
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
+            }
+        }
+    }
+
+    private func sizeSlider(_ title: String, _ subtitle: String, value: Double, range: ClosedRange<Double>, set: @escaping (Double) -> Void) -> some View {
+        row(title, subtitle) {
+            HStack(spacing: DS.Space.s) {
+                Slider(value: Binding(get: { value }, set: { set($0.rounded()) }), in: range).frame(width: 170).controlSize(.small)
+                Text("\(Int(value))").font(DS.Font.bodyStrong.monospacedDigit()).foregroundColor(DS.textPrimary).frame(width: 30, alignment: .trailing)
             }
         }
     }
@@ -316,11 +342,46 @@ struct CustomizePage: View {
         }
     }
 
+    /// Ready-made colour sets: picking one recolours and renames the nine built-in colours (own colours stay).
+    private var paletteChooser: some View {
+        let active = model.config.activeColorPreset
+        return VStack(alignment: .leading, spacing: DS.Space.s) {
+            Text(Loc.t("Palette", "Palette")).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
+            HStack(spacing: DS.Space.s) {
+                ForEach(ColorPreset.all) { preset in
+                    let on = preset.id == active
+                    Button { model.config.applyColorPreset(preset.id) } label: {
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack(spacing: 0) {
+                                ForEach(Array(preset.colors.enumerated()), id: \.offset) { _, c in
+                                    Rectangle().fill(Palette.rgb(c.hex).map { Color(nsColor: $0) } ?? .clear)
+                                }
+                            }
+                            .frame(height: 18)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                            Text(preset.name).font(DS.Font.caption.weight(.semibold)).foregroundColor(on ? DS.textPrimary : DS.textSecondary)
+                        }
+                        .padding(8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .plate(lit: on, radius: DS.Radius.m, filled: true)
+                        .overlay(RoundedRectangle(cornerRadius: DS.Radius.m).stroke(on ? Color.accent.opacity(0.7) : DS.hairline))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(Loc.t("Färbt und benennt die neun Grundfarben neu. Deine eigenen Farben bleiben.",
+                                "Recolours and renames the nine base colours. Your own colours stay."))
+                }
+            }
+        }
+    }
+
     /// The colours of the right-click colour menu, in menu order: rename them, change their colour, add, remove, sort.
     /// Entries and categories keep pointing at the same colour, so a change shows everywhere it is used.
     private var menuColorsCard: some View {
         let labels = model.config.labelList
         return card(Loc.t("Farben im Rechtsklick-Menü", "Colours in the right-click menu"), symbol: "eyedropper.halffull") {
+            paletteChooser
+            divider
             caption(Loc.t("Genau diese Farben stehen im Farbmenü von Einträgen, Ordnern und Kategorien. Ändere Namen und Farbe: alles, was die Farbe trägt, ändert sich mit.",
                           "Exactly these colours are in the colour menu of entries, folders and categories. Change a name or a colour and everything using it follows."))
             VStack(spacing: 0) {

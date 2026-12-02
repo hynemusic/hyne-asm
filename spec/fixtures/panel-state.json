@@ -12113,48 +12113,20 @@
           "pageSize": 9,
           "rows": [
             {
-              "childCount": 1,
-              "folderID": "NEW-1",
-              "iconID": "star",
+              "iconID": "eq",
               "isAvailable": true,
               "isGlobal": false,
               "isNew": false,
-              "name": "Favorites",
+              "name": "EQ Eight",
               "path": [],
-              "title": "Favorites",
-              "uri": "",
-              "usageKey": "folder:NEW-1"
-            },
-            {
-              "childCount": 2,
-              "folderID": "NEW-2",
-              "iconID": "folder",
-              "isAvailable": true,
-              "isGlobal": false,
-              "isNew": false,
-              "name": "Instruments",
-              "path": [],
-              "title": "Instruments",
-              "uri": "",
-              "usageKey": "folder:NEW-2"
-            },
-            {
-              "childCount": 1,
-              "folderID": "NEW-3",
-              "iconID": "folder",
-              "isAvailable": true,
-              "isGlobal": false,
-              "isNew": false,
-              "name": "Effects",
-              "path": [],
-              "title": "Effects",
-              "uri": "",
-              "usageKey": "folder:NEW-3"
+              "title": "EQ Eight",
+              "uri": "u:eq",
+              "usageKey": "audio_effects|eq eight"
             }
           ],
           "tab": 0,
           "tabs": [
-            ""
+            "Favorites"
           ]
         }
       ],
@@ -12223,7 +12195,7 @@
           }
         ]
       },
-      "name": "categories off: every category is a folder row"
+      "name": "categories off: only Favorites is in the panel"
     },
     {
       "expected": [
@@ -12238,48 +12210,33 @@
           "pageSize": 9,
           "rows": [
             {
+              "iconID": "eq",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "EQ Eight",
+              "path": [],
+              "title": "EQ Eight",
+              "uri": "u:eq",
+              "usageKey": "audio_effects|eq eight"
+            },
+            {
               "childCount": 1,
               "folderID": "NEW-1",
-              "iconID": "star",
+              "iconID": "folder",
               "isAvailable": true,
               "isGlobal": false,
               "isNew": false,
-              "name": "Favorites",
+              "name": "Tools",
               "path": [],
-              "title": "Favorites",
+              "title": "Tools",
               "uri": "",
               "usageKey": "folder:NEW-1"
-            },
-            {
-              "childCount": 2,
-              "folderID": "NEW-2",
-              "iconID": "folder",
-              "isAvailable": true,
-              "isGlobal": false,
-              "isNew": false,
-              "name": "Instruments",
-              "path": [],
-              "title": "Instruments",
-              "uri": "",
-              "usageKey": "folder:NEW-2"
-            },
-            {
-              "childCount": 1,
-              "folderID": "NEW-3",
-              "iconID": "folder",
-              "isAvailable": true,
-              "isGlobal": false,
-              "isNew": false,
-              "name": "Effects",
-              "path": [],
-              "title": "Effects",
-              "uri": "",
-              "usageKey": "folder:NEW-3"
             }
           ],
           "tab": 0,
           "tabs": [
-            ""
+            "Favorites"
           ]
         },
         {
@@ -12288,7 +12245,7 @@
           "filter": "",
           "filterSelected": false,
           "highlighted": null,
-          "openFolder": "Instruments",
+          "openFolder": "Tools",
           "page": 0,
           "pageSize": 9,
           "rows": [
@@ -12302,20 +12259,6 @@
               "title": "Utility",
               "uri": "u:util",
               "usageKey": "audio_effects|utility"
-            },
-            {
-              "iconID": "limiter",
-              "isAvailable": true,
-              "isGlobal": false,
-              "isNew": false,
-              "name": "Pro-L 2",
-              "path": [
-                "VST3",
-                "FabFilter"
-              ],
-              "title": "Pro-L 2",
-              "uri": "u:prol",
-              "usageKey": "plugins|pro-l 2"
             }
           ],
           "tab": 0
@@ -12324,7 +12267,7 @@
       "input": {
         "events": [
           {
-            "folder": "$cat1",
+            "folder": "$f",
             "type": "openFolder"
           }
         ],
@@ -12366,12 +12309,12 @@
           },
           {
             "as": "f",
-            "cat": 1,
+            "cat": "favorites",
             "name": "Tools",
             "op": "addFolder"
           },
           {
-            "cat": 1,
+            "cat": "favorites",
             "folder": "$f",
             "item": "util",
             "op": "addEntry"
@@ -12391,7 +12334,7 @@
           }
         ]
       },
-      "name": "categories off: a category opens its plugins, folders flattened"
+      "name": "categories off: a folder in Favorites opens"
     },
     {
       "expected": [
@@ -12406,48 +12349,20 @@
           "pageSize": 9,
           "rows": [
             {
-              "childCount": 1,
-              "folderID": "NEW-1",
-              "iconID": "star",
+              "iconID": "eq",
               "isAvailable": true,
               "isGlobal": false,
               "isNew": false,
-              "name": "Favorites",
+              "name": "EQ Eight",
               "path": [],
-              "title": "Favorites",
-              "uri": "",
-              "usageKey": "folder:NEW-1"
-            },
-            {
-              "childCount": 2,
-              "folderID": "NEW-2",
-              "iconID": "folder",
-              "isAvailable": true,
-              "isGlobal": false,
-              "isNew": false,
-              "name": "Instruments",
-              "path": [],
-              "title": "Instruments",
-              "uri": "",
-              "usageKey": "folder:NEW-2"
-            },
-            {
-              "childCount": 1,
-              "folderID": "NEW-3",
-              "iconID": "folder",
-              "isAvailable": true,
-              "isGlobal": false,
-              "isNew": false,
-              "name": "Effects",
-              "path": [],
-              "title": "Effects",
-              "uri": "",
-              "usageKey": "folder:NEW-3"
+              "title": "EQ Eight",
+              "uri": "u:eq",
+              "usageKey": "audio_effects|eq eight"
             }
           ],
           "tab": 0,
           "tabs": [
-            ""
+            "Favorites"
           ]
         },
         {
@@ -12463,7 +12378,7 @@
             {
               "iconID": "limiter",
               "isAvailable": true,
-              "isGlobal": false,
+              "isGlobal": true,
               "isNew": false,
               "name": "Pro-L 2",
               "path": [
@@ -12548,7 +12463,7 @@
           }
         ]
       },
-      "name": "categories off: search reaches into categories"
+      "name": "categories off: search still finds plugins of the other categories"
     }
   ]
 }

@@ -291,12 +291,14 @@ public static partial class Fixtures
                     case "remove": config.RemoveColorLabel(Str(op["id"])); break;
                     case "move": config.MoveColorLabel(Str(op["id"]), op["by"]!.GetValue<int>()); break;
                     case "reset": config.ResetColorLabels(); break;
+                    case "preset": config.ApplyColorPreset(Str(op["id"])); break;
                     default: throw new InvalidOperationException("colors.hex: unknown op");
                 }
             }
             var result = new JsonObject
             {
                 ["added"] = added,
+                ["preset"] = config.ActiveColorPreset,
                 ["stored"] = config.ColorLabels != null,
                 ["labels"] = new JsonArray(config.LabelList.Select(x => (JsonNode?)new JsonObject { ["id"] = x.Id, ["name"] = x.Name, ["hex"] = x.Hex }).ToArray()),
             };
