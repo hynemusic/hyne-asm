@@ -89,15 +89,58 @@ sealed class SettingsWindow : Window
         redrawing = true;
         try
         {
+            // Every change redraws the page with new scroll areas, which start at the top. On the same page the
+            // positions are taken over, so picking a colour or a category doesn't jump the page back up.
+            var samePage = drawnPage == current;
+            var sidebarOffsets = samePage && root.Children.Count > 0 ? ScrollOffsets(root.Children[0]) : null;
+            var pageOffsets = samePage ? ScrollOffsets(content) : null;
             FontFamily = Theme.Font;
             Background = UI.Canvas;
             UI.ThemeTitleBar(this);
             root.Children.Clear();
-            root.Children.Add(Sidebar());
+            var sidebar = Sidebar();
+            root.Children.Add(sidebar);
             content.Content = Page.Build();
             root.Children.Add(content);
+            drawnPage = current;
+            if (sidebarOffsets != null || pageOffsets != null)
+                Dispatcher.BeginInvoke(() =>
+                {
+                    RestoreOffsets(sidebar, sidebarOffsets);
+                    RestoreOffsets(content, pageOffsets);
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
         }
         finally { redrawing = false; }
+    }
+
+    int drawnPage = -1;
+
+    /// <summary>Vertical positions of the scroll areas under <paramref name="element"/>, outermost first.</summary>
+    static List<double> ScrollOffsets(DependencyObject element) => ScrollViewers(element).Select(s => s.VerticalOffset).ToList();
+
+    /// <summary>Puts the positions back: the outermost area (the page itself) always, the others when the page still
+    /// has the same scroll areas.</summary>
+    static void RestoreOffsets(DependencyObject element, List<double>? offsets)
+    {
+        if (offsets is not { Count: > 0 }) return;
+        var viewers = ScrollViewers(element);
+        if (viewers.Count == 0) return;
+        if (viewers.Count != offsets.Count) { viewers[0].ScrollToVerticalOffset(offsets[0]); return; }
+        for (var i = 0; i < viewers.Count; i++)
+            if (offsets[i] > 0 && viewers[i].VerticalOffset == 0) viewers[i].ScrollToVerticalOffset(offsets[i]);
+    }
+
+    static List<ScrollViewer> ScrollViewers(DependencyObject element)
+    {
+        var found = new List<ScrollViewer>();
+        void Walk(DependencyObject e)
+        {
+            if (e is ScrollViewer s) found.Add(s);
+            var n = e is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetChildrenCount(e) : 0;
+            for (var i = 0; i < n; i++) Walk(VisualTreeHelper.GetChild(e, i));
+        }
+        Walk(element);
+        return found;
     }
 
     UIElement Sidebar()
