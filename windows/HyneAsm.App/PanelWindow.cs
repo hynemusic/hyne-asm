@@ -28,6 +28,9 @@ sealed class PanelWindow : Overlay
     /// <summary>The page from the settings, cut to the screen; <see cref="layout"/> is what is drawn (a list only as
     /// tall as its entries need, see <see cref="PanelPage.Shown"/>).</summary>
     PanelPage fullLayout;
+    /// <summary>Entries of the largest category the panel can show, set when it opens: the list keeps that height while
+    /// open, so switching to a shorter category doesn't resize (and near the screen edge move) it under the mouse.</summary>
+    int stableCount;
     PanelPage layout;
     int page, lastTab;
     int? hovered;
@@ -115,6 +118,8 @@ sealed class PanelWindow : Overlay
         layout = fullLayout;
         page = 0;
         scrollOffset = 0;
+        var shownCategories = model.Config.CategoryPlacement == CategoryPlacement.Hidden ? model.Config.Categories.Where(c => c.IsFavorites) : model.Config.Categories;
+        stableCount = shownCategories.Select(c => c.Entries.Count).DefaultIfEmpty(0).Max();
         hovered = null;
         pinned = Native.IsDown(Native.VK_SHIFT);
         model.PanelOpened = true;
@@ -256,7 +261,7 @@ sealed class PanelWindow : Overlay
     void Render()
     {
         if (state == null) return;
-        layout = fullLayout.Shown(state.Rows.Count);
+        layout = fullLayout.Shown(Math.Max(state.Rows.Count, stableCount));
         FontFamily = Theme.Display;
         var left = model.Config.CategoryPlacement == CategoryPlacement.Left;
         var root = new StackPanel { Margin = new Thickness(Inset) };

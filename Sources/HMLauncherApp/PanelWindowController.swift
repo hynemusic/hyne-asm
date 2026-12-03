@@ -11,7 +11,13 @@ final class PanelViewModel: ObservableObject {
     @Published var pageLayout = PanelPage(columns: 3, rows: 3, columnMajor: false)
     @Published var placement = CategoryPlacement.top
     /// A list is only as tall as its entries need ("per column" is the most it shows), see `PanelPage.shown(for:)`.
-    var metrics: PageMetrics { PageMetrics(style: style, page: pageLayout.shown(for: state.rows.count), size: size) }
+    /// Entries of the largest category the panel can show, set when it opens. The list keeps that height while it is
+    /// open, so switching to a shorter category doesn't resize (and near the screen edge move) the panel under the
+    /// mouse; only search hits beyond it make it grow.
+    var stableCount = 0
+    var metrics: PageMetrics {
+        PageMetrics(style: style, page: pageLayout.shown(for: max(state.rows.count, stableCount)), size: size)
+    }
     /// The frame around the entries: tighter for a scrolling list and for compact rows.
     var chrome: PanelFrame { PanelFrame.make(scrolls: scrolls, compact: style == .list && size.isCompact) }
     /// The page of 9 on show, and which way the last turn went (for the slide).
@@ -160,6 +166,8 @@ final class PanelWindowController {
         viewModel.categoryStyles = Dictionary(uniqueKeysWithValues: model.config.categories.map { ($0.id, (icon: $0.iconID, color: $0.colorID)) })
         viewModel.scrolls = model.config.panelOverflow == .scroll
         viewModel.scrollOffset = 0
+        let shownCategories = model.config.categoryPlacement == .hidden ? model.config.categories.filter(\.isFavorites) : model.config.categories
+        viewModel.stableCount = shownCategories.map(\.entries.count).max() ?? 0
         viewModel.hovered = nil
         viewModel.drag = nil
         viewModel.page = 0
