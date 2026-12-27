@@ -55,9 +55,31 @@ public static class SearchMatcher
     /// <summary>Score of an item found only through its kind ("comp" → every compressor).</summary>
     public const int TagScore = 30;
 
-    /// <summary>Name score, else a tag hit when the item's icon kind is one the query stands for.</summary>
-    public static int? Score(Prepared name, Prepared query, string iconID, IReadOnlySet<string> tagIcons) =>
-        Score(name, query) ?? (tagIcons.Contains(iconID) ? TagScore : null);
+    /// <summary>Score of a plugin found through its manufacturer ("fabfilter", "fabfilter q") — below every name hit, above
+    /// a typo.</summary>
+    public const int VendorScore = 45;
+
+    /// <summary>Every typed word starts a word of the name or belongs to the manufacturer (two letters at least), and one does.</summary>
+    static bool VendorMatch(Prepared name, Prepared query, Prepared vendor)
+    {
+        if (Text.Count(query.Compact) >= 2 && HasPrefix(vendor.Compact, query.Compact)) return true;
+        var hit = false;
+        foreach (var w in query.Words)
+        {
+            if (Text.Count(w) >= 2 && (HasPrefix(vendor.Compact, w) || vendor.Words.Any(v => HasPrefix(v, w)))) { hit = true; continue; }
+            if (vendor.Words.Contains(w)) continue;   // the "u" of "u-he"
+            if (!name.Words.Any(n => HasPrefix(n, w)) && !HasPrefix(name.Compact, w)) return false;
+        }
+        return hit;
+    }
+
+    /// <summary>Name score, else a manufacturer hit, else a tag hit when the item's icon kind is one the query stands for.</summary>
+    public static int? Score(Prepared name, Prepared query, string iconID, IReadOnlySet<string> tagIcons, Prepared? vendor = null)
+    {
+        var s = Score(name, query);
+        if ((s ?? 0) < VendorScore && vendor != null && query.Compact.Length > 0 && VendorMatch(name, query, vendor)) return VendorScore;
+        return s ?? (tagIcons.Contains(iconID) ? TagScore : null);
+    }
 
     /// <summary>Every typed word appears in the name, words of ≥ 4 letters with one typo (≥ 7 letters: two).
     /// Shorter words and numbers must match exactly — too many names are one edit away from "eq" or "pro".

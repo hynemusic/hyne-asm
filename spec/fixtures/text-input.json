@@ -5,26 +5,31 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
@@ -52,21 +57,25 @@
       "expected": {
         "steps": [
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
@@ -89,16 +98,19 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "4"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "4x"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "4x0"
@@ -124,26 +136,31 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": true,
             "text": "pro"
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "z"
@@ -173,31 +190,37 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": true,
             "text": "pro"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
@@ -228,11 +251,13 @@
       "expected": {
         "steps": [
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
@@ -253,36 +278,43 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 4,
             "handled": true,
             "selected": false,
             "text": "pro "
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": false,
             "text": "pro q"
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": true,
             "text": "pro q"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
@@ -316,36 +348,43 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 4,
             "handled": true,
             "selected": false,
             "text": "pro "
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": false,
             "text": "pro q"
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": true,
             "text": "pro q"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
@@ -379,26 +418,31 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": true,
             "text": "pro"
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "4"
@@ -428,53 +472,63 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "ab"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": true,
             "text": "ab"
           },
           {
-            "handled": false,
-            "selected": true,
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
             "text": "ab"
           },
           {
-            "handled": false,
-            "selected": true,
+            "cursor": 1,
+            "handled": true,
+            "selected": false,
             "text": "ab"
           },
           {
+            "cursor": 1,
             "handled": false,
-            "selected": true,
+            "selected": false,
             "text": "ab"
           },
           {
+            "cursor": 1,
             "handled": false,
-            "selected": true,
+            "selected": false,
             "text": "ab"
           },
           {
+            "cursor": 1,
             "handled": false,
-            "selected": true,
+            "selected": false,
             "text": "ab"
           },
           {
+            "cursor": 1,
             "handled": false,
-            "selected": true,
+            "selected": false,
             "text": "ab"
           },
           {
+            "cursor": 1,
             "handled": false,
-            "selected": true,
+            "selected": false,
             "text": "ab"
           }
         ]
@@ -503,26 +557,31 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "ab"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": true,
             "text": "ab"
           },
           {
+            "cursor": 2,
             "handled": null,
             "selected": false,
             "text": "ab"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "abc"
@@ -550,56 +609,67 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 4,
             "handled": true,
             "selected": false,
             "text": "pro "
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": false,
             "text": "pro q"
           },
           {
+            "cursor": 6,
             "handled": true,
             "selected": false,
             "text": "pro q "
           },
           {
+            "cursor": 7,
             "handled": true,
             "selected": false,
             "text": "pro q 4"
           },
           {
+            "cursor": 6,
             "handled": true,
             "selected": false,
             "text": "pro q "
           },
           {
+            "cursor": 4,
             "handled": true,
             "selected": false,
             "text": "pro "
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
@@ -641,41 +711,49 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 4,
             "handled": true,
             "selected": false,
             "text": "pro "
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": false,
             "text": "pro q"
           },
           {
+            "cursor": 6,
             "handled": true,
             "selected": false,
             "text": "pro q "
           },
           {
+            "cursor": 7,
             "handled": true,
             "selected": false,
             "text": "pro q  "
           },
           {
+            "cursor": 4,
             "handled": true,
             "selected": false,
             "text": "pro "
@@ -714,21 +792,25 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": " "
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "  "
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "   "
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
@@ -755,46 +837,55 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "p"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "pr"
           },
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "pro"
           },
           {
+            "cursor": 4,
             "handled": true,
             "selected": false,
             "text": "pro "
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": false,
             "text": "pro q"
           },
           {
+            "cursor": 6,
             "handled": true,
             "selected": false,
             "text": "pro q "
           },
           {
+            "cursor": 7,
             "handled": true,
             "selected": false,
             "text": "pro q 4"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
@@ -834,16 +925,19 @@
       "expected": {
         "steps": [
           {
+            "cursor": 6,
             "handled": true,
             "selected": false,
             "text": "serum "
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": false,
             "text": "serum"
           },
           {
+            "cursor": 6,
             "handled": true,
             "selected": false,
             "text": "serumx"
@@ -866,31 +960,37 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "e"
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "é"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "éx"
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "é"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
@@ -921,11 +1021,13 @@
       "expected": {
         "steps": [
           {
+            "cursor": 3,
             "handled": true,
             "selected": false,
             "text": "caf"
           },
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "ca"
@@ -945,11 +1047,13 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
@@ -969,16 +1073,19 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "x"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
@@ -999,21 +1106,25 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "👍"
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "👍🏽"
           },
           {
+            "cursor": 0,
             "handled": true,
             "selected": false,
             "text": ""
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
@@ -1040,11 +1151,13 @@
       "expected": {
         "steps": [
           {
+            "cursor": 10,
             "handled": true,
             "selected": false,
             "text": "über comp "
           },
           {
+            "cursor": 5,
             "handled": true,
             "selected": false,
             "text": "über "
@@ -1064,6 +1177,7 @@
       "expected": {
         "steps": [
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "x "
@@ -1082,11 +1196,13 @@
       "expected": {
         "steps": [
           {
+            "cursor": 3,
             "handled": true,
             "selected": true,
             "text": "abc"
           },
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "é"
@@ -1108,6 +1224,7 @@
       "expected": {
         "steps": [
           {
+            "cursor": 1,
             "handled": true,
             "selected": false,
             "text": "a"
@@ -1126,6 +1243,7 @@
       "expected": {
         "steps": [
           {
+            "cursor": 2,
             "handled": true,
             "selected": false,
             "text": "a "
@@ -1139,6 +1257,466 @@
         ]
       },
       "name": "no-break space counts as whitespace"
+    },
+    {
+      "expected": {
+        "steps": [
+          {
+            "cursor": 4,
+            "handled": true,
+            "selected": false,
+            "text": "pro 4"
+          },
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": false,
+            "text": "pro 4"
+          },
+          {
+            "cursor": 4,
+            "handled": true,
+            "selected": false,
+            "text": "proq 4"
+          },
+          {
+            "cursor": 5,
+            "handled": true,
+            "selected": false,
+            "text": "proq 4"
+          },
+          {
+            "cursor": 6,
+            "handled": true,
+            "selected": false,
+            "text": "proq 4"
+          },
+          {
+            "cursor": 6,
+            "handled": true,
+            "selected": false,
+            "text": "proq 4"
+          },
+          {
+            "cursor": 7,
+            "handled": true,
+            "selected": false,
+            "text": "proq 4x"
+          }
+        ]
+      },
+      "input": {
+        "initial": "pro 4",
+        "ops": [
+          "left",
+          "left",
+          {
+            "char": "q"
+          },
+          "right",
+          "right",
+          "right",
+          {
+            "char": "x"
+          }
+        ]
+      },
+      "name": "cursor: left, type in the middle"
+    },
+    {
+      "expected": {
+        "steps": [
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "serum"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "serum"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "erum"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "rum"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "rum"
+          },
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": false,
+            "text": "rum"
+          },
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": false,
+            "text": "rum"
+          },
+          {
+            "cursor": 2,
+            "handled": true,
+            "selected": false,
+            "text": "ru"
+          }
+        ]
+      },
+      "input": {
+        "initial": "serum",
+        "ops": [
+          "home",
+          "left",
+          "deleteForward",
+          "deleteForward",
+          "backspace",
+          "end",
+          "deleteForward",
+          "backspace"
+        ]
+      },
+      "name": "cursor: home, end, forward delete"
+    },
+    {
+      "expected": {
+        "steps": [
+          {
+            "cursor": 7,
+            "handled": true,
+            "selected": false,
+            "text": "pro  q 4"
+          },
+          {
+            "cursor": 5,
+            "handled": true,
+            "selected": false,
+            "text": "pro  q 4"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "pro  q 4"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "pro  q 4"
+          },
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": false,
+            "text": "pro  q 4"
+          },
+          {
+            "cursor": 6,
+            "handled": true,
+            "selected": false,
+            "text": "pro  q 4"
+          },
+          {
+            "cursor": 8,
+            "handled": true,
+            "selected": false,
+            "text": "pro  q 4"
+          },
+          {
+            "cursor": 8,
+            "handled": true,
+            "selected": false,
+            "text": "pro  q 4"
+          }
+        ]
+      },
+      "input": {
+        "initial": "pro  q 4",
+        "ops": [
+          "wordLeft",
+          "wordLeft",
+          "wordLeft",
+          "wordLeft",
+          "wordRight",
+          "wordRight",
+          "wordRight",
+          "wordRight"
+        ]
+      },
+      "name": "cursor: by word, across several spaces"
+    },
+    {
+      "expected": {
+        "steps": [
+          {
+            "cursor": 6,
+            "handled": true,
+            "selected": false,
+            "text": "pro q 4"
+          },
+          {
+            "cursor": 5,
+            "handled": true,
+            "selected": false,
+            "text": "pro q 4"
+          },
+          {
+            "cursor": 4,
+            "handled": true,
+            "selected": false,
+            "text": "pro  4"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": " 4"
+          }
+        ]
+      },
+      "input": {
+        "initial": "pro q 4",
+        "ops": [
+          "left",
+          "left",
+          "deleteWord",
+          "deleteToStart"
+        ]
+      },
+      "name": "cursor: delete the word before it"
+    },
+    {
+      "expected": {
+        "steps": [
+          {
+            "cursor": 6,
+            "handled": true,
+            "selected": false,
+            "text": "pro q 4"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "4"
+          }
+        ]
+      },
+      "input": {
+        "initial": "pro q 4",
+        "ops": [
+          "wordLeft",
+          "deleteToStart"
+        ]
+      },
+      "name": "cursor: delete to the start keeps the rest"
+    },
+    {
+      "expected": {
+        "steps": [
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": true,
+            "text": "abc"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "abc"
+          },
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": true,
+            "text": "abc"
+          },
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": false,
+            "text": "abc"
+          },
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": true,
+            "text": "abc"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": "abc"
+          },
+          {
+            "cursor": 3,
+            "handled": true,
+            "selected": true,
+            "text": "abc"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": ""
+          }
+        ]
+      },
+      "input": {
+        "initial": "abc",
+        "ops": [
+          "selectAll",
+          "left",
+          "selectAll",
+          "right",
+          "selectAll",
+          "home",
+          "selectAll",
+          "deleteForward"
+        ]
+      },
+      "name": "cursor: select all, then left, right and home"
+    },
+    {
+      "expected": {
+        "steps": [
+          {
+            "cursor": 1,
+            "handled": null,
+            "selected": false,
+            "text": "abc"
+          },
+          {
+            "cursor": 2,
+            "handled": true,
+            "selected": false,
+            "text": "axbc"
+          },
+          {
+            "cursor": 4,
+            "handled": null,
+            "selected": false,
+            "text": "axbc"
+          },
+          {
+            "cursor": 0,
+            "handled": null,
+            "selected": false,
+            "text": "axbc"
+          },
+          {
+            "cursor": 4,
+            "handled": true,
+            "selected": true,
+            "text": "axbc"
+          },
+          {
+            "cursor": 2,
+            "handled": null,
+            "selected": false,
+            "text": "axbc"
+          }
+        ]
+      },
+      "input": {
+        "initial": "abc",
+        "ops": [
+          {
+            "place": 1
+          },
+          {
+            "char": "x"
+          },
+          {
+            "place": 99
+          },
+          {
+            "place": -3
+          },
+          "selectAll",
+          {
+            "place": 2
+          }
+        ]
+      },
+      "name": "cursor: a click places it, also outside"
+    },
+    {
+      "expected": {
+        "steps": [
+          {
+            "cursor": 2,
+            "handled": true,
+            "selected": false,
+            "text": "a👩‍🚀é"
+          },
+          {
+            "cursor": 1,
+            "handled": true,
+            "selected": false,
+            "text": "a👩‍🚀é"
+          },
+          {
+            "cursor": 1,
+            "handled": true,
+            "selected": false,
+            "text": "aé"
+          },
+          {
+            "cursor": 2,
+            "handled": true,
+            "selected": false,
+            "text": "aé"
+          },
+          {
+            "cursor": 1,
+            "handled": true,
+            "selected": false,
+            "text": "a"
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": ""
+          },
+          {
+            "cursor": 0,
+            "handled": true,
+            "selected": false,
+            "text": ""
+          }
+        ]
+      },
+      "input": {
+        "initial": "a👩‍🚀é",
+        "ops": [
+          "left",
+          "left",
+          "deleteForward",
+          "right",
+          "backspace",
+          "backspace",
+          "backspace"
+        ]
+      },
+      "name": "cursor: emoji and accents count as one"
     }
   ]
 }

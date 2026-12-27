@@ -13,6 +13,7 @@
               "display": "EQ Eight",
               "query": "EQ Eight"
             },
+            "--",
             {
               "display": "Pro-Q 3",
               "query": "\"FabFilter Pro-Q 3\" vst3"
@@ -164,7 +165,8 @@
             {
               "display": "Kontakt",
               "query": "Kontakt vst3"
-            }
+            },
+            "--"
           ],
           "name": "Instruments",
           "parent": null
@@ -256,13 +258,15 @@
             {
               "display": "Velocity",
               "query": "Velocity"
-            }
+            },
+            "--"
           ],
           "name": "Racks",
           "parent": null
         },
         {
           "items": [
+            "--",
             {
               "display": "Sampler",
               "query": "Sampler"
@@ -295,6 +299,7 @@
               "display": "EQ Eight",
               "query": "EQ Eight"
             },
+            "--",
             {
               "display": "Pro-Q 3",
               "query": "\"FabFilter Pro-Q 3\" vst3"
@@ -446,7 +451,8 @@
             {
               "display": "Kontakt",
               "query": "Kontakt vst3"
-            }
+            },
+            "--"
           ],
           "name": "Instruments",
           "parent": null
@@ -538,13 +544,15 @@
             {
               "display": "Velocity",
               "query": "Velocity"
-            }
+            },
+            "--"
           ],
           "name": "Racks",
           "parent": null
         },
         {
           "items": [
+            "--",
             {
               "display": "Sampler",
               "query": "Sampler"
@@ -577,6 +585,7 @@
               "display": "EQ Eight",
               "query": "EQ Eight"
             },
+            "--",
             {
               "display": "Pro-Q 3",
               "query": "\"FabFilter Pro-Q 3\" vst3"
@@ -728,7 +737,8 @@
             {
               "display": "Kontakt",
               "query": "Kontakt vst3"
-            }
+            },
+            "--"
           ],
           "name": "Instruments",
           "parent": null
@@ -820,13 +830,15 @@
             {
               "display": "Velocity",
               "query": "Velocity"
-            }
+            },
+            "--"
           ],
           "name": "Racks",
           "parent": null
         },
         {
           "items": [
+            "--",
             {
               "display": "Sampler",
               "query": "Sampler"
@@ -859,6 +871,7 @@
               "display": "EQ Eight",
               "query": "EQ Eight"
             },
+            "--",
             {
               "display": "Pro-Q 3",
               "query": "\"FabFilter Pro-Q 3\" vst3"
@@ -1010,7 +1023,8 @@
             {
               "display": "Kontakt",
               "query": "Kontakt vst3"
-            }
+            },
+            "--"
           ],
           "name": "Instruments",
           "parent": null
@@ -1102,13 +1116,15 @@
             {
               "display": "Velocity",
               "query": "Velocity"
-            }
+            },
+            "--"
           ],
           "name": "Racks",
           "parent": null
         },
         {
           "items": [
+            "--",
             {
               "display": "Sampler",
               "query": "Sampler"
@@ -1219,10 +1235,12 @@
       "expected": [
         {
           "items": [
+            "--",
             {
               "display": "Utility",
               "query": "Utility"
             },
+            "--",
             {
               "display": "Gate",
               "query": "Gate"
@@ -1233,7 +1251,7 @@
         }
       ],
       "input": "/A\n--\nUtility\nUtility\n--\nGate\n--\nGate\n",
-      "name": "dividers are dropped"
+      "name": "dividers between items"
     },
     {
       "expected": [
@@ -1442,6 +1460,32 @@
       "expected": [],
       "input": "",
       "name": "empty text"
+    },
+    {
+      "expected": [
+        {
+          "items": [
+            {
+              "display": "X",
+              "query": "x"
+            },
+            "--",
+            {
+              "display": "Y",
+              "query": "y"
+            },
+            "--",
+            {
+              "display": "Z",
+              "query": "z"
+            }
+          ],
+          "name": "A",
+          "parent": null
+        }
+      ],
+      "input": "/A\nX\nx\n--\nY\n--\ny\n//Sub\n--\n..\n--\nZ\nz\n/B\n--\nEnd\n",
+      "name": "dividers stay: between items, not between name and query, not alone"
     }
   ]
 }

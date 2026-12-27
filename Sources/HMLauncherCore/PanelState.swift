@@ -23,11 +23,17 @@ public struct PanelRow: Equatable, Sendable {
     public var action: LiveAction? = nil
     /// Not yet filed or inserted, first seen recently.
     public var isNew: Bool = false
+    /// A separator line (title = its text, may be empty): never picked, highlighted or inserted.
+    public var isSeparator: Bool = false
 }
 
 extension PanelRow {
-    /// Row for a chain or Live action entry; nil for plugins and folders.
+    /// Row for a separator, chain or Live action entry; nil for plugins and folders.
     static func special(_ e: Entry, index: SearchIndex, colorID: String?) -> PanelRow? {
+        if e.isSeparator {
+            return PanelRow(uri: "", name: e.name, source: e.source, path: [], iconID: e.iconID, title: e.title,
+                            isAvailable: false, usageKey: "separator:\(e.id)", isSeparator: true)
+        }
         if let action = e.action {
             return PanelRow(uri: "", name: e.name, source: e.source, path: [], iconID: e.iconID, title: e.title,
                             isAvailable: true, usageKey: "action|" + e.title.lowercased(), colorID: colorID, action: action)
@@ -53,6 +59,8 @@ public enum PanelKey: Equatable, Sendable {
     case backspace, left, right, tab, up, down, returnKey, escape
     /// Text editing in the filter / quick search: ⌘A, ⌥⌫, ⌘⌫.
     case selectAll, deleteWord, deleteToStart
+    /// Moving the text cursor in the quick search (⌥←, ⌥→, Home, End) and forward delete; the panel has none of these.
+    case wordLeft, wordRight, home, end, deleteForward
 }
 
 public enum PanelAction: Equatable, Sendable {
@@ -99,7 +107,7 @@ public struct PanelState {
     /// each ranked by match quality, then by how often the plugin was inserted.
     private func computeRows() -> [PanelRow] {
         let entries = categoryEntries
-        let candidates: [PanelRow]
+        var candidates: [PanelRow]
         if let openFolderID {
             candidates = (entries.first { $0.id == openFolderID }?.children ?? []).map(row)
         } else {
@@ -107,6 +115,7 @@ public struct PanelState {
                 : entries.flatMap { e in e.isFolder ? [row(e)] + (e.children ?? []).map(row) : [row(e)] }
         }
         guard !filter.isEmpty else { return candidates }
+        candidates.removeAll(where: \.isSeparator)
         // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
         guard let expanded = SearchTuning.expand(filter, aliases: config.searchAliases) else {
             return searchRows(filter, candidates: candidates)
@@ -121,7 +130,7 @@ public struct PanelState {
         let tags = SearchVocabulary.icons(for: filter)
         let rule = SearchTuning.rule(for: filter, in: config.searchRules)
         let ranked = candidates.enumerated()
-            .compactMap { i, r in SearchMatcher.score(SearchMatcher.Prepared(r.title), query, iconID: r.iconID, tagIcons: tags).map { (r, $0, i) } }
+            .compactMap { i, r in SearchMatcher.score(SearchMatcher.Prepared(r.title), query, vendor: search.vendor(of: r), iconID: r.iconID, tagIcons: tags).map { (r, $0, i) } }
             .sorted { a, b in
                 if a.1 != b.1 { return a.1 > b.1 }
                 if uses(a.0) != uses(b.0) { return uses(a.0) > uses(b.0) }
@@ -149,7 +158,7 @@ public struct PanelState {
         let tags = SearchVocabulary.icons(for: filter)
         var hits: [(row: PanelRow, score: Int, popularity: Int)] = []
         for (i, r) in search.globalRows.enumerated() where !shown.contains(r.usageKey) {
-            if let score = SearchMatcher.score(search.globalPrepared[i], query, iconID: r.iconID, tagIcons: tags) {
+            if let score = SearchMatcher.score(search.globalPrepared[i], query, vendor: search.globalVendors[i], iconID: r.iconID, tagIcons: tags) {
                 hits.append((r, score, search.globalPopularity[i]))
             }
         }
@@ -179,7 +188,7 @@ public struct PanelState {
     private func row(_ e: Entry) -> PanelRow {
         if e.isFolder {
             return PanelRow(uri: "", name: e.name, source: e.source, path: [], iconID: e.iconID, title: e.title,
-                            isAvailable: true, folderID: e.id, childCount: e.children?.count ?? 0, usageKey: "folder:\(e.id)",
+                            isAvailable: true, folderID: e.id, childCount: e.children?.filter { !$0.isSeparator }.count ?? 0, usageKey: "folder:\(e.id)",
                             colorID: config.colorID(for: e))
         }
         if let special = PanelRow.special(e, index: search, colorID: config.colorID(for: e)) { return special }
@@ -212,12 +221,21 @@ public struct PanelState {
     /// The panel's page on show and how many pads a page has: digit keys 1–9 pick from its first nine.
     public var page = 0
     public var pageSize = 9
+    /// How the pages are laid out; needed once separators break them up. Nil = plain pages of `pageSize`.
+    public var pageShape: PanelPage?
+    /// Rows without the separator lines.
+    public var entryCount: Int { rows.reduce(0) { $0 + ($1.isSeparator ? 0 : 1) } }
+    /// Where every row sits, separators included.
+    public var layout: PanelLayout {
+        PanelLayout(separators: rows.map(\.isSeparator), page: pageShape ?? PanelPage(columns: 1, rows: pageSize, columnMajor: true))
+    }
 
     public mutating func handle(_ key: PanelKey) -> PanelAction {
         switch key {
         case .digit(let d) where filter.isEmpty:
             guard (1...9).contains(d), d <= pageSize else { return .none }
-            return insert(at: page * pageSize + d - 1)
+            guard rows.contains(where: \.isSeparator) else { return insert(at: page * pageSize + d - 1) }
+            return layout.row(slot: d - 1, page: page).map { insert(at: $0) } ?? .none
         case .backspace where filter.isEmpty && openFolderID != nil:
             closeFolder()
             return .none
@@ -227,18 +245,19 @@ public struct PanelState {
             selectTab(selectedTab + 1)
         case .down:
             input.deselect()
-            guard !rows.isEmpty else { return .none }
-            highlighted = highlighted.map { min($0 + 1, rows.count - 1) } ?? 0
+            highlighted = rows.indices.dropFirst(highlighted.map { $0 + 1 } ?? 0).first { !rows[$0].isSeparator } ?? highlighted
         case .up:
             input.deselect()
-            guard !rows.isEmpty else { return .none }
-            highlighted = highlighted.map { max($0 - 1, 0) } ?? 0
+            guard let h = highlighted else { highlighted = rows.firstIndex { !$0.isSeparator }; break }
+            highlighted = rows.indices.prefix(h).last { !rows[$0].isSeparator } ?? h
         case .returnKey:
             if let h = highlighted { return insert(at: h) }
             return filter.isEmpty ? .none : insert(at: 0)
         case .escape:
             if openFolderID != nil { closeFolder(); return .none }
             return .close
+        case .wordLeft, .wordRight, .home, .end, .deleteForward:
+            break   // the filter has no text cursor
         default:
             if input.apply(key) { highlighted = nil }
         }

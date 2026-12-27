@@ -11,6 +11,10 @@ public sealed class SearchIndex
     /// <summary>One row per plugin in its best format, alphabetical, icon guessed, colour resolved, marked as a global hit.</summary>
     public IReadOnlyList<PanelRow> GlobalRows { get; }
     public IReadOnlyList<SearchMatcher.Prepared> GlobalPrepared { get; }
+    /// <summary>Manufacturer per global row; null for Live's own devices, presets and VST2 plugins that don't name theirs.</summary>
+    public IReadOnlyList<SearchMatcher.Prepared?> GlobalVendors { get; }
+    readonly List<string> vendors;
+    readonly Dictionary<string, SearchMatcher.Prepared> vendorPrepared = new(Text.Canonical);
     /// <summary><c>Popularity.Score</c> per global row (tie-break after the user's own counts).</summary>
     public IReadOnlyList<int> GlobalPopularity { get; }
     readonly Dictionary<string, int> rowIndexByKey = new(Text.Canonical);
@@ -41,8 +45,19 @@ public sealed class SearchIndex
             .ToList();
         GlobalRows = rows;
         GlobalPrepared = rows.Select(r => new SearchMatcher.Prepared(r.Title)).ToList();
+        vendors = PluginGrouping.KnownVendors(items);
+        foreach (var v in vendors) vendorPrepared[v] = new SearchMatcher.Prepared(v);
+        GlobalVendors = rows.Select(Vendor).ToList();
         GlobalPopularity = rows.Select(r => Popularity.Score(r.Title)).ToList();
         for (var i = 0; i < rows.Count; i++) rowIndexByKey.TryAdd(rows[i].UsageKey, i);
+    }
+
+    /// <summary>The manufacturer of a menu row, for the search.</summary>
+    public SearchMatcher.Prepared? Vendor(PanelRow row)
+    {
+        if (row.Source != ItemSource.Plugins || row.Uri.Length == 0) return null;
+        var item = new PluginItem(row.Uri, row.Name, row.Source, row.Path);
+        return PluginGrouping.Vendor(item, vendors) is { } v ? vendorPrepared.GetValueOrDefault(v) ?? new SearchMatcher.Prepared(v) : null;
     }
 
     public IReadOnlyList<PluginItem> Alternatives(string key) =>

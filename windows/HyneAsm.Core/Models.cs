@@ -72,9 +72,12 @@ public sealed record Entry : IJsonOnDeserialized
     public List<PluginItem>? Chain { get; set; }
     /// <summary>A Live action ("New MIDI Track", "Tempo 128") instead of a plugin.</summary>
     public LiveAction? Action { get; set; }
+    /// <summary>True makes this entry a separator line in the menu; its name (may be empty) is written on the line.</summary>
+    public bool? Separator { get; set; }
 
     [JsonIgnore] public string Title => DisplayName ?? Name;
     [JsonIgnore] public bool IsFolder => Children != null;
+    [JsonIgnore] public bool IsSeparator => Separator == true;
 
     /// <summary>For the JSON reader.</summary>
     public Entry() { }
@@ -99,6 +102,13 @@ public sealed record Entry : IJsonOnDeserialized
         Children = new(),
     };
 
+    /// <summary>Swift <c>init(separatorNamed:)</c>.</summary>
+    public static Entry SeparatorNamed(string name = "") => new()
+    {
+        Id = Guid.NewGuid(), Uri = "", Name = name, Source = ItemSource.Plugins, Path = new(), IconID = IconCatalog.DefaultID,
+        Separator = true,
+    };
+
     /// <summary>Swift <c>init(chainNamed:steps:iconID:)</c>.</summary>
     public static Entry ChainNamed(string name, List<PluginItem> steps, string iconID = "rack") => new()
     {
@@ -114,15 +124,31 @@ public sealed record Entry : IJsonOnDeserialized
     public bool Equals(Entry? o) => o is not null && Id == o.Id && Uri == o.Uri && Name == o.Name && Source == o.Source &&
         ValueEquality.Lists(Path, o.Path) && IconID == o.IconID && DisplayName == o.DisplayName &&
         ValueEquality.Lists(Children, o.Children) && ColorID == o.ColorID && ValueEquality.Lists(Chain, o.Chain) &&
-        Equals(Action, o.Action);
+        Equals(Action, o.Action) && Separator == o.Separator;
 
     public override int GetHashCode()
     {
         var h = new HashCode();
         h.Add(Id); h.Add(Uri); h.Add(Name); h.Add(Source); h.Add(ValueEquality.Hash(Path)); h.Add(IconID);
         h.Add(DisplayName); h.Add(ValueEquality.Hash(Children)); h.Add(ColorID); h.Add(ValueEquality.Hash(Chain)); h.Add(Action);
+        h.Add(Separator);
         return h.ToHashCode();
     }
+}
+
+/// <summary>The kinds of track Live has; a category can open by itself on some of them.</summary>
+public enum TrackType { Audio, Midi, Group, Return, Master }
+
+public static class TrackTypeExtensions
+{
+    public static string Label(this TrackType type) => type switch
+    {
+        TrackType.Audio => Loc.T("Audio-Tracks", "Audio tracks"),
+        TrackType.Midi => Loc.T("MIDI-Tracks", "MIDI tracks"),
+        TrackType.Group => Loc.T("Gruppen-Tracks", "Group tracks"),
+        TrackType.Return => Loc.T("Return-Tracks", "Return tracks"),
+        _ => Loc.T("Master/Main", "Master/Main"),
+    };
 }
 
 public sealed record Category : IJsonOnDeserialized
@@ -134,6 +160,8 @@ public sealed record Category : IJsonOnDeserialized
     /// <summary>Own icon and colour label in the panel's category tabs / column; null = none (Favorites shows its star).</summary>
     public string? IconID { get; set; }
     public string? ColorID { get; set; }
+    /// <summary>The panel opens on this category when a track of one of these kinds is selected in Live; null = none.</summary>
+    public List<TrackType>? TrackTypes { get; set; }
 
     public Category() { }
 

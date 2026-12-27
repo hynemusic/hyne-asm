@@ -41,9 +41,26 @@ public enum SearchMatcher {
     /// Score of an item found only through its kind ("comp" → every compressor).
     public static let tagScore = 30
 
-    /// Name score, else a tag hit when the item's icon kind is one the query stands for.
-    public static func score(_ name: Prepared, _ query: Prepared, iconID: String, tagIcons: Set<String>) -> Int? {
-        if let s = score(name, query) { return s }
+    /// Score of a plugin found through its manufacturer ("fabfilter", "fabfilter q") — below every name hit, above a typo.
+    public static let vendorScore = 45
+
+    /// Every typed word starts a word of the name or belongs to the manufacturer (two letters at least), and one does.
+    static func vendorMatch(_ name: Prepared, _ query: Prepared, vendor: Prepared) -> Bool {
+        if query.compact.count >= 2, vendor.compact.hasPrefix(query.compact) { return true }
+        var hit = false
+        for w in query.words {
+            if w.count >= 2, vendor.compact.hasPrefix(w) || vendor.words.contains(where: { $0.hasPrefix(w) }) { hit = true; continue }
+            if vendor.words.contains(w) { continue }   // the "u" of "u-he"
+            guard name.words.contains(where: { $0.hasPrefix(w) }) || name.compact.hasPrefix(w) else { return false }
+        }
+        return hit
+    }
+
+    /// Name score, else a manufacturer hit, else a tag hit when the item's icon kind is one the query stands for.
+    public static func score(_ name: Prepared, _ query: Prepared, vendor: Prepared? = nil, iconID: String, tagIcons: Set<String>) -> Int? {
+        let s = score(name, query)
+        if s ?? 0 < vendorScore, let vendor, !query.compact.isEmpty, vendorMatch(name, query, vendor: vendor) { return vendorScore }
+        if let s { return s }
         return tagIcons.contains(iconID) ? tagScore : nil
     }
 

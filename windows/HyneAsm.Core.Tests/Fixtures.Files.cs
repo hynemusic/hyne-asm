@@ -66,7 +66,7 @@ public static partial class Fixtures
         (JsonNode?)new JsonObject
         {
             ["name"] = c.Name, ["parent"] = c.Parent is int p ? JsonValue.Create(p) : null,
-            ["items"] = new JsonArray(c.Items.Select(i => (JsonNode?)new JsonObject { ["display"] = i.Display, ["query"] = i.Query }).ToArray()),
+            ["items"] = new JsonArray(c.Items.Select(i => i.IsSeparator ? "--" : (JsonNode?)new JsonObject { ["display"] = i.Display, ["query"] = i.Query }).ToArray()),
         }).ToArray()));
 
     static JsonNode? LesQuery(JsonNode? input)
@@ -85,6 +85,7 @@ public static partial class Fixtures
     {
         var o = new JsonObject { ["name"] = e.Name, ["title"] = e.Title, ["uri"] = e.Uri, ["iconID"] = e.IconID };
         if (e.DisplayName != null) o["displayName"] = e.DisplayName;
+        if (e.IsSeparator) o["separator"] = true;
         if (e.Children != null) o["children"] = new JsonArray(e.Children.Select(c => (JsonNode?)MenuEntryJSON(c)).ToArray());
         return o;
     }
@@ -105,7 +106,7 @@ public static partial class Fixtures
             return (JsonNode?)new JsonObject
             {
                 ["name"] = c.Name, ["parent"] = parent,
-                ["rows"] = new JsonArray(c.Rows.Select(r => (JsonNode?)new JsonObject
+                ["rows"] = new JsonArray(c.Rows.Select(r => r.IsSeparator ? "--" : (JsonNode?)new JsonObject
                 {
                     ["display"] = r.Display, ["query"] = r.Query, ["match"] = MatchJSON(r.Match),
                 }).ToArray()),

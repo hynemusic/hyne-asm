@@ -171,9 +171,9 @@ struct SettingsView: View {
     }
 
     private func flatRow(_ id: UUID, in category: HMLauncherCore.Category) -> FlatRow? {
-        for (i, e) in category.entries.enumerated() {
-            if e.id == id { return FlatRow(entry: e, index: i, folderID: nil) }
-            if let k = e.children?.firstIndex(where: { $0.id == id }) { return FlatRow(entry: e.children![k], index: k, folderID: e.id) }
+        for e in category.entries {
+            if e.id == id { return FlatRow(entry: e, folderID: nil) }
+            if let child = e.children?.first(where: { $0.id == id }) { return FlatRow(entry: child, folderID: e.id) }
         }
         return nil
     }
@@ -217,9 +217,9 @@ struct SettingsView: View {
             }
             .frame(height: 28)
             SearchField(placeholder: Loc.t("Plugins und Presets suchen", "Search plugins and presets"), text: $search)
-            if model.isConnected, let v = model.scriptVersion, (Int(v) ?? 0) < 5 {
-                HintText(text: Loc.t("Neues Live-Script verfügbar: lädt große Plugin-Sammlungen viel schneller. Wähl im Menü „Live-Script installieren …“ und starte Live neu.",
-                                     "A newer Live script is available: it loads big plugin libraries much faster. Choose “Install Live Script …” in the menu, then restart Live."),
+            if model.isConnected, let v = model.scriptVersion, (Int(v) ?? 0) < 6 {
+                HintText(text: Loc.t("Neues Live-Script verfügbar: meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Wähl im Menü „Live-Script installieren …“ und starte Live neu.",
+                                     "A newer Live script is available: it reports the kind of track, so the panel opens the matching category. Choose “Install Live Script …” in the menu, then restart Live."),
                          icon: "exclamationmark.triangle")
             }
             if catalog.items.isEmpty {
@@ -492,6 +492,12 @@ struct SettingsView: View {
         return provider
     }
 
+    private func insertSelection(_ sel: BrowserSelection, to target: UUID, folder: UUID?, before anchor: UUID?) {
+        model.config.insert(sel, to: target, folder: folder, before: anchor)
+        selectedCategory = target
+        browserSel = []
+    }
+
     private func addSelection(_ sel: BrowserSelection, to target: UUID, folder: UUID? = nil, asFolders: Bool = true) {
         model.config.add(sel, to: target, folder: folder, asFolders: asFolders)
         selectedCategory = target
@@ -592,7 +598,11 @@ struct SettingsView: View {
                     .foregroundColor(selected ? DS.textPrimary : DS.textSecondary).lineLimit(1)
             }
             Spacer()
-            Text("\(c.entries.count)").font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textTertiary)
+            if let types = c.trackTypes, !types.isEmpty {
+                Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundColor(DS.textTertiary)
+                    .help(Loc.t("Öffnet automatisch bei: ", "Opens automatically for: ") + types.map(\.label).joined(separator: ", "))
+            }
+            Text("\(c.entries.filter { !$0.isSeparator }.count)").font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textTertiary)
         }
         .padding(.horizontal, DS.Space.s)
         .frame(height: 30)
@@ -627,6 +637,17 @@ struct SettingsView: View {
             ColorMenu(title: Loc.t("Farbe", "Color"), current: c.colorID, allowInherit: false) { picked in
                 model.config.setCategoryColor(c.id, colorID: picked == ColorPalette.noneID ? nil : picked)
             }
+            Menu(Loc.t("Automatisch öffnen bei", "Open Automatically For")) {
+                ForEach(TrackType.allCases, id: \.self) { type in
+                    Toggle(trackTypeLabel(type, for: c), isOn: Binding(
+                        get: { c.trackTypes?.contains(type) == true },
+                        set: { model.config.setTrackType(type, category: c.id, on: $0) }))
+                }
+                if model.config.categoryPlacement == .hidden {
+                    Divider()
+                    Text(Loc.t("Wirkt nicht im LES-Modus (Kategorien aus)", "No effect in LES mode (categories off)"))
+                }
+            }
             Divider()
             Button(Loc.t("Neuer Ordner", "New Folder")) { selectedCategory = c.id; newFolder(in: c.id) }
             Button(Loc.t("Löschen", "Delete"), role: .destructive) {
@@ -635,6 +656,12 @@ struct SettingsView: View {
             }
             .disabled(c.isFavorites)
         }
+    }
+
+    /// The track type, and which other category has it now (choosing it here takes it over).
+    private func trackTypeLabel(_ type: TrackType, for c: HMLauncherCore.Category) -> String {
+        guard let owner = model.config.categories.first(where: { $0.id != c.id && $0.trackTypes?.contains(type) == true }) else { return type.label }
+        return Loc.t("\(type.label) (jetzt „\(owner.name)“)", "\(type.label) (now “\(owner.name)”)")
     }
 
     private func categoryAfter(_ id: UUID) -> UUID? {
@@ -663,7 +690,7 @@ struct SettingsView: View {
 
     private var entryList: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
-            ColumnHeader(title: category?.name ?? "", count: category?.entries.count) {
+            ColumnHeader(title: category?.name ?? "", count: category?.entries.filter { !$0.isSeparator }.count) {
                 Label(Loc.t("Panel-Vorschau", "Panel preview"), systemImage: "eye")
                     .font(DS.Font.caption).foregroundColor(DS.textTertiary)
                     .help(Loc.t("So erscheint die Kategorie im Panel in Live", "This is how the category looks in the panel in Live"))
@@ -671,6 +698,7 @@ struct SettingsView: View {
                     chainEditor = ChainEditTarget(entryID: nil)
                 }
                 IconButton(symbol: "folder.badge.plus", help: Loc.t("Neuer Ordner", "New folder")) { newFolder() }
+                IconButton(symbol: "rectangle.split.1x2", help: Loc.t("Neue Trennlinie (unter der Auswahl, sonst am Ende)", "New separator line (below the selection, else at the end)")) { newSeparator() }
             }
             if let category {
                 if model.config.categoryPlacement == .hidden && !category.isFavorites {
@@ -729,12 +757,12 @@ struct SettingsView: View {
                 .contentShape(Rectangle())
             }
             .onDrop(of: [browserDragType, entriesDragType, .fileURL, .text], isTargeted: nil) { providers in
-                // Empty area around the pads: entries move to the end, browser plugins are added.
+                // Empty area around the pads: entries move to the end, browser plugins land there too.
                 if let p = providers.first(where: { $0.hasItemConformingToTypeIdentifier(entriesDragType.identifier) }) {
                     loadEntryIDs(p) { model.config.moveEntries($0, toFolder: nil, before: nil, in: category.id) }
                     return true
                 }
-                return drop(providers, into: category.id)
+                return dropNew(providers, into: category.id, folder: nil, before: nil)
             }
         }
         .focusable()
@@ -752,45 +780,49 @@ struct SettingsView: View {
         var isList: Bool { metrics.style == .list }
     }
 
-    /// Blocks of 9 side by side (up to `columns`), 3 pads per row inside a block — the panel's order.
-    /// The entries in pages of the panel's size and style (pads row by row, or list columns top to bottom),
-    /// pages side by side as far as they fit, a thin line between pages.
+    /// The entries in pages of the panel's size and style (pads row by row, or list columns top to bottom, broken up
+    /// by separator lines), pages side by side as far as they fit, a thin line between pages.
     private func padBlocks(_ rows: [FlatRow], _ layout: PadLayout, in category: HMLauncherCore.Category) -> some View {
-        let page = layout.metrics.page
-        let pages = stride(from: 0, to: max(rows.count, 1), by: page.size).map { Array($0..<min($0 + page.size, rows.count)) }
-        let pageRows = stride(from: 0, to: pages.count, by: layout.pagesPerRow).map { Array(pages[$0..<min($0 + layout.pagesPerRow, pages.count)]) }
+        let placed = PanelLayout(separators: rows.map(\.entry.isSeparator), page: layout.metrics.page)
+        let pageRows = stride(from: 0, to: placed.pageCount, by: layout.pagesPerRow).map { Array($0..<min($0 + layout.pagesPerRow, placed.pageCount)) }
         return VStack(alignment: .leading, spacing: PanelView.blockSpacing) {
             ForEach(Array(pageRows.enumerated()), id: \.offset) { r, pageRow in
                 if r > 0 { pageLine.frame(height: 1) }
                 HStack(alignment: .top, spacing: PanelView.blockSpacing) {
-                    ForEach(Array(pageRow.enumerated()), id: \.offset) { c, entries in
+                    ForEach(Array(pageRow.enumerated()), id: \.offset) { c, page in
                         if c > 0 { pageLine.frame(width: 1) }
-                        pageView(entries, rows: rows, layout, in: category)
+                        pageView(page, placed, rows: rows, layout, in: category)
                     }
                 }
             }
         }
     }
 
-    /// One page: only the rows and columns it fills, gaps kept so pads line up as in the panel.
-    private func pageView(_ entries: [Int], rows: [FlatRow], _ layout: PadLayout, in category: HMLauncherCore.Category) -> some View {
-        let page = layout.metrics.page
-        let n = entries.count
-        let usedRows = page.columnMajor ? min(page.rows, n) : (n + page.columns - 1) / page.columns
-        let usedColumns = page.columnMajor ? (n + page.rows - 1) / page.rows : min(page.columns, n)
-        return VStack(alignment: .leading, spacing: layout.metrics.vSpacing) {
-            ForEach(0..<usedRows, id: \.self) { r in
-                HStack(spacing: layout.metrics.hSpacing) {
-                    ForEach(0..<usedColumns, id: \.self) { c in
-                        let slot = page.slot(row: r, column: c)
-                        if slot < n {
-                            // Left half of the page: a folder's pop-over opens to the left, so it never covers
-                            // the pads (often other folders) to its right.
-                            padCell(rows[entries[slot]], layout, in: category,
-                                    popoverEdge: page.columns > 1 && c < page.columns / 2 ? .leading : .trailing)
-                        } else {
-                            Color.clear.frame(width: layout.itemWidth, height: layout.metrics.itemHeight)
+    /// One page: only the rows and columns it fills.
+    private func pageView(_ number: Int, _ placed: PanelLayout, rows: [FlatRow], _ layout: PadLayout, in category: HMLauncherCore.Category) -> some View {
+        let page = placed.page, m = layout.metrics
+        let own = placed.cells.indices.filter { placed.cells[$0].page == number }
+        let columns = page.columnMajor ? 1 : min(page.columns, own.contains { placed.cells[$0].isSeparator } ? page.columns : own.count)
+        let lineWidth = CGFloat(columns) * layout.itemWidth + CGFloat(max(columns - 1, 0)) * m.hSpacing
+        func cell(_ i: Int) -> some View {
+            // Left half of the page: a folder's pop-over opens to the left, so it never covers
+            // the pads (often other folders) to its right.
+            padCell(rows[i], number: placed.cells[i].slot ?? 0, layout, width: placed.cells[i].isSeparator ? lineWidth : layout.itemWidth, in: category,
+                    popoverEdge: page.columns > 1 && placed.cells[i].column < page.columns / 2 ? .leading : .trailing)
+        }
+        return Group {
+            if page.columnMajor {
+                HStack(alignment: .top, spacing: m.hSpacing) {
+                    ForEach(0..<((own.last.map { placed.cells[$0].column } ?? -1) + 1), id: \.self) { c in
+                        VStack(spacing: m.vSpacing) {
+                            ForEach(own.filter { placed.cells[$0].column == c }, id: \.self) { cell($0) }
                         }
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: m.vSpacing) {
+                    ForEach(Array(PanelView.bands(own, placed).enumerated()), id: \.offset) { _, band in
+                        if !band.isEmpty { HStack(spacing: m.hSpacing) { ForEach(band, id: \.self) { cell($0) } } }
                     }
                 }
             }
@@ -799,18 +831,28 @@ struct SettingsView: View {
 
     private var pageLine: some View { Rectangle().fill(Palette.current.padStripe) }
 
-    private func padCell(_ row: FlatRow, _ layout: PadLayout, in category: HMLauncherCore.Category,
+    private func padCell(_ row: FlatRow, number: Int, _ layout: PadLayout, width: CGFloat, in category: HMLauncherCore.Category,
                          popoverEdge: Edge = .trailing) -> some View {
-        entryRow(row, in: category, padWidth: layout.itemWidth, padHeight: layout.metrics.itemHeight, listStyle: layout.isList)
+        let m = layout.metrics
+        let height = row.entry.isSeparator ? PageMetrics.lineHeight : m.itemHeight
+        return Group {
+            if row.entry.isSeparator { separatorRow(row, in: category).frame(width: width) }
+            else { entryRow(row, number: number, in: category, padWidth: width, padHeight: height, listStyle: layout.isList) }
+        }
             // Own drag & drop: the payload works for pads and for categories alike.
             .onDrag { dragPayload(for: row.id) } preview: {
                 // Just a count next to the cursor instead of a shrunken copy of the pad.
                 DragCountBadge(count: selection.contains(row.id) ? selection.count : 1)
             }
+            // The gaps between the pads belong to the pads: a drop on the marker lands there, not at the end.
+            .padding(.horizontal, m.hSpacing / 2).padding(.vertical, m.vSpacing / 2)
+            .contentShape(Rectangle())
             .onDrop(of: [browserDragType, entriesDragType, .fileURL, .text], delegate: RowDropDelegate(
                 row: SettingsViewRow(id: row.id, isFolder: row.entry.isFolder), drop: dropState,
                 perform: { spot, providers in dropOnRow(row, spot, providers, in: category) },
-                padWidth: layout.isList ? nil : layout.itemWidth))
+                size: CGSize(width: width + m.hSpacing, height: height + m.vSpacing),
+                sideways: !layout.isList && !row.entry.isSeparator))
+            .padding(.horizontal, -m.hSpacing / 2).padding(.vertical, -m.vSpacing / 2)
             .modifier(FolderPopoverHost(isFolder: row.entry.isFolder && row.folderID == nil,
                                         isPresented: Binding(get: { folderPopover == row.id },
                                                              set: { if !$0, folderPopover == row.id { folderPopover = nil } }),
@@ -862,13 +904,13 @@ struct SettingsView: View {
     /// right-click for icon, name and color.
     private func folderPopoverContent(_ folder: Entry, _ layout: PadLayout, in category: HMLauncherCore.Category) -> AnyView {
         let current = category.entries.first { $0.id == folder.id } ?? folder
-        let rows = (current.children ?? []).enumerated().map { FlatRow(entry: $1, index: $0, folderID: current.id) }
+        let rows = (current.children ?? []).map { FlatRow(entry: $0, folderID: current.id) }
         let popLayout = PadLayout(metrics: layout.metrics, itemWidth: layout.itemWidth, pagesPerRow: 1)
         return AnyView(VStack(alignment: .leading, spacing: DS.Space.m) {
             HStack(spacing: 6) {
                 Image(systemName: "folder.fill").foregroundColor(.accent)
                 Text(current.title).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary).lineLimit(1)
-                Text("\(rows.count)").font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textTertiary)
+                Text("\(rows.filter { !$0.entry.isSeparator }.count)").font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textTertiary)
                 Spacer(minLength: DS.Space.s)
             }
             if rows.isEmpty {
@@ -903,7 +945,7 @@ struct SettingsView: View {
             HStack(spacing: 6) {
                 Image(systemName: "folder.fill").foregroundColor(.accent)
                 Text(folder.title).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
-                Text("\(rows.count)").font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textTertiary)
+                Text("\(rows.filter { !$0.entry.isSeparator }.count)").font(DS.Font.caption.monospacedDigit()).foregroundColor(DS.textTertiary)
                 Rectangle().fill(DS.hairline).frame(height: 1)
                 Button { openFolders.remove(folder.id) } label: {
                     Image(systemName: "chevron.up").font(.system(size: 11, weight: .semibold))
@@ -926,40 +968,55 @@ struct SettingsView: View {
     }
 
     private func dropIntoFolder(_ folder: Entry, _ providers: [NSItemProvider], in category: HMLauncherCore.Category) -> Bool {
-        dropOnRow(FlatRow(entry: folder, index: 0, folderID: nil), .into, providers, in: category)
+        dropOnRow(FlatRow(entry: folder, folderID: nil), .into, providers, in: category)
     }
 
-    /// Arrow keys move the selection: ← → by one pad, ↑ ↓ by a pad row.
+    /// Arrow keys move the selection: ← → by one entry, ↑ ↓ to the row above or below (a separator line is one too).
     private func moveSelectionCursor(_ direction: MoveCommandDirection, rows: [FlatRow], columns: Int) {
         guard !rows.isEmpty else { return }
         let current = selectionAnchor.flatMap { id in rows.firstIndex { $0.id == id } }
-        let step: Int
-        switch direction {
-        case .left: step = -1
-        case .right: step = 1
-        case .up: step = -columns
-        case .down: step = columns
-        @unknown default: step = 0
+        let next: Int
+        if let current {
+            let step = direction == .left || direction == .up ? -1 : 1
+            let vertical = direction == .up || direction == .down
+            next = vertical && columns > 1 ? neighbour(of: current, step, rows: rows, columns: columns) : min(max(current + step, 0), rows.count - 1)
+        } else {
+            next = 0
         }
-        let next = current.map { min(max($0 + step, 0), rows.count - 1) } ?? 0
         selection = [rows[next].id]
         selectionAnchor = rows[next].id
+    }
+
+    /// The entry above or below, across the category's pads and the open folders below them.
+    private func neighbour(of current: Int, _ step: Int, rows: [FlatRow], columns: Int) -> Int {
+        var bands: [[Int]] = []
+        for i in rows.indices {
+            let line = rows[i].entry.isSeparator
+            if let last = bands.last, let previous = last.last, !line, !rows[previous].entry.isSeparator,
+               rows[previous].folderID == rows[i].folderID, last.count < columns {
+                bands[bands.count - 1].append(i)
+            } else {
+                bands.append([i])
+            }
+        }
+        guard let b = bands.firstIndex(where: { $0.contains(current) }), bands.indices.contains(b + step) else { return current }
+        let column = bands[b].firstIndex(of: current) ?? 0
+        return bands[b + step][min(column, bands[b + step].count - 1)]
     }
 
     // MARK: Folders
 
     private struct FlatRow: Identifiable {
         let entry: Entry
-        let index: Int          // position inside its container (top level or folder)
         let folderID: UUID?     // set for plugins shown inside an expanded folder
         var id: UUID { entry.id }
     }
 
     /// Top-level entries first, then the contents of each open folder — the order the pads are drawn in.
     private func flatRows(_ category: HMLauncherCore.Category) -> [FlatRow] {
-        let top = category.entries.enumerated().map { FlatRow(entry: $1, index: $0, folderID: nil) }
+        let top = category.entries.map { FlatRow(entry: $0, folderID: nil) }
         let inside = category.entries.filter { $0.isFolder && openFolders.contains($0.id) }.flatMap { folder in
-            (folder.children ?? []).enumerated().map { FlatRow(entry: $1, index: $0, folderID: folder.id) }
+            (folder.children ?? []).map { FlatRow(entry: $0, folderID: folder.id) }
         }
         return top + inside
     }
@@ -1020,13 +1077,20 @@ struct SettingsView: View {
             }
             return true
         }
-        if takeBrowserDrop(providers, into: category.id, folder: spot == .into ? row.entry.id : row.folderID) { return true }
-        if importFiles(providers, into: category.id, folder: folder) { return true }
+        return dropNew(providers, into: category.id, folder: folder, before: anchor(for: row, spot, excluding: [], in: category.id))
+    }
+
+    /// Drops from the browser or Finder land in front of `anchor` (nil = at the end), also plugins already there.
+    private func dropNew(_ providers: [NSItemProvider], into categoryID: UUID, folder: UUID?, before anchor: UUID?) -> Bool {
+        if takeBrowserDrop(providers, into: categoryID, folder: folder, before: anchor) { return true }
+        if importFiles(providers, into: categoryID, folder: folder, before: anchor) { return true }
         for p in providers {
             _ = p.loadObject(ofClass: NSString.self) { obj, _ in
                 guard let uri = obj as? String else { return }
                 DispatchQueue.main.async {
-                    if let item = catalog.items.first(where: { $0.uri == uri }) { model.config.addEntry(item, to: category.id, folder: folder) }
+                    if let item = catalog.items.first(where: { $0.uri == uri }) {
+                        model.config.insertEntries([item], to: categoryID, folder: folder, before: anchor)
+                    }
                 }
             }
         }
@@ -1049,7 +1113,7 @@ struct SettingsView: View {
     /// Entries from the right-hand list move into the category; plugin URIs from the browser are added.
     private func dropOnCategory(_ providers: [NSItemProvider], _ target: UUID) -> Bool {
         guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(entriesDragType.identifier) }) else {
-            return drop(providers, into: target)
+            return dropNew(providers, into: target, folder: nil, before: nil)
         }
         let source = categoryID
         loadEntryIDs(provider) { ids in
@@ -1091,13 +1155,16 @@ struct SettingsView: View {
     @ViewBuilder
     private func selectionBar(_ category: HMLauncherCore.Category) -> some View {
         if selection.isEmpty {
-            HStack(spacing: DS.Space.l) {
-                keyHint("⇧", Loc.t("Bereich", "range"))
-                keyHint("⌘", Loc.t("einzeln", "single"))
-                keyHint("⌘G", Loc.t("gruppieren", "group"))
-                keyHint("⌘X ⌘V", Loc.t("verschieben", "move"))
-                keyHint("⌫", Loc.t("entfernen", "remove"))
-                Spacer()
+            // Scrolls for the same reason as `activeSelectionBar`.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: DS.Space.l) {
+                    keyHint("⇧", Loc.t("Bereich", "range"))
+                    keyHint("⌘", Loc.t("einzeln", "single"))
+                    keyHint("⌘G", Loc.t("gruppieren", "group"))
+                    keyHint("⌘X ⌘V", Loc.t("verschieben", "move"))
+                    keyHint("⌫", Loc.t("entfernen", "remove"))
+                }
+                .frame(height: 34)
             }
             .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34, alignment: .leading)
             .padding(.horizontal, DS.Space.s)
@@ -1165,15 +1232,25 @@ struct SettingsView: View {
         renamingEntry = folder
     }
 
+    /// Below the selected entry (in its folder), without a selection at the end.
+    private func newSeparator() {
+        let rows = category.map(flatRows) ?? []
+        let below = rows.last { selection.contains($0.id) }
+        let id = model.config.addSeparator(to: categoryID, folder: below?.folderID,
+                                           before: below.flatMap { anchor(for: $0, .after, excluding: [], in: categoryID) })
+        selection = [id]
+        selectionAnchor = id
+    }
+
     @State private var renamingEntry: UUID?
 
-    private func entryRow(_ row: FlatRow, in category: HMLauncherCore.Category, padWidth: CGFloat? = nil, padHeight: CGFloat = 66,
+    private func entryRow(_ row: FlatRow, number: Int, in category: HMLauncherCore.Category, padWidth: CGFloat? = nil, padHeight: CGFloat = 66,
                           listStyle: Bool = false) -> some View {
         let entry = row.entry
         let folders = category.entries.filter(\.isFolder)
         let multi = selection.contains(entry.id) && selection.count > 1
         return EntryRow(
-            index: row.index, entry: entry,
+            index: number, entry: entry,
             isSelected: selection.contains(entry.id),
             selectionCount: multi ? selection.count : 1,
             onSelect: {
@@ -1215,32 +1292,47 @@ struct SettingsView: View {
             onShortcut: entry.isFolder || entry.chain != nil || entry.action != nil ? nil : { requestShortcut(catalog.index.resolve(entry) ?? PluginItem(uri: entry.uri, name: entry.name, source: entry.source, path: entry.path)) },
             shortcutLabel: entry.isFolder ? nil : model.config.itemShortcut(for: catalog.index.resolve(entry)
                 ?? PluginItem(uri: entry.uri, name: entry.name, source: entry.source, path: entry.path)).map { KeyNames.describe($0.combo) },
-            padWidth: padWidth, padHeight: padHeight, pageSize: model.config.panelPage.size, listStyle: listStyle)
+            padWidth: padWidth, padHeight: padHeight, listStyle: listStyle)
+    }
+
+    private func separatorRow(_ row: FlatRow, in category: HMLauncherCore.Category) -> some View {
+        let id = row.id
+        let multi = selection.contains(id) && selection.count > 1
+        return SeparatorRow(
+            title: row.entry.title, isSelected: selection.contains(id), selectionCount: multi ? selection.count : 1,
+            onSelect: { select(id, rows: flatRows(category)); entriesFocused = true },
+            onName: { model.config.renameSeparator(id, in: category.id, to: $0) },
+            onRemove: { multi ? removeSelection() : model.config.removeEntry(id, from: category.id) },
+            categories: model.config.categories.filter { $0.id != category.id }.map { ($0.id, $0.name) },
+            onMoveToCategory: { target in
+                if multi { moveSelection(toCategory: target) } else { model.config.moveEntries([id], toCategory: target, from: category.id) }
+            },
+            spot: { dropState.marker?.id == id ? dropState.marker?.spot : nil }, drop: dropState)
     }
 
     // MARK: Presets from Finder
 
     /// Handles a drop of files from Finder. Returns false when the drop holds no files (then it's a plugin URI).
-    private func importFiles(_ providers: [NSItemProvider], into categoryID: UUID, folder: UUID?) -> Bool {
+    private func importFiles(_ providers: [NSItemProvider], into categoryID: UUID, folder: UUID?, before anchor: UUID?) -> Bool {
         let files = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
         guard !files.isEmpty else { return false }
         let group = DispatchGroup()
-        var urls: [URL] = []
+        var urls: [Int: URL] = [:]   // they load in any order, but land in the order dragged
         let lock = NSLock()
-        for p in files {
+        for (i, p) in files.enumerated() {
             group.enter()
             _ = p.loadObject(ofClass: NSURL.self) { obj, _ in
-                if let url = obj as? URL { lock.lock(); urls.append(url); lock.unlock() }
+                if let url = obj as? URL { lock.lock(); urls[i] = url; lock.unlock() }
                 group.leave()
             }
         }
-        group.notify(queue: .main) { importPresets(urls, into: categoryID, folder: folder) }
+        group.notify(queue: .main) { importPresets(files.indices.compactMap { urls[$0] }, into: categoryID, folder: folder, before: anchor) }
         return true
     }
 
     /// Presets Live already lists are added right away. Others are copied into the User Library (after asking),
     /// then added as soon as Live has picked them up.
-    private func importPresets(_ urls: [URL], into categoryID: UUID, folder: UUID?) {
+    private func importPresets(_ urls: [URL], into categoryID: UUID, folder: UUID?, before anchor: UUID?) {
         let presets = urls.filter(PresetFormat.isPresetFile)
         if presets.isEmpty {
             alert(Loc.t("Keine Presets", "No presets"),
@@ -1249,10 +1341,10 @@ struct SettingsView: View {
             return
         }
         Task { @MainActor in
-            var missing = addMatches(presets, into: categoryID, folder: folder)
+            var missing = addMatches(presets, into: categoryID, folder: folder, before: anchor)
             if missing.isEmpty { return }
             try? await catalog.refresh(rescan: true) // the list may just be older than the file
-            missing = addMatches(missing, into: categoryID, folder: folder)
+            missing = addMatches(missing, into: categoryID, folder: folder, before: anchor)
             if missing.isEmpty { return }
 
             let library = PresetImport.userLibraryURL
@@ -1279,7 +1371,7 @@ struct SettingsView: View {
             for _ in 0..<6 where !copies.isEmpty {
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 try? await catalog.refresh(rescan: true)
-                copies = addMatches(copies, into: categoryID, folder: folder)
+                copies = addMatches(copies, into: categoryID, folder: folder, before: anchor)
             }
             if !copies.isEmpty {
                 alert(Loc.t("Noch nicht in Live", "Not in Live yet"),
@@ -1290,12 +1382,11 @@ struct SettingsView: View {
     }
 
     /// Adds every file Live lists and returns the ones it doesn't (yet).
-    private func addMatches(_ files: [URL], into categoryID: UUID, folder: UUID?) -> [URL] {
-        files.filter { file in
-            guard let item = PresetImport.match(file, in: catalog.items) else { return true }
-            model.config.addEntry(item, to: categoryID, folder: folder)
-            return false
-        }
+    private func addMatches(_ files: [URL], into categoryID: UUID, folder: UUID?, before anchor: UUID?) -> [URL] {
+        let matches = files.map { ($0, PresetImport.match($0, in: catalog.items)) }
+        let items = matches.compactMap(\.1)
+        if !items.isEmpty { model.config.insertEntries(items, to: categoryID, folder: folder, before: anchor) }
+        return matches.filter { $0.1 == nil }.map(\.0)
     }
 
     private func alert(_ title: String, _ text: String) {
@@ -1315,27 +1406,11 @@ struct SettingsView: View {
     }
 
     /// A browser selection (several folders/plugins) dropped onto the list, a row or a category.
-    private func takeBrowserDrop(_ providers: [NSItemProvider], into categoryID: UUID, folder: UUID?) -> Bool {
+    private func takeBrowserDrop(_ providers: [NSItemProvider], into categoryID: UUID, folder: UUID?, before anchor: UUID?) -> Bool {
         guard providers.contains(where: { $0.hasItemConformingToTypeIdentifier(browserDragType.identifier) }),
               let sel = BrowserDrag.selection else { return false }
         BrowserDrag.selection = nil
-        addSelection(sel, to: categoryID, folder: folder)
-        return true
-    }
-
-    private func drop(_ providers: [NSItemProvider], into categoryID: UUID) -> Bool {
-        if takeBrowserDrop(providers, into: categoryID, folder: nil) { return true }
-        if importFiles(providers, into: categoryID, folder: nil) { return true }
-        for provider in providers {
-            _ = provider.loadObject(ofClass: NSString.self) { object, _ in
-                guard let uri = object as? String else { return }
-                Task { @MainActor in
-                    if let item = catalog.items.first(where: { $0.uri == uri }) {
-                        model.config.addEntry(item, to: categoryID)
-                    }
-                }
-            }
-        }
+        insertSelection(sel, to: categoryID, folder: folder, before: anchor)
         return true
     }
 }

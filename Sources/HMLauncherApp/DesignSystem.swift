@@ -54,6 +54,18 @@ enum DS {
         static var sectionLabel: SwiftUI.Font { d(11, .semibold) }    // uppercase group labels
         static var badge: SwiftUI.Font { d(10, .semibold) }           // single-word badges, count chips
         static var field: SwiftUI.Font { d(22, .regular) }            // the quick search input
+        /// `field` for measuring where the text cursor goes.
+        static var fieldNS: NSFont {
+            let plain = NSFont.systemFont(ofSize: 22)
+            let design: NSFontDescriptor.SystemDesign
+            switch display {
+            case .rounded: design = .rounded
+            case .monospaced: design = .monospaced
+            case .serif: design = .serif
+            default: return plain
+            }
+            return plain.fontDescriptor.withDesign(design).flatMap { NSFont(descriptor: $0, size: 22) } ?? plain
+        }
         static func metric(compact: Bool = false) -> SwiftUI.Font { .system(size: compact ? 17 : 26, weight: .bold, design: .rounded).monospacedDigit() }
         // Reading
         static var pageSubtitle: SwiftUI.Font { .system(size: 13) }

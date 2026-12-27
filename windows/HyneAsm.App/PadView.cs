@@ -12,6 +12,29 @@ readonly record struct PadData(string Title, string IconID, string? ColorID, boo
         new(row.Title, row.IconID, row.ColorID, row.FolderID != null, row.ChildCount, row.IsNew, row.IsAvailable, number);
 }
 
+/// <summary>A separator in the panel, a folder's side list and the settings: a thin line, its text (if any) in front.</summary>
+static class SeparatorLine
+{
+    public const double LineHeight = 14;
+
+    public static FrameworkElement Build(string title, bool selected = false)
+    {
+        var line = new DockPanel { LastChildFill = true, Margin = new Thickness(2, 0, 2, 0) };
+        if (title.Length > 0)
+        {
+            var text = new TextBlock
+            {
+                Text = title, FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = selected ? Theme.Accent : Theme.TextTertiary, MaxWidth = 240,
+                TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0),
+            };
+            DockPanel.SetDock(text, Dock.Left);
+            line.Children.Add(text);
+        }
+        line.Children.Add(new Border { Height = selected ? 2 : 1, Background = selected ? Theme.Accent : Theme.Ink(0.16), VerticalAlignment = VerticalAlignment.Center });
+        return new Border { Height = LineHeight, Child = line, Background = Brushes.Transparent };
+    }
+}
+
 /// <summary>One entry drawn like a lit hardware pad (Theme.swift LauncherPad / LauncherListRow): a dark top-lit plate,
 /// key number, icon in the label colour, name, badges, a glowing stripe; filled and glowing when active.
 /// Shared by the panel and the settings preview, so both look the same.</summary>

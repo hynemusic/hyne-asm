@@ -119,7 +119,14 @@ extension AppDelegate {
                             for ch in "pro" { _ = self.quickSearch.handle(.character(ch)) }
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                                 self.quickSearch.snapshot(to: out.appendingPathComponent("quicksearch.png"))
-                                NSApp.terminate(nil)
+                                // By manufacturer, with the text cursor between the two words.
+                                for _ in 0..<3 { _ = self.quickSearch.handle(.backspace) }
+                                for ch in "fabfilter pro" { _ = self.quickSearch.handle(.character(ch)) }
+                                _ = self.quickSearch.handle(.wordLeft)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                    self.quickSearch.snapshot(to: out.appendingPathComponent("quicksearch-cursor.png"))
+                                    NSApp.terminate(nil)
+                                }
                             }
                         }
                     }

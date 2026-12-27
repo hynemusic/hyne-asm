@@ -91,7 +91,7 @@ public enum RemoteTarget {
         let wanted = name.lowercased()
         for category in config.categories {
             for e in category.entries {
-                for entry in e.isFolder ? (e.children ?? []) : [e] where entry.title.lowercased() == wanted {
+                for entry in e.isFolder ? (e.children ?? []) : [e] where !entry.isSeparator && entry.title.lowercased() == wanted {
                     if let special = PanelRow.special(entry, index: index, colorID: nil) { return special }
                     if let resolved = index.resolver.resolve(entry), let row = index.globalRow(forKey: index.usageKey[resolved.uri] ?? "") {
                         return row

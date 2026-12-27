@@ -76,6 +76,8 @@ public static partial class Fixtures
         ["backspace"] = PanelKeyKind.Backspace, ["left"] = PanelKeyKind.Left, ["right"] = PanelKeyKind.Right, ["tab"] = PanelKeyKind.Tab,
         ["up"] = PanelKeyKind.Up, ["down"] = PanelKeyKind.Down, ["return"] = PanelKeyKind.ReturnKey, ["escape"] = PanelKeyKind.Escape,
         ["selectAll"] = PanelKeyKind.SelectAll, ["deleteWord"] = PanelKeyKind.DeleteWord, ["deleteToStart"] = PanelKeyKind.DeleteToStart,
+        ["wordLeft"] = PanelKeyKind.WordLeft, ["wordRight"] = PanelKeyKind.WordRight, ["home"] = PanelKeyKind.Home, ["end"] = PanelKeyKind.End,
+        ["deleteForward"] = PanelKeyKind.DeleteForward,
     };
 
     /// <summary>A key as fixture JSON: a name, <c>{"digit": 4}</c> or <c>{"char": "é"}</c> (one Character).</summary>
@@ -117,8 +119,9 @@ public static partial class Fixtures
         {
             JsonNode? handled = null;
             if (op is JsonValue v && v.GetValue<string>() == "deselect") t.Deselect();
+            else if (op is JsonObject o && o["place"] is JsonNode n) t.PlaceCursor(Int(n));
             else handled = JsonValue.Create(t.Apply(ParseKey(op)));
-            steps.Add(new JsonObject { ["handled"] = handled, ["text"] = t.Text, ["selected"] = t.IsAllSelected });
+            steps.Add(new JsonObject { ["handled"] = handled, ["text"] = t.Text, ["selected"] = t.IsAllSelected, ["cursor"] = t.Cursor });
         }
         return new JsonObject { ["steps"] = steps };
     }
@@ -258,7 +261,8 @@ public static partial class Fixtures
     {
         string name = Str(input!["name"]), query = Str(input["query"]);
         var score = input["iconID"] is JsonNode icon
-            ? SearchMatcher.Score(new SearchMatcher.Prepared(name), new SearchMatcher.Prepared(query), Str(icon), SearchVocabulary.Icons(query))
+            ? SearchMatcher.Score(new SearchMatcher.Prepared(name), new SearchMatcher.Prepared(query), Str(icon), SearchVocabulary.Icons(query),
+                input["vendor"] is JsonNode v ? new SearchMatcher.Prepared(Str(v)) : null)
             : SearchMatcher.Score(name, query);
         return score is int s ? JsonValue.Create(s) : null;
     }
@@ -384,6 +388,7 @@ public static partial class Fixtures
         if (r.ColorID != null) o["colorID"] = r.ColorID;
         if (r.Chain != null) o["chain"] = Strings(r.Chain);
         if (r.Action != null) o["action"] = r.Action.Title;
+        if (r.IsSeparator) o["separator"] = true;
         return o;
     }
 

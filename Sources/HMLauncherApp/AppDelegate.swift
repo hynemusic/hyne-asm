@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return false }
             return self.quickSearch.isVisible ? self.quickSearch.handle(key) : self.panel.handle(key)
         }
+        eventTap.movesTextCursor = { [weak self] in self?.quickSearch.isVisible ?? false }
         eventTap.shortcutHandler = { [weak self] keyCode, mods in self?.handleShortcut(keyCode, mods) ?? false }
         monitor.onChange = { [weak self] liveFront in if !liveFront { self?.panel.hide(); self?.quickSearch.hide() } }
 

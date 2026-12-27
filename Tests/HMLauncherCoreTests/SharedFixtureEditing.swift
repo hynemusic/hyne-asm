@@ -114,6 +114,25 @@ extension SharedFixtureTests {
             case "addEntry":
                 let cat = try category(op["cat"])
                 config.addEntry(try item(op["item"]), to: cat, folder: try optionalEntry(op["folder"], in: cat))
+            case "insertEntries":
+                let cat = try category(op["cat"])
+                config.insertEntries(try itemList(op["items"]), to: cat, folder: try optionalEntry(op["folder"], in: cat),
+                                     before: try optionalEntry(op["before"], in: cat))
+            case "addSeparator":
+                let cat = try category(op["cat"])
+                return bind(op, config.addSeparator(named: try Self.optionalString(op["name"]) ?? "", to: cat,
+                                                    folder: try optionalEntry(op["folder"], in: cat),
+                                                    before: try optionalEntry(op["before"], in: cat)))
+            case "renameSeparator":
+                let cat = try category(op["cat"])
+                config.renameSeparator(try entry(op["entry"], in: cat), in: cat, to: try string(op["name"]))
+            case "setTrackType":
+                guard let type = TrackType(rawValue: try string(op["type"])), case .bool(let on)? = op["on"] else {
+                    throw FixtureError(description: "setTrackType needs type and on")
+                }
+                config.setTrackType(type, category: try category(op["cat"]), on: on)
+            case "categoryIndex":
+                return config.categoryIndex(for: TrackType(rawValue: try string(op["type"]))).map { .number(Double($0)) } ?? .null
             case "addChain":
                 let cat = try category(op["cat"])
                 let id = config.addChain(named: try string(op["name"]), steps: try itemList(op["steps"]), to: cat,
@@ -198,7 +217,12 @@ extension SharedFixtureTests {
                 if case .array(let list)? = op["actions"] { actions = try list.map { try action($0) } }
                 let selection = BrowserSelection(folders: folders, items: try itemList(op["items"]), actions: actions)
                 let asFolders: Bool = { if case .bool(false)? = op["asFolders"] { return false } else { return true } }()
-                config.add(selection, to: cat, folder: try optionalEntry(op["folder"], in: cat), asFolders: asFolders)
+                if let before = op["before"] {   // null = at the end
+                    config.insert(selection, to: cat, folder: try optionalEntry(op["folder"], in: cat), asFolders: asFolders,
+                                  before: try optionalEntry(before, in: cat))
+                } else {
+                    config.add(selection, to: cat, folder: try optionalEntry(op["folder"], in: cat), asFolders: asFolders)
+                }
                 return .object(["pluginCount": .number(Double(selection.pluginCount)), "isEmpty": .bool(selection.isEmpty)])
             // ColorLabels
             case "setColor":
@@ -303,7 +327,7 @@ extension SharedFixtureTests {
     /// `{event, action, tab, filter, filterSelected, highlighted, page, pageSize, openFolder, rows}`, plus `tabs` at the
     /// start and `folderRows` for a "folderRows" event. Events: `{type: "tab", index}`, `{type: "key", key}`,
     /// `{type: "text", chars}` (one key per Character; action of the last), `{type: "page", page}`,
-    /// `{type: "pageSize", size}`, `{type: "openFolder", folder}`, `{type: "closeFolder"}`, `{type: "folderRows", folder}`.
+    /// `{type: "pageSize", size}`, `{type: "pageShape", columns, rows, columnMajor?}`, `{type: "openFolder", folder}`, `{type: "closeFolder"}`, `{type: "folderRows", folder}`.
     /// Folders are entry references in the selected tab's category.
     static func panelState(_ input: JSONValue) throws -> JSONValue {
         try withGerman {
@@ -353,6 +377,8 @@ extension SharedFixtureTests {
                 case "text": for ch in try string(event["chars"]) { action = state.handle(.character(ch)) }
                 case "page": state.page = try int(event["page"])
                 case "pageSize": state.pageSize = try int(event["size"])
+                case "pageShape": state.pageShape = PanelPage(columns: try int(event["columns"]), rows: try int(event["rows"]),
+                                                              columnMajor: event["columnMajor"] == .bool(true))
                 case "openFolder": state.openFolder(try script.entry(event["folder"], in: currentCategory()))
                 case "closeFolder": state.closeFolder()
                 case "folderRows":
@@ -381,7 +407,7 @@ extension SharedFixtureTests {
     }
 
     /// One of: `{order: [count, from, to]}`, `{size: [width, height]}`, `{grid: [columns, rows], set?: {columns?, rows?}}`,
-    /// `{list: …same}`, `{page: {columns, rows, columnMajor} | {style, grid, list}, slots: [[row, column]], positions: [slot]}`,
+    /// `{list: …same}`, `{separators: "xx-x", page}` (its layout with items 40, lines 14 and gaps 6 high), `{page: {columns, rows, columnMajor} | {style, grid, list}, slots: [[row, column]], positions: [slot]}`,
     /// `{config}` (decoded) → its panel layout settings.
     static func panelGrid(_ input: JSONValue) throws -> JSONValue {
         if case .array? = input["order"] {
@@ -406,6 +432,20 @@ extension SharedFixtureTests {
             if case .number(let v)? = input["set"]?["columns"] { l.columns = Int(v) }
             if case .number(let v)? = input["set"]?["rows"] { l.rows = Int(v) }
             return sizeJSON(columns: l.columns, rows: l.rows, pageSize: l.pageSize)
+        }
+        if let text = input["separators"] {   // "x" = entry, "-" = separator
+            let p = input["page"]
+            let l = PanelLayout(separators: try string(text).map { $0 == "-" },
+                                page: PanelPage(columns: try int(p?["columns"]), rows: try int(p?["rows"]), columnMajor: p?["columnMajor"] == .bool(true)))
+            return .object([
+                "pageCount": .number(Double(l.pageCount)),
+                "height": .number(l.height(itemHeight: 40, lineHeight: 14, spacing: 6)),
+                "cells": .array(l.cells.indices.map { i in
+                    let c = l.cells[i]
+                    let top = Int(l.top(i, itemHeight: 40, lineHeight: 14, spacing: 6))
+                    return .string("page \(c.page) column \(c.column) top \(top) " + (c.slot.map { "slot \($0)" } ?? "line"))
+                }),
+            ])
         }
         if let p = input["page"] {
             let page: PanelPage

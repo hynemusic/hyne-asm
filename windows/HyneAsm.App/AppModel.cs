@@ -27,6 +27,8 @@ sealed class AppModel
 
     public bool IsConnected { get; private set; }
     public HelloResult? Hello { get; private set; }
+    /// <summary>Kind of the track selected in Live; null = unknown (not connected, or a Live script before version 6).</summary>
+    public TrackType? TrackType { get; private set; }
     public bool PanelOpened { get; set; }
 
     /// <summary>Raised on the UI thread after any config, connection or plugin-list change.</summary>
@@ -55,6 +57,7 @@ sealed class AppModel
         Catalog.LoadCache();
         InvalidateSearchIndex();
         Client.SetConnectionHandler(c => ui.BeginInvoke(() => ConnectionChanged(c)));
+        Client.SetTrackHandler(t => ui.BeginInvoke(() => TrackType = t));
         Client.Start();
     }
 
@@ -198,11 +201,12 @@ sealed class AppModel
     async void ConnectionChanged(bool connected)
     {
         IsConnected = connected;
-        if (!connected) { Hello = null; Changed?.Invoke(); return; }
+        if (!connected) { Hello = null; TrackType = null; Changed?.Invoke(); return; }
         Changed?.Invoke();
         try
         {
             Hello = await Client.Hello();
+            TrackType = Hello.TrackType;
             Changed?.Invoke();
             await Catalog.Refresh();
         }

@@ -1082,6 +1082,61 @@
         "reply": "{\"id\":{id},\"ok\":true,\"result\":{\"items\":[{\"uri\":\"query:Plugins#VST3:Xfer\\/Serum\",\"name\":\"Serum \\u00e9\",\"source\":\"plugins\",\"path\":[\"VST3\"]}]}}\n"
       },
       "name": "escaped slash"
+    },
+    {
+      "expected": {
+        "request": {
+          "cmd": "hello"
+        },
+        "result": {
+          "capabilities": {
+            "moveDevice": false,
+            "multiSelect": false
+          },
+          "liveVersion": "12.4",
+          "scriptVersion": "6",
+          "trackType": "midi"
+        }
+      },
+      "input": {
+        "call": "hello",
+        "reply": {
+          "ok": true,
+          "result": {
+            "live_version": "12.4",
+            "script_version": "6",
+            "track_type": "midi"
+          }
+        }
+      },
+      "name": "hello: selected track midi"
+    },
+    {
+      "expected": {
+        "request": {
+          "cmd": "hello"
+        },
+        "result": {
+          "capabilities": {
+            "moveDevice": false,
+            "multiSelect": false
+          },
+          "liveVersion": "12.4",
+          "scriptVersion": "6"
+        }
+      },
+      "input": {
+        "call": "hello",
+        "reply": {
+          "ok": true,
+          "result": {
+            "live_version": "12.4",
+            "script_version": "6",
+            "track_type": "new-kind"
+          }
+        }
+      },
+      "name": "hello: selected track new-kind"
     }
   ]
 }

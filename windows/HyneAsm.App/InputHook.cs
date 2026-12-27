@@ -24,6 +24,8 @@ sealed class InputHook : IDisposable
     public Action<Native.POINT>? OnClickOutside;
     public Func<bool>? IsOverlayVisible;
     public Func<Native.POINT, bool>? IsPointInOverlay;
+    /// <summary>The quick search is open: arrows, Home/End and Del edit its text.</summary>
+    public Func<bool>? MovesTextCursor;
     public Func<PanelKeyBindings>? PanelBindings;
     public Action<PanelKey>? OnOverlayKey;
     /// <summary>Mac-format combo of a key pressed in Live; returns true to swallow it.</summary>
@@ -113,12 +115,14 @@ sealed class InputHook : IDisposable
         var combo = KeyTranslation.FromWindows((ushort)vk, mods);
         if (IsOverlayVisible?.Invoke() == true)
         {
-            var key = (combo != null ? PanelBindings?.Invoke().Key(combo) : null) ?? EditKey(vk, mods) ?? TextKey(info, mods);
+            var key = (MovesTextCursor?.Invoke() == true ? CursorKey(vk, mods) : null) ?? (combo != null ? PanelBindings?.Invoke().Key(combo) : null) ?? EditKey(vk, mods) ?? TextKey(info, mods);
             if (key is { } k) { OnOverlayKey?.Invoke(k); return true; }
         }
         if (combo != null && (mods & WinModifiers.Win) != 0 && Native.ProcessOf(Native.GetForegroundWindow()) == (uint)Environment.ProcessId)
             return OnOwnWindowKey?.Invoke(combo) ?? false;
-        if (!monitor.IsLiveFrontmost || combo == null) return false;
+        if (combo == null) return false;
+        monitor.Refresh();
+        if (!monitor.IsLiveFrontmost) return false;
         return OnShortcut?.Invoke(combo) ?? false;
     }
 
@@ -131,6 +135,23 @@ sealed class InputHook : IDisposable
             return PanelKey.Of((mods & WinModifiers.Shift) != 0 ? PanelKeyKind.DeleteToStart : PanelKeyKind.DeleteWord);
         if (vk == 'A' && ctrlOnly && (mods & WinModifiers.Shift) == 0) return PanelKey.Of(PanelKeyKind.SelectAll);
         return null;
+    }
+
+    /// <summary>Moving the text cursor like in any Windows text field: arrows, Ctrl + arrows by word, Home/End; Del deletes
+    /// forward. Shift is ignored (there is no partial selection).</summary>
+    static PanelKey? CursorKey(uint vk, WinModifiers mods)
+    {
+        var word = (mods & ~WinModifiers.Shift) == WinModifiers.Ctrl;
+        if (!word && (mods & ~WinModifiers.Shift) != WinModifiers.None) return null;
+        return vk switch
+        {
+            Native.VK_LEFT => PanelKey.Of(word ? PanelKeyKind.WordLeft : PanelKeyKind.Left),
+            Native.VK_RIGHT => PanelKey.Of(word ? PanelKeyKind.WordRight : PanelKeyKind.Right),
+            Native.VK_HOME => PanelKey.Of(PanelKeyKind.Home),
+            Native.VK_END => PanelKey.Of(PanelKeyKind.End),
+            Native.VK_DELETE when !word => PanelKey.Of(PanelKeyKind.DeleteForward),
+            _ => null,
+        };
     }
 
     /// <summary>Fixed panel keys: Backspace edits the filter, digits pick rows, everything printable filters.

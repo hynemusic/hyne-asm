@@ -180,6 +180,28 @@ Einstellungen bleiben erhalten.
 
 ## Changelog
 
+### Next version (not released yet)
+
+Update the Live script once for the category per kind of track: menu → **Install Live Script …**, then restart Live.
+
+- **A category per kind of track:** right-click a category in Settings → Library → **Open automatically for** → Audio,
+  MIDI, Group, Return or Master. The double right-click then opens the panel on that category. Nothing assigned: the
+  last used category, as before. No effect in LES mode.
+- **Separator lines** in categories, Favorites and folders, with or without a text (new button above the pads). In the
+  list a thin line, in the pad grid a line across the panel. The LES import keeps the `--` lines of your menu.
+- **Search by manufacturer:** “fabfilter” finds all FabFilter plugins, “fabfilter q” narrows them down. VST2 plugins
+  only when the manufacturer can be told from the name.
+- **Text cursor in the quick search:** arrows, click into the text, Ctrl+arrows (Mac also ⌥) by word, Home/End, Del.
+- **Drops land where you drop them** in Settings → Library: also several at once, inside folders and from
+  Finder/Explorer. A plugin that is already there moves to the new place.
+- Shortcuts check at every key press whether Live is in front, so the quick search should also open right after
+  switching back to Live.
+
+*Neu: Kategorie je Track-Art (Rechtsklick auf eine Kategorie → „Automatisch öffnen bei“; dafür einmal das Live-Script neu
+installieren und Live neu starten), Trennlinien mit oder ohne Text (auch aus dem LES-Import), Suche nach Hersteller,
+Textcursor in der Schnellsuche, Plugins landen in den Einstellungen genau dort, wo du sie ablegst. Die Tastenkürzel prüfen
+bei jedem Tastendruck, ob Live vorne ist.*
+
 ### 1.3.0
 
 **Panel & layout** (Settings → Customize, a new page)

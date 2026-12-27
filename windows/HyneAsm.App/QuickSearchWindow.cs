@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -84,25 +86,56 @@ sealed class QuickSearchWindow : Overlay
         var icon = new TextBlock { Text = "", FontFamily = Theme.Icons, FontSize = 18, Foreground = typing ? Theme.Accent : Theme.TextTertiary, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
         DockPanel.SetDock(icon, Dock.Left);
         line.Children.Add(icon);
-        var text = new TextBlock { FontSize = 20, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        if (typing)
-        {
-            text.Inlines.Add(new System.Windows.Documents.Run(state.Query)
-            {
-                Foreground = state.IsQuerySelected ? Theme.OnAccent : Theme.TextPrimary,
-                Background = state.IsQuerySelected ? Theme.Accent : Brushes.Transparent,
-            });
-            if (!state.IsQuerySelected) text.Inlines.Add(new System.Windows.Documents.Run("▏") { Foreground = Theme.Accent });
-        }
-        else
-        {
-            // Caret before the placeholder, like a real empty field.
-            text.Inlines.Add(new System.Windows.Documents.Run("▏") { Foreground = Theme.Accent });
-            text.Inlines.Add(new System.Windows.Documents.Run(Loc.T("Plugins und Presets suchen …", "Search plugins and presets …")) { Foreground = Theme.TextTertiary });
-        }
-        line.Children.Add(text);
+        line.Children.Add(QueryText());
         return line;
     }
+
+    const double QuerySize = 20;
+
+    /// <summary>The query with the text cursor where it stands; a click puts it there. A text wider than the field slides
+    /// so the cursor stays in view. Empty: the cursor before the placeholder, like a real field.</summary>
+    UIElement QueryText()
+    {
+        var chars = Text.Characters(state!.Query).ToList();
+        // Left edge of every character, and the end of the text.
+        var edges = new double[chars.Count + 1];
+        for (var i = 1; i <= chars.Count; i++) edges[i] = Measure(string.Concat(chars.Take(i)));
+        var typing = chars.Count > 0;
+        var text = new TextBlock
+        {
+            Text = typing ? state.Query : Loc.T("Plugins und Presets suchen …", "Search plugins and presets …"), FontSize = QuerySize, FontFamily = FontFamily,
+            Foreground = !typing ? Theme.TextTertiary : state.IsQuerySelected ? Theme.OnAccent : Theme.TextPrimary,
+            Background = state.IsQuerySelected ? Theme.Accent : Brushes.Transparent,
+        };
+        var caret = new Border { Width = 2, Height = 24, CornerRadius = new CornerRadius(1), Background = Theme.Accent, Visibility = state.IsQuerySelected ? Visibility.Hidden : Visibility.Visible };
+        var field = new Canvas { ClipToBounds = true, Background = Brushes.Transparent, Cursor = Cursors.IBeam };
+        field.Children.Add(text);
+        field.Children.Add(caret);
+        var slide = 0.0;
+        void Arrange()
+        {
+            var at = edges[Math.Min(state.Cursor, chars.Count)];
+            slide = Math.Max(0, at + 3 - field.ActualWidth);
+            text.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(text, (typing ? 0 : 4) - slide);
+            Canvas.SetTop(text, (field.ActualHeight - text.DesiredSize.Height) / 2);
+            Canvas.SetLeft(caret, at - slide);
+            Canvas.SetTop(caret, (field.ActualHeight - caret.Height) / 2);
+        }
+        field.SizeChanged += (_, _) => Arrange();
+        field.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            var x = e.GetPosition(field).X + slide;
+            state.PlaceCursor(Enumerable.Range(0, edges.Length).MinBy(i => Math.Abs(edges[i] - x)));
+            Render();
+        };
+        return field;
+    }
+
+    double Measure(string s) => new FormattedText(s, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+        new Typeface(FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), QuerySize, Brushes.Black, null,
+        TextOptions.GetTextFormattingMode(this), VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
 
     static UIElement Hint(string key, string text)
     {

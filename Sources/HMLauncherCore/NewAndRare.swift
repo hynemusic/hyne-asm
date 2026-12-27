@@ -79,7 +79,7 @@ public enum RarelyUsed {
         for category in config.categories {
             for e in category.entries {
                 let filed = e.isFolder ? (e.children ?? []).map { ($0, "\(category.name) / \(e.title)") } : [(e, category.name)]
-                for (entry, place) in filed where !kept.contains(entry.id) {
+                for (entry, place) in filed where !entry.isSeparator && !kept.contains(entry.id) {
                     let count = usage[usageKey(entry, index)] ?? 0
                     if count <= threshold {
                         result.append(RareEntry(entry: entry, categoryID: category.id, place: place, count: count))

@@ -125,7 +125,7 @@ public static class RarelyUsed
                     : new[] { (Entry: e, Place: category.Name) };
                 foreach (var (entry, place) in filed)
                 {
-                    if (kept.Contains(entry.Id)) continue;
+                    if (entry.IsSeparator || kept.Contains(entry.Id)) continue;
                     var count = usage.GetValueOrDefault(UsageKey(entry, index));
                     if (count <= threshold) result.Add(new RareEntry(SwiftJson.Clone(entry), category.Id, place, count));
                 }

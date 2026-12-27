@@ -26,6 +26,23 @@ final class BridgeClientTests: XCTestCase {
         XCTAssertEqual(hello.liveVersion, "12.4.16")
     }
 
+    /// Script version 6 tells the kind of the selected track by itself; other events and broken lines are skipped.
+    func testTrackEventsReachTheHandlerBetweenReplies() async throws {
+        let lock = NSLock()
+        var seen: [TrackType?] = []
+        await client.setTrackHandler { t in lock.withLock { seen.append(t) } }
+        server.respond = { ok($0, ["script_version": "6", "live_version": "12.4.16", "track_type": "return"]) }
+        let hello = try await client.hello()
+        XCTAssertEqual(hello.trackType, .return)
+        server.push(#"{"event":"track","type":"midi"}"# + "\n" + #"{"event":"other"}"# + "\nnot json\n"
+            + #"{"event":"track","type":null}"# + "\n" + #"{"event":"track","type":"master"}"# + "\n")
+        let all = await waitUntil { lock.withLock { seen.count == 3 } }
+        XCTAssertTrue(all)
+        XCTAssertEqual(lock.withLock { seen }, [.midi, nil, .master])
+        let again = try await client.hello()
+        XCTAssertEqual(again.scriptVersion, "6")
+    }
+
     func testLoadSuccess() async throws {
         var seen: [String: Any] = [:]
         server.respond = { seen = $0; return ok($0) }

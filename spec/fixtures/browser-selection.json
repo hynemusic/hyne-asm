@@ -1229,6 +1229,254 @@
         ]
       },
       "name": "unknown target folder adds nothing"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "children": [
+                  {
+                    "iconID": "generic",
+                    "id": "NEW-2",
+                    "name": "C",
+                    "path": [],
+                    "source": "plugins",
+                    "uri": "u:C"
+                  }
+                ],
+                "iconID": "folder",
+                "id": "NEW-3",
+                "name": "F",
+                "path": [],
+                "source": "plugins",
+                "uri": ""
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-4",
+                "name": "D",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:D"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-5",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "action": {
+                  "kind": "undo"
+                },
+                "iconID": "utility",
+                "id": "NEW-6",
+                "name": "Widerrufen",
+                "path": [],
+                "source": "plugins",
+                "uri": ""
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-7",
+                "name": "B",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:B"
+              }
+            ],
+            "id": "NEW-8",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-9",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          {
+            "isEmpty": false,
+            "pluginCount": 4
+          }
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "actions": [
+              {
+                "kind": "undo"
+              }
+            ],
+            "before": "B",
+            "cat": 1,
+            "folders": [
+              {
+                "items": [
+                  "C"
+                ],
+                "title": "F"
+              }
+            ],
+            "items": [
+              "D",
+              "A"
+            ],
+            "op": "addSelection"
+          }
+        ]
+      },
+      "name": "dropped in front of an entry: folders, items and actions together"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-2",
+                "name": "B",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:B"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-3",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-4",
+                "name": "C",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:C"
+              }
+            ],
+            "id": "NEW-5",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-6",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          {
+            "isEmpty": false,
+            "pluginCount": 2
+          }
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "before": null,
+            "cat": 1,
+            "items": [
+              "A",
+              "C"
+            ],
+            "op": "addSelection"
+          }
+        ]
+      },
+      "name": "dropped at the end: a known plugin moves there"
     }
   ]
 }

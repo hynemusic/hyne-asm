@@ -1108,6 +1108,121 @@
         "search": "zzz"
       },
       "name": "no match"
+    },
+    {
+      "expected": {
+        "formatLabels": [
+          "VST3",
+          "VST2",
+          "VST3",
+          "Live"
+        ],
+        "groups": [
+          {
+            "items": [
+              "q",
+              "l2"
+            ],
+            "title": "FabFilter"
+          }
+        ]
+      },
+      "input": {
+        "items": [
+          {
+            "name": "Pro-Q 3",
+            "path": [
+              "VST3",
+              "FabFilter"
+            ],
+            "source": "plugins",
+            "uri": "q"
+          },
+          {
+            "name": "FabFilter Pro-L 2",
+            "path": [
+              "VST",
+              "Local"
+            ],
+            "source": "plugins",
+            "uri": "l2"
+          },
+          {
+            "name": "Fabrik",
+            "path": [
+              "VST3",
+              "X"
+            ],
+            "source": "plugins",
+            "uri": "x"
+          },
+          {
+            "name": "EQ Eight",
+            "path": [],
+            "source": "audio_effects",
+            "uri": "eq"
+          }
+        ],
+        "search": "fabfilter"
+      },
+      "name": "search by manufacturer"
+    },
+    {
+      "expected": {
+        "formatLabels": [
+          "VST3",
+          "VST2",
+          "VST3",
+          "Live"
+        ],
+        "groups": [
+          {
+            "items": [
+              "q"
+            ],
+            "title": "FabFilter"
+          }
+        ]
+      },
+      "input": {
+        "items": [
+          {
+            "name": "Pro-Q 3",
+            "path": [
+              "VST3",
+              "FabFilter"
+            ],
+            "source": "plugins",
+            "uri": "q"
+          },
+          {
+            "name": "FabFilter Pro-L 2",
+            "path": [
+              "VST",
+              "Local"
+            ],
+            "source": "plugins",
+            "uri": "l2"
+          },
+          {
+            "name": "Fabrik",
+            "path": [
+              "VST3",
+              "X"
+            ],
+            "source": "plugins",
+            "uri": "x"
+          },
+          {
+            "name": "EQ Eight",
+            "path": [],
+            "source": "audio_effects",
+            "uri": "eq"
+          }
+        ],
+        "search": "fabfilter q"
+      },
+      "name": "search by manufacturer and name"
     }
   ]
 }

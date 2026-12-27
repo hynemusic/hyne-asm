@@ -45,7 +45,7 @@ public extension LauncherConfig {
         for e in moving {
             removeEntry(e.id, from: sourceID)
             let existing = Set(categories[t].entries.flatMap { $0.children ?? [$0] }.filter { !$0.isFolder }.map(\.uri))
-            if e.isFolder || !existing.contains(e.uri) { categories[t].entries.append(e) }
+            if e.isFolder || e.isSeparator || !existing.contains(e.uri) { categories[t].entries.append(e) }
         }
     }
 
@@ -56,7 +56,7 @@ public extension LauncherConfig {
         guard let c = categories.firstIndex(where: { $0.id == categoryID }) else { return nil }
         let wanted = Set(ids)
         let plugins = orderedEntryIDs(in: categoryID).filter(wanted.contains)
-            .compactMap { findEntry($0, in: categoryID) }.filter { !$0.isFolder }
+            .compactMap { findEntry($0, in: categoryID) }.filter { !$0.isFolder && !$0.isSeparator }
         guard let first = plugins.first else { return nil }
         // The folder goes where the first plugin sits at top level (or in front of the folder holding it).
         let moved = Set(plugins.map(\.id))

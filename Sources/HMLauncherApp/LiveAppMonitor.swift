@@ -21,6 +21,17 @@ final class LiveAppMonitor {
         }
     }
 
+    /// Asks the system instead of trusting the last notification: it can come after the first key press in Live.
+    /// `target`: the process a key event is on its way to.
+    func refresh(target: pid_t? = nil) {
+        let front = NSWorkspace.shared.frontmostApplication
+        if !Self.isLive(front), let target, target > 0, let app = NSRunningApplication(processIdentifier: target), Self.isLive(app) {
+            update(app)
+        } else {
+            update(front)
+        }
+    }
+
     private func update(_ app: NSRunningApplication?) {
         let live = Self.isLive(app)
         if live { livePID = app?.processIdentifier }

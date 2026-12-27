@@ -12,7 +12,7 @@ public struct QuickSearch {
     public static let maxResults = 30
     public static let maxSuggestions = 8
 
-    private let local: [(row: PanelRow, place: String, prepared: SearchMatcher.Prepared, order: Int)]
+    private let local: [(row: PanelRow, place: String, prepared: SearchMatcher.Prepared, vendor: SearchMatcher.Prepared?, order: Int)]
     private let index: SearchIndex
     private let favorites: [QuickResult]
     private let usage: [String: Int]
@@ -40,22 +40,22 @@ public struct QuickSearch {
         }
 
         var seen = Set<String>()
-        var local: [(PanelRow, String, SearchMatcher.Prepared, Int)] = []
+        var local: [(PanelRow, String, SearchMatcher.Prepared, SearchMatcher.Prepared?, Int)] = []
         for category in config.categories {
             for e in category.entries {
                 let filed: [(Entry, String)] = e.isFolder
                     ? (e.children ?? []).map { ($0, "\(category.name) / \(e.title)") }
                     : [(e, category.name)]
-                for (entry, place) in filed {
+                for (entry, place) in filed where !entry.isSeparator {
                     let r = row(entry)
                     guard seen.insert(r.usageKey).inserted else { continue }
-                    local.append((r, place, SearchMatcher.Prepared(r.title), local.count))
+                    local.append((r, place, SearchMatcher.Prepared(r.title), index.vendor(of: r), local.count))
                 }
             }
         }
         self.local = local
         let favoritesCategory = config.categories.first(where: \.isFavorites)
-        favorites = (favoritesCategory?.entries ?? []).filter { !$0.isFolder }
+        favorites = (favoritesCategory?.entries ?? []).filter { !$0.isFolder && !$0.isSeparator }
             .prefix(Self.maxSuggestions).map { QuickResult(row: row($0), place: favoritesCategory?.name) }
     }
 
@@ -74,7 +74,7 @@ public struct QuickSearch {
         let q = SearchMatcher.Prepared(query)
         let tags = SearchVocabulary.icons(for: query)
         // Ranking: match quality (name > typo > kind), then the user's insert count, then how well known it is.
-        let localHits = local.compactMap { l in SearchMatcher.score(l.prepared, q, iconID: l.row.iconID, tagIcons: tags).map { (l, $0) } }
+        let localHits = local.compactMap { l in SearchMatcher.score(l.prepared, q, vendor: l.vendor, iconID: l.row.iconID, tagIcons: tags).map { (l, $0) } }
             .sorted { a, b in
                 if a.1 != b.1 { return a.1 > b.1 }
                 if uses(a.0.row) != uses(b.0.row) { return uses(a.0.row) > uses(b.0.row) }
@@ -85,7 +85,7 @@ public struct QuickSearch {
         let shown = Set(localHits.map(\.row.usageKey))
         var global: [(row: PanelRow, score: Int, popularity: Int)] = []
         for (i, r) in index.globalRows.enumerated() where !shown.contains(r.usageKey) {
-            if let score = SearchMatcher.score(index.globalPrepared[i], q, iconID: r.iconID, tagIcons: tags) {
+            if let score = SearchMatcher.score(index.globalPrepared[i], q, vendor: index.globalVendors[i], iconID: r.iconID, tagIcons: tags) {
                 global.append((r, score, index.globalPopularity[i]))
             }
         }
@@ -123,6 +123,8 @@ public struct QuickSearchState {
     public var query: String { input.text }
     /// ⌘A selected the whole query (drawn highlighted; the next key replaces it).
     public var isQuerySelected: Bool { input.isAllSelected }
+    /// Where the text cursor stands, in characters from the start.
+    public var cursor: Int { input.cursor }
     public private(set) var highlighted = 0
     public private(set) var results: [QuickResult]
 
@@ -143,7 +145,7 @@ public struct QuickSearchState {
             guard results.indices.contains(highlighted), results[highlighted].row.isAvailable else { return .none }
             return .insert(results[highlighted].row)
         case .escape: return .close
-        case .left, .right, .tab: break
+        case .tab: break
         default:
             let before = query
             if input.apply(key), query != before {
@@ -153,6 +155,9 @@ public struct QuickSearchState {
         }
         return .none
     }
+
+    /// A click into the query text.
+    public mutating func placeCursor(at position: Int) { input.placeCursor(at: position) }
 
     public mutating func highlight(_ index: Int) {
         if results.indices.contains(index) { highlighted = index }

@@ -180,7 +180,9 @@ final class SharedFixtureTests: XCTestCase {
         let name = try string(input["name"]), query = try string(input["query"])
         let score: Int?
         if case .string(let icon)? = input["iconID"] {
-            score = SearchMatcher.score(SearchMatcher.Prepared(name), SearchMatcher.Prepared(query), iconID: icon,
+            let vendor: String? = { if case .string(let v)? = input["vendor"] { return v } else { return nil } }()
+            score = SearchMatcher.score(SearchMatcher.Prepared(name), SearchMatcher.Prepared(query),
+                                        vendor: vendor.map { SearchMatcher.Prepared($0) }, iconID: icon,
                                         tagIcons: SearchVocabulary.icons(for: query))
         } else {
             score = SearchMatcher.score(name, query)
@@ -320,6 +322,7 @@ final class SharedFixtureTests: XCTestCase {
         if let c = r.colorID { o["colorID"] = .string(c) }
         if let chain = r.chain { o["chain"] = .array(chain.map(JSONValue.string)) }
         if let a = r.action { o["action"] = .string(a.title) }
+        if r.isSeparator { o["separator"] = .bool(true) }
         return .object(o)
     }
 
@@ -401,6 +404,7 @@ final class SharedFixtureTests: XCTestCase {
     static let simpleKeys: [String: PanelKey] = [
         "backspace": .backspace, "left": .left, "right": .right, "tab": .tab, "up": .up, "down": .down,
         "return": .returnKey, "escape": .escape, "selectAll": .selectAll, "deleteWord": .deleteWord, "deleteToStart": .deleteToStart,
+        "wordLeft": .wordLeft, "wordRight": .wordRight, "home": .home, "end": .end, "deleteForward": .deleteForward,
     ]
 
     /// A key as fixture JSON: a name ("backspace", "selectAll" …), `{"digit": 4}` or `{"char": "é"}` (one Character).
@@ -430,14 +434,16 @@ final class SharedFixtureTests: XCTestCase {
         .object(["keyCode": .number(Double(c.keyCode)), "modifiers": .number(Double(c.modifiers.rawValue))])
     }
 
-    /// `{initial?, ops: [key | "deselect"]}` → `{steps: [{handled, text, selected}]}`; "handled" is null for "deselect".
+    /// `{initial?, ops: [key | "deselect" | {"place": n}]}` → `{steps: [{handled, text, selected, cursor}]}`; "handled" is null
+    /// for "deselect" and "place".
     static func textInput(_ input: JSONValue) throws -> JSONValue {
         var t = TextInput(try { if case .string(let s)? = input["initial"] { return s } else { return "" } }())
         guard case .array(let ops)? = input["ops"] else { throw FixtureError(description: "text.input needs ops") }
         let steps = try ops.map { op -> JSONValue in
             var handled = JSONValue.null
-            if case .string("deselect") = op { t.deselect() } else { handled = .bool(t.apply(try panelKey(op))) }
-            return .object(["handled": handled, "text": .string(t.text), "selected": .bool(t.isAllSelected)])
+            if case .string("deselect") = op { t.deselect() } else if let n = op["place"] { t.placeCursor(at: try int(n)) } else { handled = .bool(t.apply(try panelKey(op))) }
+            return .object(["handled": handled, "text": .string(t.text), "selected": .bool(t.isAllSelected),
+                            "cursor": .number(Double(t.cursor))])
         }
         return .object(["steps": .array(steps)])
     }

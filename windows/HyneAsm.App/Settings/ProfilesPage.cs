@@ -37,7 +37,7 @@ sealed class ProfilesPage : Page
         foreach (var p in c.Profiles)
         {
             var active = p.Id == c.ActiveProfileID;
-            var entries = (active ? c.Categories : p.Categories).Sum(x => x.Entries.Count);
+            var entries = (active ? c.Categories : p.Categories).Sum(x => x.Entries.Count(e => !e.IsSeparator));
             var lead = new Border
             {
                 Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = active ? Theme.Accent : Brushes.Transparent,

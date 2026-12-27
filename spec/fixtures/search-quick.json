@@ -2696,6 +2696,214 @@
         "usage": []
       },
       "name": "no usage: favorites"
+    },
+    {
+      "expected": [
+        {
+          "query": "fabfilter",
+          "results": [
+            {
+              "iconID": "limiter",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "FabFilter Pro-L 2",
+              "path": [
+                "VST",
+                "Local"
+              ],
+              "place": "Favorites",
+              "title": "My Limiter",
+              "uri": "l2",
+              "usageKey": "plugins|pro-l 2"
+            },
+            {
+              "iconID": "eq",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Pro-Q 3",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-Q 3",
+              "uri": "q",
+              "usageKey": "plugins|pro-q 3"
+            }
+          ]
+        },
+        {
+          "query": "fab",
+          "results": [
+            {
+              "iconID": "limiter",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "FabFilter Pro-L 2",
+              "path": [
+                "VST",
+                "Local"
+              ],
+              "place": "Favorites",
+              "title": "My Limiter",
+              "uri": "l2",
+              "usageKey": "plugins|pro-l 2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Fabrik",
+              "path": [
+                "VST3",
+                "X"
+              ],
+              "title": "Fabrik",
+              "uri": "x",
+              "usageKey": "plugins|fabrik"
+            },
+            {
+              "iconID": "eq",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Pro-Q 3",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-Q 3",
+              "uri": "q",
+              "usageKey": "plugins|pro-q 3"
+            }
+          ]
+        },
+        {
+          "query": "fabfilter pro q",
+          "results": [
+            {
+              "iconID": "eq",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Pro-Q 3",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-Q 3",
+              "uri": "q",
+              "usageKey": "plugins|pro-q 3"
+            }
+          ]
+        },
+        {
+          "query": "line",
+          "results": []
+        },
+        {
+          "query": "",
+          "results": [
+            {
+              "iconID": "limiter",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "FabFilter Pro-L 2",
+              "path": [
+                "VST",
+                "Local"
+              ],
+              "place": "Favorites",
+              "title": "My Limiter",
+              "uri": "l2",
+              "usageKey": "plugins|pro-l 2"
+            }
+          ]
+        }
+      ],
+      "input": {
+        "config": {
+          "categories": [
+            {
+              "entries": [
+                {
+                  "iconID": "generic",
+                  "id": "00000000-0000-0000-0000-000000000011",
+                  "name": "Line",
+                  "path": [],
+                  "separator": true,
+                  "source": "plugins",
+                  "uri": ""
+                },
+                {
+                  "displayName": "My Limiter",
+                  "iconID": "limiter",
+                  "id": "00000000-0000-0000-0000-000000000012",
+                  "name": "FabFilter Pro-L 2",
+                  "path": [
+                    "VST",
+                    "Local"
+                  ],
+                  "source": "plugins",
+                  "uri": "l2"
+                }
+              ],
+              "id": "00000000-0000-0000-0000-000000000001",
+              "isFavorites": true,
+              "name": "Favorites"
+            }
+          ],
+          "version": 4
+        },
+        "items": [
+          {
+            "name": "Pro-Q 3",
+            "path": [
+              "VST3",
+              "FabFilter"
+            ],
+            "source": "plugins",
+            "uri": "q"
+          },
+          {
+            "name": "FabFilter Pro-L 2",
+            "path": [
+              "VST",
+              "Local"
+            ],
+            "source": "plugins",
+            "uri": "l2"
+          },
+          {
+            "name": "Fabrik",
+            "path": [
+              "VST3",
+              "X"
+            ],
+            "source": "plugins",
+            "uri": "x"
+          },
+          {
+            "name": "EQ Eight",
+            "path": [],
+            "source": "audio_effects",
+            "uri": "eq"
+          }
+        ],
+        "queries": [
+          "fabfilter",
+          "fab",
+          "fabfilter pro q",
+          "line",
+          ""
+        ],
+        "usage": []
+      },
+      "name": "manufacturer, separators left out"
     }
   ]
 }

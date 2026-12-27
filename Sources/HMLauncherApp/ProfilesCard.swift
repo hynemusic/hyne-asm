@@ -48,7 +48,7 @@ struct ProfilesCard: View {
 
     private func row(_ profile: Profile) -> some View {
         let active = profile.id == model.config.activeProfileID
-        let entries = (active ? model.config.categories : profile.categories).reduce(0) { $0 + $1.entries.count }
+        let entries = (active ? model.config.categories : profile.categories).reduce(0) { $0 + $1.entries.filter { !$0.isSeparator }.count }
         return HStack(spacing: DS.Space.m) {
             Image(systemName: active ? "checkmark.circle.fill" : "circle")
                 .font(.system(size: 15)).foregroundColor(active ? .accent : DS.textTertiary)

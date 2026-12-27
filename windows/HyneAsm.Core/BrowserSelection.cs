@@ -37,24 +37,36 @@ public sealed partial record LauncherConfig
     /// single items go to the top level. Otherwise everything is added loose.</para>
     /// <para><paramref name="folder"/>: dropped into an existing folder — everything goes in there (folders can't nest).</para>
     /// Plugins the target already holds are skipped.</summary>
-    public void Add(BrowserSelection selection, Guid categoryID, Guid? folder = null, bool asFolders = true)
+    public void Add(BrowserSelection selection, Guid categoryID, Guid? folder = null, bool asFolders = true) =>
+        AddAll(selection, categoryID, folder, asFolders);
+
+    /// <summary>Drag &amp; drop: like <see cref="Add"/>, but everything lands together in front of <paramref name="anchor"/>
+    /// (an entry of the target; null = at its end). What the target already holds moves there. Swift <c>insert(_:to:folder:asFolders:before:)</c>.</summary>
+    public void InsertSelection(BrowserSelection selection, Guid categoryID, Guid? folder, Guid? anchor, bool asFolders = true) =>
+        Place(AddAll(selection, categoryID, folder, asFolders), folder, anchor, categoryID);
+
+    List<Guid> AddAll(BrowserSelection selection, Guid categoryID, Guid? folder, bool asFolders)
     {
         var inFolders = new HashSet<string>(selection.Folders.SelectMany(f => f.Items.Select(i => i.Uri)), Text.Canonical);
         var loose = selection.Items.Where(i => !inFolders.Contains(i.Uri)).ToList();
+        var ids = new List<Guid?>();
         if (folder != null || !asFolders)
         {
-            foreach (var item in selection.Folders.SelectMany(f => f.Items).Concat(loose)) AddEntry(item, categoryID, folder);
-            foreach (var action in selection.Actions) AddAction(action, categoryID, folder);
-            return;
+            foreach (var item in selection.Folders.SelectMany(f => f.Items).Concat(loose)) ids.Add(AddEntry(item, categoryID, folder));
         }
-        foreach (var f in selection.Folders)
+        else
         {
-            var existing = Categories.FirstOrDefault(c => c.Id == categoryID)?.Entries
-                .FirstOrDefault(e => e.IsFolder && Text.Equal(e.Title, f.Title))?.Id;
-            var id = existing ?? AddFolder(f.Title, categoryID);
-            foreach (var item in f.Items) AddEntry(item, categoryID, id);
+            foreach (var f in selection.Folders)
+            {
+                var existing = Categories.FirstOrDefault(c => c.Id == categoryID)?.Entries
+                    .FirstOrDefault(e => e.IsFolder && Text.Equal(e.Title, f.Title))?.Id;
+                var id = existing ?? AddFolder(f.Title, categoryID);
+                foreach (var item in f.Items) AddEntry(item, categoryID, id);
+                ids.Add(id);
+            }
+            foreach (var item in loose) ids.Add(AddEntry(item, categoryID));
         }
-        foreach (var item in loose) AddEntry(item, categoryID);
-        foreach (var action in selection.Actions) AddAction(action, categoryID);
+        foreach (var action in selection.Actions) ids.Add(AddAction(action, categoryID, folder));
+        return ids.OfType<Guid>().ToList();
     }
 }

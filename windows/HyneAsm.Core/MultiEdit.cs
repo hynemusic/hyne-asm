@@ -46,7 +46,7 @@ public sealed partial record LauncherConfig
             RemoveEntry(e.Id, fromCategory);
             var existing = new HashSet<string>(Categories[t].Entries.SelectMany(x => x.Children ?? new List<Entry> { x })
                 .Where(x => !x.IsFolder).Select(x => x.Uri), Text.Canonical);
-            if (e.IsFolder || !existing.Contains(e.Uri)) Categories[t].Entries.Add(e);
+            if (e.IsFolder || e.IsSeparator || !existing.Contains(e.Uri)) Categories[t].Entries.Add(e);
         }
     }
 
@@ -57,7 +57,7 @@ public sealed partial record LauncherConfig
         if (IndexOf(categoryID) is not { } c) return null;
         var wanted = new HashSet<Guid>(ids);
         var plugins = OrderedEntryIDs(categoryID).Where(wanted.Contains).Select(id => FindEntry(id, categoryID)).OfType<Entry>()
-            .Where(e => !e.IsFolder).ToList();
+            .Where(e => !e.IsFolder && !e.IsSeparator).ToList();
         if (plugins.Count == 0) return null;
         var first = plugins[0];
         // The folder goes where the first plugin sits at top level (or in front of the folder holding it).

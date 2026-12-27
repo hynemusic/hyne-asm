@@ -7,6 +7,7 @@ from .browser_index import BrowserIndex
 from .loader import Loader
 from .protocol import handle_request
 from .server import LineServer
+from .track_type import TrackWatcher
 
 PORT = 47820
 
@@ -21,6 +22,7 @@ class ASMbridge(ControlSurface):
         self._index = BrowserIndex(self._browser)
         self._song = self.song()
         self._loader = Loader(self._song, self._browser)
+        self._tracks = TrackWatcher(self._song)
         self._server = None
         try:
             self._server = LineServer("127.0.0.1", PORT)
@@ -45,3 +47,6 @@ class ASMbridge(ControlSurface):
                 req = None
             self._server.send(conn, handle_request(req, self._index, self._browser, self._live_version,
                                                          loader=self._loader, song=self._song))
+        event = self._tracks.poll()
+        if event is not None:
+            self._server.broadcast(event)

@@ -949,6 +949,291 @@
         }
       },
       "name": "shown grid keeps its size"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 1 top 0 slot 1",
+          "page 0 column 0 top 46 slot 2",
+          "page 0 column 1 top 46 slot 3",
+          "page 1 column 0 top 0 slot 0"
+        ],
+        "height": 86,
+        "pageCount": 2
+      },
+      "input": {
+        "page": {
+          "columnMajor": false,
+          "columns": 2,
+          "rows": 2
+        },
+        "separators": "xxxxx"
+      },
+      "name": "layout grid without lines"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 1 top 0 slot 1",
+          "page 0 column 0 top 46 line",
+          "page 0 column 0 top 66 slot 2",
+          "page 0 column 1 top 66 slot 3",
+          "page 0 column 2 top 66 slot 4",
+          "page 0 column 0 top 112 slot 5"
+        ],
+        "height": 152,
+        "pageCount": 1
+      },
+      "input": {
+        "page": {
+          "columnMajor": false,
+          "columns": 3,
+          "rows": 3
+        },
+        "separators": "xx-xxxx"
+      },
+      "name": "layout grid: a line starts a new row"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 1 top 0 slot 1",
+          "page 0 column 2 top 0 slot 2",
+          "page 0 column 0 top 46 line",
+          "page 0 column 0 top 66 slot 3"
+        ],
+        "height": 152,
+        "pageCount": 1
+      },
+      "input": {
+        "page": {
+          "columnMajor": false,
+          "columns": 3,
+          "rows": 3
+        },
+        "separators": "xxx-x"
+      },
+      "name": "layout grid: a line after a full row"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 1 top 0 slot 1",
+          "page 0 column 0 top 46 slot 2",
+          "page 0 column 1 top 46 slot 3",
+          "page 1 column 0 top 0 line",
+          "page 1 column 0 top 20 slot 0"
+        ],
+        "height": 106,
+        "pageCount": 2
+      },
+      "input": {
+        "page": {
+          "columnMajor": false,
+          "columns": 2,
+          "rows": 2
+        },
+        "separators": "xxxx-x"
+      },
+      "name": "layout grid: a full page sends the line on"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 1 top 0 slot 1",
+          "page 0 column 0 top 46 slot 2",
+          "page 1 column 0 top 0 line",
+          "page 1 column 0 top 20 slot 0"
+        ],
+        "height": 106,
+        "pageCount": 2
+      },
+      "input": {
+        "page": {
+          "columnMajor": false,
+          "columns": 2,
+          "rows": 2
+        },
+        "separators": "xxx-x"
+      },
+      "name": "layout grid: a line in the last row fills the page"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 line",
+          "page 0 column 0 top 20 slot 0",
+          "page 0 column 0 top 66 line",
+          "page 0 column 0 top 86 line",
+          "page 0 column 0 top 106 slot 1",
+          "page 1 column 0 top 0 line"
+        ],
+        "height": 192,
+        "pageCount": 2
+      },
+      "input": {
+        "page": {
+          "columnMajor": false,
+          "columns": 3,
+          "rows": 3
+        },
+        "separators": "-x--x-"
+      },
+      "name": "layout grid: lines first, double and last"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 line",
+          "page 0 column 0 top 20 line",
+          "page 1 column 0 top 0 line",
+          "page 1 column 0 top 20 line",
+          "page 2 column 0 top 0 line",
+          "page 2 column 0 top 20 slot 0"
+        ],
+        "height": 126,
+        "pageCount": 3
+      },
+      "input": {
+        "page": {
+          "columnMajor": false,
+          "columns": 2,
+          "rows": 2
+        },
+        "separators": "-----x"
+      },
+      "name": "layout grid: a run of lines"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 0 top 46 slot 1",
+          "page 0 column 0 top 92 line",
+          "page 0 column 0 top 112 slot 2",
+          "page 1 column 0 top 0 slot 0"
+        ],
+        "height": 152,
+        "pageCount": 2
+      },
+      "input": {
+        "page": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 3
+        },
+        "separators": "xx-xx"
+      },
+      "name": "layout list: a line in the column"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 0 top 46 slot 1",
+          "page 0 column 0 top 92 slot 2",
+          "page 0 column 1 top 0 line",
+          "page 0 column 1 top 20 slot 3",
+          "page 0 column 1 top 66 slot 4",
+          "page 0 column 1 top 112 slot 5"
+        ],
+        "height": 152,
+        "pageCount": 1
+      },
+      "input": {
+        "page": {
+          "columnMajor": true,
+          "columns": 2,
+          "rows": 3
+        },
+        "separators": "xxx-xxx"
+      },
+      "name": "layout list: a full column sends the line on"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 0 top 46 slot 1",
+          "page 1 column 0 top 0 line",
+          "page 1 column 0 top 20 slot 0",
+          "page 1 column 0 top 66 slot 1",
+          "page 2 column 0 top 0 line",
+          "page 2 column 0 top 20 slot 0"
+        ],
+        "height": 106,
+        "pageCount": 3
+      },
+      "input": {
+        "page": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 2
+        },
+        "separators": "xx-xx-x"
+      },
+      "name": "layout list: next page"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 slot 0",
+          "page 0 column 0 top 46 slot 1",
+          "page 0 column 1 top 0 slot 2",
+          "page 0 column 1 top 46 slot 3",
+          "page 1 column 0 top 0 slot 0"
+        ],
+        "height": 86,
+        "pageCount": 2
+      },
+      "input": {
+        "page": {
+          "columnMajor": true,
+          "columns": 2,
+          "rows": 2
+        },
+        "separators": "xxxxx"
+      },
+      "name": "layout list without lines"
+    },
+    {
+      "expected": {
+        "cells": [
+          "page 0 column 0 top 0 line"
+        ],
+        "height": 178,
+        "pageCount": 1
+      },
+      "input": {
+        "page": {
+          "columnMajor": true,
+          "columns": 1,
+          "rows": 4
+        },
+        "separators": "-"
+      },
+      "name": "layout only a line"
+    },
+    {
+      "expected": {
+        "cells": [],
+        "height": 132,
+        "pageCount": 1
+      },
+      "input": {
+        "page": {
+          "columnMajor": false,
+          "columns": 3,
+          "rows": 3
+        },
+        "separators": ""
+      },
+      "name": "layout nothing"
     }
   ]
 }

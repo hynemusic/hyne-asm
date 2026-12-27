@@ -119,6 +119,28 @@ public static partial class Fixtures
                     c.AddEntry(Item(op["item"]), cat, OptionalEntry(op["folder"], cat));
                     break;
                 }
+                case "insertEntries":
+                {
+                    var cat = Category(op["cat"]);
+                    c.InsertEntries(ItemList(op["items"]), cat, OptionalEntry(op["folder"], cat), OptionalEntry(op["before"], cat));
+                    break;
+                }
+                case "addSeparator":
+                {
+                    var cat = Category(op["cat"]);
+                    return Bind(op, c.AddSeparator(cat, OptionalString(op["name"]) ?? "", OptionalEntry(op["folder"], cat), OptionalEntry(op["before"], cat)));
+                }
+                case "renameSeparator":
+                {
+                    var cat = Category(op["cat"]);
+                    c.RenameSeparator(Entry(op["entry"], cat), cat, Str(op["name"]));
+                    break;
+                }
+                case "setTrackType":
+                    c.SetTrackType(Decode<TrackType>(op["type"]), Category(op["cat"]), op["on"]!.GetValue<bool>());
+                    break;
+                case "categoryIndex":
+                    return c.CategoryIndex(Enum.TryParse<TrackType>(Str(op["type"]), true, out var kind) ? kind : null) is { } at ? JsonValue.Create(at) : null;
                 case "addChain":
                 {
                     var cat = Category(op["cat"]);
@@ -225,7 +247,9 @@ public static partial class Fixtures
                         .Select(f => new BrowserSelection.Folder(Str(f!["title"]), ItemList(f["items"])));
                     var actions = (op["actions"] as JsonArray ?? new JsonArray()).Select(Action);
                     var selection = new BrowserSelection(folders, ItemList(op["items"]), actions);
-                    c.Add(selection, cat, OptionalEntry(op["folder"], cat), asFolders: !IsFalse(op["asFolders"]));
+                    if (op.AsObject().ContainsKey("before"))   // null = at the end
+                        c.InsertSelection(selection, cat, OptionalEntry(op["folder"], cat), OptionalEntry(op["before"], cat), !IsFalse(op["asFolders"]));
+                    else c.Add(selection, cat, OptionalEntry(op["folder"], cat), asFolders: !IsFalse(op["asFolders"]));
                     return new JsonObject { ["pluginCount"] = selection.PluginCount, ["isEmpty"] = selection.IsEmpty };
                 }
                 // ColorLabels
@@ -348,6 +372,7 @@ public static partial class Fixtures
                     break;
                 case "page": state.Page = Int(ev["page"]); break;
                 case "pageSize": state.PageSize = Int(ev["size"]); break;
+                case "pageShape": state.PageShape = new PanelPage(Int(ev["columns"]), Int(ev["rows"]), IsTrue(ev["columnMajor"])); break;
                 case "openFolder": state.OpenFolder(script.Entry(ev["folder"], CurrentCategory())); break;
                 case "closeFolder": state.CloseFolder(); break;
                 case "folderRows":
@@ -398,6 +423,17 @@ public static partial class Fixtures
             if (input["set"]?["columns"] is JsonNode sc) l.Columns = Int(sc);
             if (input["set"]?["rows"] is JsonNode sr) l.Rows = Int(sr);
             return SizeJSON(l.Columns, l.Rows, l.PageSize);
+        }
+        if (input["separators"] is JsonNode text)   // "x" = entry, "-" = separator
+        {
+            var shape = input["page"]!;
+            var l = new PanelLayout(Str(text).Select(ch => ch == '-'), new PanelPage(Int(shape["columns"]), Int(shape["rows"]), IsTrue(shape["columnMajor"])));
+            return new JsonObject
+            {
+                ["pageCount"] = l.PageCount, ["height"] = l.Height(40, 14, 6),
+                ["cells"] = Strings(l.Cells.Select((c, i) =>
+                    $"page {c.Page} column {c.Column} top {(int)l.Top(i, 40, 14, 6)} " + (c.Slot is { } s ? "slot " + s : "line"))),
+            };
         }
         if (input["page"] is JsonObject p)
         {

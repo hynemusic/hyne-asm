@@ -12464,6 +12464,3047 @@
         ]
       },
       "name": "categories off: search still finds plugins of the other categories"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1,
+          "tabs": [
+            "Favorites",
+            "Instruments",
+            "Effects"
+          ]
+        },
+        {
+          "action": "insert plugins|a",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "insert plugins|b",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "insert plugins|c",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 0,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 2,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 3,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "insert plugins|c",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 3,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "key": {
+              "digit": 1
+            },
+            "type": "key"
+          },
+          {
+            "key": {
+              "digit": 2
+            },
+            "type": "key"
+          },
+          {
+            "key": {
+              "digit": 3
+            },
+            "type": "key"
+          },
+          {
+            "key": "down",
+            "type": "key"
+          },
+          {
+            "key": "down",
+            "type": "key"
+          },
+          {
+            "key": "down",
+            "type": "key"
+          },
+          {
+            "key": "return",
+            "type": "key"
+          }
+        ],
+        "installed": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "name": "One",
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "op": "addSeparator"
+          },
+          {
+            "as": "f",
+            "cat": 1,
+            "name": "F",
+            "op": "addFolder"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "D",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "E",
+            "op": "addEntry"
+          }
+        ],
+        "selectedTab": 1
+      },
+      "name": "separators: digits, arrows and Return skip them"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-3"
+            }
+          ],
+          "tab": 1,
+          "tabs": [
+            "Favorites",
+            "Instruments",
+            "Effects"
+          ]
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 1,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 3,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 3,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 1,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 1,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-3"
+            }
+          ],
+          "tab": 1
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "key": "up",
+            "type": "key"
+          },
+          {
+            "key": "down",
+            "type": "key"
+          },
+          {
+            "key": "down",
+            "type": "key"
+          },
+          {
+            "key": "up",
+            "type": "key"
+          },
+          {
+            "key": "up",
+            "type": "key"
+          }
+        ],
+        "installed": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "name": "One",
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "op": "addSeparator"
+          }
+        ],
+        "selectedTab": 1
+      },
+      "name": "separators: up, first and last row"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            }
+          ],
+          "tab": 1,
+          "tabs": [
+            "Favorites",
+            "Instruments",
+            "Effects"
+          ]
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            }
+          ],
+          "tab": 1
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "key": "down",
+            "type": "key"
+          },
+          {
+            "key": "up",
+            "type": "key"
+          },
+          {
+            "key": "return",
+            "type": "key"
+          },
+          {
+            "key": {
+              "digit": 1
+            },
+            "type": "key"
+          }
+        ],
+        "installed": [],
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "op": "addSeparator"
+          }
+        ],
+        "selectedTab": 1
+      },
+      "name": "separators: only lines, nothing to highlight"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            }
+          ],
+          "tab": 1,
+          "tabs": [
+            "Favorites",
+            "Instruments",
+            "Effects"
+          ]
+        },
+        {
+          "action": null,
+          "event": "pageShape",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": null,
+          "event": "pageSize",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 4,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "insert plugins|b",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 4,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 4,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": null,
+          "event": "page",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 1,
+          "pageSize": 4,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "insert plugins|d",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 1,
+          "pageSize": 4,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            }
+          ],
+          "tab": 1
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "columns": 2,
+            "rows": 2,
+            "type": "pageShape"
+          },
+          {
+            "size": 4,
+            "type": "pageSize"
+          },
+          {
+            "key": {
+              "digit": 2
+            },
+            "type": "key"
+          },
+          {
+            "key": {
+              "digit": 4
+            },
+            "type": "key"
+          },
+          {
+            "page": 1,
+            "type": "page"
+          },
+          {
+            "key": {
+              "digit": 1
+            },
+            "type": "key"
+          }
+        ],
+        "installed": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "name": "One",
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "item": "D",
+            "op": "addEntry"
+          }
+        ],
+        "selectedTab": 1
+      },
+      "name": "separators: grid pages break at a line"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1,
+          "tabs": [
+            "Favorites",
+            "Instruments",
+            "Effects"
+          ]
+        },
+        {
+          "action": "none",
+          "event": "text",
+          "filter": "one",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "one",
+          "filterSelected": true,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": null,
+          "event": "folderRows",
+          "filter": "",
+          "filterSelected": false,
+          "folderRows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-4"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "E",
+              "path": [],
+              "title": "E",
+              "uri": "u:E",
+              "usageKey": "plugins|e"
+            }
+          ],
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "A",
+              "path": [],
+              "title": "A",
+              "uri": "u:A",
+              "usageKey": "plugins|a"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "One",
+              "path": [],
+              "separator": true,
+              "title": "One",
+              "uri": "",
+              "usageKey": "separator:NEW-1"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "B",
+              "path": [],
+              "title": "B",
+              "uri": "u:B",
+              "usageKey": "plugins|b"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "C",
+              "path": [],
+              "title": "C",
+              "uri": "u:C",
+              "usageKey": "plugins|c"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-2"
+            },
+            {
+              "childCount": 2,
+              "folderID": "NEW-3",
+              "iconID": "folder",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "F",
+              "path": [],
+              "title": "F",
+              "uri": "",
+              "usageKey": "folder:NEW-3"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": null,
+          "event": "openFolder",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": "F",
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-4"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "E",
+              "path": [],
+              "title": "E",
+              "uri": "u:E",
+              "usageKey": "plugins|e"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 0,
+          "openFolder": "F",
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-4"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "E",
+              "path": [],
+              "title": "E",
+              "uri": "u:E",
+              "usageKey": "plugins|e"
+            }
+          ],
+          "tab": 1
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": 2,
+          "openFolder": "F",
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "D",
+              "path": [],
+              "title": "D",
+              "uri": "u:D",
+              "usageKey": "plugins|d"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": false,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "",
+              "path": [],
+              "separator": true,
+              "title": "",
+              "uri": "",
+              "usageKey": "separator:NEW-4"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "E",
+              "path": [],
+              "title": "E",
+              "uri": "u:E",
+              "usageKey": "plugins|e"
+            }
+          ],
+          "tab": 1
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "chars": "one",
+            "type": "text"
+          },
+          {
+            "key": "selectAll",
+            "type": "key"
+          },
+          {
+            "key": "backspace",
+            "type": "key"
+          },
+          {
+            "folder": "F",
+            "type": "folderRows"
+          },
+          {
+            "folder": "F",
+            "type": "openFolder"
+          },
+          {
+            "key": "down",
+            "type": "key"
+          },
+          {
+            "key": "down",
+            "type": "key"
+          }
+        ],
+        "installed": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "name": "One",
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "op": "addSeparator"
+          },
+          {
+            "as": "f",
+            "cat": 1,
+            "name": "F",
+            "op": "addFolder"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "D",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "E",
+            "op": "addEntry"
+          }
+        ],
+        "selectedTab": 1
+      },
+      "name": "separators: gone while searching, in a folder and its side list"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [],
+          "tab": 0,
+          "tabs": [
+            "Favorites",
+            "Instruments",
+            "Effects"
+          ]
+        },
+        {
+          "action": "none",
+          "event": "text",
+          "filter": "ab",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [],
+          "tab": 0
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "ab",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [],
+          "tab": 0
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "ab",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [],
+          "tab": 0
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "ab",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [],
+          "tab": 0
+        },
+        {
+          "action": "none",
+          "event": "key",
+          "filter": "ab",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [],
+          "tab": 0
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "chars": "ab",
+            "type": "text"
+          },
+          {
+            "key": "home",
+            "type": "key"
+          },
+          {
+            "key": "wordLeft",
+            "type": "key"
+          },
+          {
+            "key": "deleteForward",
+            "type": "key"
+          },
+          {
+            "key": "end",
+            "type": "key"
+          }
+        ],
+        "installed": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ],
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        }
+      },
+      "name": "cursor keys do nothing in the filter"
+    },
+    {
+      "expected": [
+        {
+          "action": null,
+          "event": "start",
+          "filter": "",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "eq",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Pro-Q 3",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-Q 3",
+              "uri": "q",
+              "usageKey": "plugins|pro-q 3"
+            }
+          ],
+          "tab": 0,
+          "tabs": [
+            "Favorites",
+            "Instruments",
+            "Effects"
+          ]
+        },
+        {
+          "action": "none",
+          "event": "text",
+          "filter": "fab",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "eq",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Pro-Q 3",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-Q 3",
+              "uri": "q",
+              "usageKey": "plugins|pro-q 3"
+            },
+            {
+              "iconID": "generic",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Fabrik",
+              "path": [
+                "VST3",
+                "Other"
+              ],
+              "title": "Fabrik",
+              "uri": "n",
+              "usageKey": "plugins|fabrik"
+            },
+            {
+              "iconID": "limiter",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Pro-L 2",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-L 2",
+              "uri": "l",
+              "usageKey": "plugins|pro-l 2"
+            }
+          ],
+          "tab": 0
+        },
+        {
+          "action": "none",
+          "event": "text",
+          "filter": "fabfilter l",
+          "filterSelected": false,
+          "highlighted": null,
+          "openFolder": null,
+          "page": 0,
+          "pageSize": 9,
+          "rows": [
+            {
+              "iconID": "limiter",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Pro-L 2",
+              "path": [
+                "VST3",
+                "FabFilter"
+              ],
+              "title": "Pro-L 2",
+              "uri": "l",
+              "usageKey": "plugins|pro-l 2"
+            }
+          ],
+          "tab": 0
+        }
+      ],
+      "input": {
+        "events": [
+          {
+            "chars": "fab",
+            "type": "text"
+          },
+          {
+            "chars": "filter l",
+            "type": "text"
+          }
+        ],
+        "installed": [
+          "q",
+          "l",
+          "n"
+        ],
+        "items": {
+          "l": {
+            "name": "Pro-L 2",
+            "path": [
+              "VST3",
+              "FabFilter"
+            ],
+            "uri": "l"
+          },
+          "n": {
+            "name": "Fabrik",
+            "path": [
+              "VST3",
+              "Other"
+            ],
+            "uri": "n"
+          },
+          "q": {
+            "name": "Pro-Q 3",
+            "path": [
+              "VST3",
+              "FabFilter"
+            ],
+            "uri": "q"
+          }
+        },
+        "ops": [
+          {
+            "cat": 0,
+            "item": "q",
+            "op": "addEntry"
+          }
+        ]
+      },
+      "name": "search by manufacturer: name hits first"
     }
   ]
 }

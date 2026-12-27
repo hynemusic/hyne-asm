@@ -10,6 +10,10 @@ public final class SearchIndex: @unchecked Sendable {
     /// One row per plugin in its best format, alphabetical, icon guessed, colour resolved, marked as a global hit.
     public let globalRows: [PanelRow]
     public let globalPrepared: [SearchMatcher.Prepared]
+    /// Manufacturer per global row; nil for Live's own devices, presets and VST2 plugins that don't name theirs.
+    public let globalVendors: [SearchMatcher.Prepared?]
+    private let vendors: [String]
+    private let vendorPrepared: [String: SearchMatcher.Prepared]
     /// `Popularity.score` per global row (tie-break after the user's own counts).
     public let globalPopularity: [Int]
     private let rowIndexByKey: [String: Int]
@@ -39,10 +43,24 @@ public final class SearchIndex: @unchecked Sendable {
             }
         globalRows = rows
         globalPrepared = rows.map { SearchMatcher.Prepared($0.title) }
+        let vendors = PluginGrouping.knownVendors(items)
+        let prepared = Dictionary(uniqueKeysWithValues: vendors.map { ($0, SearchMatcher.Prepared($0)) })
+        self.vendors = vendors
+        vendorPrepared = prepared
+        globalVendors = rows.map { Self.vendor(of: $0, vendors, prepared) }
         globalPopularity = rows.map { Popularity.score($0.title) }
         var byKey: [String: Int] = [:]
         for (i, r) in rows.enumerated() where byKey[r.usageKey] == nil { byKey[r.usageKey] = i }
         rowIndexByKey = byKey
+    }
+
+    /// The manufacturer of a menu row, for the search.
+    public func vendor(of row: PanelRow) -> SearchMatcher.Prepared? { Self.vendor(of: row, vendors, vendorPrepared) }
+
+    private static func vendor(of row: PanelRow, _ known: [String], _ prepared: [String: SearchMatcher.Prepared]) -> SearchMatcher.Prepared? {
+        guard row.source == .plugins, !row.uri.isEmpty else { return nil }
+        let item = PluginItem(uri: row.uri, name: row.name, source: row.source, path: row.path)
+        return PluginGrouping.vendor(of: item, known: known).map { prepared[$0] ?? SearchMatcher.Prepared($0) }
     }
 
     public func alternatives(forKey key: String) -> [PluginItem] { alternativesByKey[key] ?? [] }

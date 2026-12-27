@@ -6,8 +6,12 @@ using HyneAsm.Core.Json;
 namespace HyneAsm.Core;
 
 /// <summary>The bridge's answer to "hello".</summary>
-public sealed record HelloResult(string ScriptVersion, string LiveVersion, BridgeCapabilities Capabilities)
+public sealed record HelloResult(string ScriptVersion, string LiveVersion, BridgeCapabilities Capabilities,
+    TrackType? TrackType = null)
 {
+    /// <summary>Kind of the track selected in Live; null on scripts before version 6 or when Live couldn't tell.</summary>
+    public TrackType? TrackType { get; init; } = TrackType;
+
     /// <summary>Swift's <c>init(from:)</c>: both versions required; capabilities missing (scripts before version 4) or null
     /// → nothing beyond the basics.</summary>
     internal static HelloResult Decode(JsonElement e)
@@ -16,7 +20,8 @@ public sealed record HelloResult(string ScriptVersion, string LiveVersion, Bridg
         var caps = e.TryGetProperty("capabilities", out var c) && c.ValueKind != JsonValueKind.Null
             ? SwiftJson.Deserialize<BridgeCapabilities>(c.GetRawText())
             : new BridgeCapabilities(moveDevice: false, multiSelect: false);
-        return new HelloResult(BridgeProtocol.RequiredString(e, "scriptVersion"), BridgeProtocol.RequiredString(e, "liveVersion"), caps);
+        return new HelloResult(BridgeProtocol.RequiredString(e, "scriptVersion"), BridgeProtocol.RequiredString(e, "liveVersion"), caps,
+            e.TryGetProperty("trackType", out var t) ? BridgeProtocol.TrackTypeOf(t) : null);
     }
 }
 
@@ -69,6 +74,7 @@ public sealed class BridgeClient : IDisposable
     int nextID = 1;
     readonly Dictionary<long, TaskCompletionSource<byte[]>> pending = new();
     Action<bool>? handler;
+    Action<TrackType?>? trackHandler;
 
     public BridgeClient(string host = "127.0.0.1", ushort port = 47820, TimeSpan? requestTimeout = null, TimeSpan? loadTimeout = null,
                         TimeSpan? reconnectInterval = null, TimeSpan? listTimeout = null)
@@ -85,6 +91,10 @@ public sealed class BridgeClient : IDisposable
 
     /// <summary>Called with true/false whenever the connection comes up or goes down (on a thread-pool thread).</summary>
     public void SetConnectionHandler(Action<bool> h) { lock (gate) handler = h; }
+
+    /// <summary>Called whenever a track of another kind gets selected in Live (script version 6 and later), on a
+    /// thread-pool thread.</summary>
+    public void SetTrackHandler(Action<TrackType?> h) { lock (gate) trackHandler = h; }
 
     public void Start()
     {
@@ -248,7 +258,14 @@ public sealed class BridgeClient : IDisposable
                 {
                     var line = buffer.GetRange(0, nl).ToArray();
                     buffer.RemoveRange(0, nl + 1);
-                    if (BridgeProtocol.ReplyID(line) is not { } id) continue;
+                    if (BridgeProtocol.ReplyID(line) is not { } id)
+                    {
+                        if (!BridgeProtocol.IsTrackEvent(line, out var type)) continue;
+                        Action<TrackType?>? changed;
+                        lock (gate) changed = connection == conn ? trackHandler : null;
+                        changed?.Invoke(type);
+                        continue;
+                    }
                     TaskCompletionSource<byte[]>? waiting;
                     lock (gate)
                     {
@@ -339,6 +356,30 @@ internal static class BridgeProtocol
         }
         catch (JsonException) { return null; }
     }
+
+    /// <summary>A line the script sends by itself (no id): <c>{"event": "track", "type": "midi"}</c>; type null = Live
+    /// couldn't tell (Swift <c>EventLine</c>).</summary>
+    public static bool IsTrackEvent(byte[] line, out TrackType? type)
+    {
+        type = null;
+        try
+        {
+            using var doc = JsonDocument.Parse(line);
+            var e = doc.RootElement;
+            if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("event", out var name) ||
+                name.ValueKind != JsonValueKind.String || name.GetString() != "track") return false;
+            if (!e.TryGetProperty("type", out var t)) return true;
+            type = TrackTypeOf(t);
+            return t.ValueKind is JsonValueKind.String or JsonValueKind.Null;
+        }
+        catch (JsonException) { return false; }
+    }
+
+    public static TrackType? TrackTypeOf(JsonElement e) => e.ValueKind == JsonValueKind.String ? e.GetString() switch
+    {
+        "audio" => TrackType.Audio, "midi" => TrackType.Midi, "group" => TrackType.Group, "return" => TrackType.Return,
+        "master" => TrackType.Master, _ => null,
+    } : null;
 
     /// <summary>Swift <c>decode(_:_:resultOptional:)</c> with <c>.convertFromSnakeCase</c>: the whole envelope is read first
     /// (a result that can't be read fails even when ok is false), then ok / error, then a missing result.</summary>

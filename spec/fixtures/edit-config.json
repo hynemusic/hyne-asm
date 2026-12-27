@@ -3805,6 +3805,117 @@
         ]
       },
       "name": "existing config is edited"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites",
+            "trackTypes": [
+              "audio",
+              "master"
+            ]
+          },
+          {
+            "entries": [],
+            "id": "NEW-2",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-3",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          null,
+          1,
+          null,
+          2,
+          null,
+          null,
+          0,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "input": {
+        "ops": [
+          {
+            "cat": 1,
+            "on": true,
+            "op": "setTrackType",
+            "type": "midi"
+          },
+          {
+            "cat": 0,
+            "on": true,
+            "op": "setTrackType",
+            "type": "master"
+          },
+          {
+            "cat": 0,
+            "on": true,
+            "op": "setTrackType",
+            "type": "audio"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midi"
+          },
+          {
+            "cat": 2,
+            "on": true,
+            "op": "setTrackType",
+            "type": "midi"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midi"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "group"
+          },
+          {
+            "cat": 1,
+            "on": false,
+            "op": "setTrackType",
+            "type": "audio"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "audio"
+          },
+          {
+            "cat": 2,
+            "on": false,
+            "op": "setTrackType",
+            "type": "midi"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midi"
+          },
+          {
+            "op": "hideCategories"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "audio"
+          }
+        ]
+      },
+      "name": "track types: one category each, several per category"
     }
   ]
 }

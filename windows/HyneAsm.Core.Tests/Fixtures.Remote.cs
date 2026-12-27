@@ -113,6 +113,7 @@ public static partial class Fixtures
                     {
                         ["scriptVersion"] = h.ScriptVersion, ["liveVersion"] = h.LiveVersion, ["capabilities"] = SwiftNode(h.Capabilities),
                     };
+                    if (h.TrackType is { } kind) output["result"]!["trackType"] = SwiftJson.RawValue(kind);
                     break;
                 case "list":
                     output["result"] = SwiftNode(await client.ListItems(args["refresh"]?.GetValue<bool>() ?? false));

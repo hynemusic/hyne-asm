@@ -15,8 +15,16 @@ final class PanelViewModel: ObservableObject {
     /// open, so switching to a shorter category doesn't resize (and near the screen edge move) the panel under the
     /// mouse; only search hits beyond it make it grow.
     var stableCount = 0
+    /// The categories with separator lines, as they are when the panel opens: the lines' height is kept the same way.
+    var stableShapes: [[Bool]] = []
+    private var shownPage: PanelPage { pageLayout.shown(for: max(state.entryCount, stableCount)) }
+    /// Where the rows sit; separator lines break up the pages.
+    var layout: PanelLayout { PanelLayout(separators: state.rows.map(\.isSeparator), page: shownPage) }
     var metrics: PageMetrics {
-        PageMetrics(style: style, page: pageLayout.shown(for: max(state.rows.count, stableCount)), size: size)
+        var m = PageMetrics(style: style, page: shownPage, size: size)
+        let shapes = stableShapes + (state.rows.contains(where: \.isSeparator) ? [state.rows.map(\.isSeparator)] : [])
+        m.minHeight = shapes.map { m.height(of: PanelLayout(separators: $0, page: m.page)) }.max() ?? 0
+        return m
     }
     /// The frame around the entries: tighter for a scrolling list and for compact rows.
     var chrome: PanelFrame { PanelFrame.make(scrolls: scrolls, compact: style == .list && size.isCompact) }
@@ -40,7 +48,7 @@ final class PanelViewModel: ObservableObject {
     init(state: PanelState) { self.state = state }
     func isFavorites(_ id: UUID) -> Bool { id == favoritesID }
 
-    var pageCount: Int { max(1, (state.rows.count + pageLayout.size - 1) / pageLayout.size) }
+    var pageCount: Int { layout.pageCount }
 
     /// Slides to `page` (in from the right when moving forward); no slide with Reduce Motion.
     func turn(to page: Int) {
@@ -161,13 +169,15 @@ final class PanelWindowController {
     }
 
     func show(at point: CGPoint) {
-        viewModel.state = PanelState(config: model.config, index: model.searchIndex, selectedTab: lastTab, usage: model.usage.counts)
+        viewModel.state = PanelState(config: model.config, index: model.searchIndex,
+                                     selectedTab: model.config.categoryIndex(for: model.trackType) ?? lastTab, usage: model.usage.counts)
         viewModel.favoritesID = model.config.favoritesID
         viewModel.categoryStyles = Dictionary(uniqueKeysWithValues: model.config.categories.map { ($0.id, (icon: $0.iconID, color: $0.colorID)) })
         viewModel.scrolls = model.config.panelOverflow == .scroll
         viewModel.scrollOffset = 0
         let shownCategories = model.config.categoryPlacement == .hidden ? model.config.categories.filter(\.isFavorites) : model.config.categories
-        viewModel.stableCount = shownCategories.map(\.entries.count).max() ?? 0
+        viewModel.stableCount = shownCategories.map { $0.entries.filter { !$0.isSeparator }.count }.max() ?? 0
+        viewModel.stableShapes = shownCategories.map { $0.entries.map(\.isSeparator) }.filter { $0.contains(true) }
         viewModel.hovered = nil
         viewModel.drag = nil
         viewModel.page = 0
@@ -279,6 +289,7 @@ final class PanelWindowController {
         var state = viewModel.state
         state.page = viewModel.page
         state.pageSize = viewModel.pageLayout.size
+        state.pageShape = viewModel.layout.page
         let action = state.handle(key)
         viewModel.state = state
         lastTab = state.selectedTab
@@ -322,12 +333,12 @@ final class PanelWindowController {
     private func showFlyout(_ folder: UUID) {
         guard flyoutFolder != folder || !flyout.isVisible else { return }
         flyoutFolder = folder
-        let index = viewModel.state.rows.firstIndex { $0.folderID == folder } ?? 0
-        var item = viewModel.metrics.frame(ofSlot: index)
+        guard let index = viewModel.state.rows.firstIndex(where: { $0.folderID == folder }) else { return }
+        let m = viewModel.metrics, placed = viewModel.layout
+        var item = m.frame(of: index, in: placed)
         if viewModel.scrolls {
             // Pages are stacked: move down to the folder's page, then up by what is scrolled away.
-            let m = viewModel.metrics
-            item.origin.y += CGFloat(index / m.page.size) * (m.height + m.vSpacing) - viewModel.scrollOffset
+            item.origin.y += (0..<placed.cells[index].page).reduce(0) { $0 + m.height(ofPage: $1, in: placed) + m.vSpacing } - viewModel.scrollOffset
         }
         let padX = panel.frame.minX + PanelView.gridMinX(viewModel.placement, viewModel.chrome) + item.minX
         let padTop = panel.frame.maxY - PanelView.gridTopInset(viewModel.placement, viewModel.chrome) - item.minY
@@ -384,7 +395,8 @@ final class PanelWindowController {
         guard let available = screen?.visibleFrame.height else { return }
         let m = viewModel.metrics
         let chrome = PanelView.size(m, placement: viewModel.placement, chrome: viewModel.chrome).height - m.height
-        let fit = Int((available - chrome - 8 + m.vSpacing) / (m.itemHeight + m.vSpacing))
+        let lines = m.height - m.plainHeight
+        let fit = Int((available - chrome - 8 - lines + m.vSpacing) / (m.itemHeight + m.vSpacing))
         let page = viewModel.pageLayout
         guard fit >= 1, page.rows > fit else { return }
         viewModel.pageLayout = PanelPage(columns: page.columns, rows: fit, columnMajor: page.columnMajor)
@@ -474,8 +486,9 @@ final class FolderFlyout {
         model.rows = rows
         model.hovered = nil
         model.onInsert = onInsert
-        let visible = CGFloat(min(max(rows.count, 1), PanelView.maxVisibleRows))
-        let size = NSSize(width: 280, height: visible * PanelView.rowHeight + PanelView.padding * 2)
+        let entries = CGFloat(rows.filter { !$0.isSeparator }.count), lines = CGFloat(rows.filter(\.isSeparator).count)
+        let content = max(entries * PanelView.rowHeight + lines * (PageMetrics.lineHeight + 4), PanelView.rowHeight)
+        let size = NSSize(width: 280, height: min(content, CGFloat(PanelView.maxVisibleRows) * PanelView.rowHeight) + PanelView.padding * 2)
         let screen = NSScreen.screens.first { $0.frame.intersects(main) }?.visibleFrame ?? NSScreen.main?.visibleFrame ?? main
         let x = FlyoutPlacement.x(padMinX: main.minX, padMaxX: main.maxX, panelMinX: panelFrame.minX, panelMaxX: panelFrame.maxX,
                                   width: size.width, screenMinX: screen.minX, screenMaxX: screen.maxX)
@@ -509,7 +522,7 @@ private struct FlyoutView: View {
                         .frame(maxWidth: .infinity, minHeight: PanelView.rowHeight - 4)
                 }
                 ForEach(Array(model.rows.enumerated()), id: \.offset) { index, row in
-                    Button { model.onInsert(row) } label: {
+                    if row.isSeparator { SeparatorLine(title: row.title) } else { Button { model.onInsert(row) } label: {
                         LauncherListRow(number: nil, symbol: IconCatalog.symbolName(for: row.iconID), title: row.title,
                                         height: PanelView.rowHeight - 4, active: model.hovered == index,
                                         available: row.isAvailable, color: Color(label: row.colorID), showsNumber: false) {}
@@ -518,7 +531,7 @@ private struct FlyoutView: View {
                     .buttonStyle(.plain)
                     .onHover { inside in
                         if inside { model.hovered = index } else if model.hovered == index { model.hovered = nil }
-                    }
+                    } }
                 }
             }
         }

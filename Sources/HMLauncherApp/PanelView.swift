@@ -163,8 +163,8 @@ struct PanelView: View {
         .onChange(of: viewModel.state.openFolderID) { _ in viewModel.page = 0 }
         .onChange(of: viewModel.state.highlighted) { h in
             // The keyboard highlight brings its page into view (the scrolling list scrolls to it itself).
-            let size = viewModel.metrics.page.size
-            if !viewModel.scrolls, let h, h / size != viewModel.page { turn(to: h / size) }
+            let cells = viewModel.layout.cells
+            if !viewModel.scrolls, let h, cells.indices.contains(h), cells[h].page != viewModel.page { turn(to: cells[h].page) }
         }
     }
 
@@ -205,7 +205,7 @@ struct PanelView: View {
     private var lesBar: some View {
         HStack(spacing: 8) {
             Text(categoryTitle).font(DS.Font.columnTitle).foregroundColor(DS.textPrimary)
-            Text("\(viewModel.state.rows.count)").font(DS.Font.numeric).foregroundColor(DS.textTertiary)
+            Text("\(viewModel.state.entryCount)").font(DS.Font.numeric).foregroundColor(DS.textTertiary)
             Spacer(minLength: 0)
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape").font(.themed(12, .medium)).foregroundColor(DS.textTertiary)
@@ -229,7 +229,7 @@ struct PanelView: View {
                 searchOrFolder
             } else {
                 Text(categoryTitle).font(DS.Font.columnTitle).foregroundColor(DS.textPrimary).lineLimit(1)
-                Text("\(viewModel.state.rows.count)").font(DS.Font.numeric).foregroundColor(DS.textTertiary)
+                Text("\(viewModel.state.entryCount)").font(DS.Font.numeric).foregroundColor(DS.textTertiary)
                 Spacer(minLength: 0)
             }
         }
@@ -520,7 +520,7 @@ struct PanelView: View {
     /// the keyboard highlight scrolls into view, a new category / search / folder starts at the top.
     private func scrollingPages(_ rows: [PanelRow]) -> some View {
         let m = viewModel.metrics
-        let pages = max(1, (rows.count + m.page.size - 1) / m.page.size)
+        let pages = viewModel.pageCount
         let reset = "\(viewModel.state.selectedTab)|\(viewModel.state.filter)|\(viewModel.state.openFolderID?.uuidString ?? "")"
         return ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: true) {
@@ -543,29 +543,59 @@ struct PanelView: View {
 
     private static let scrollSpace = "panelScroll"
 
-    /// One page of pads; while an entry is dragged, the others on the page make room for it.
+    /// One page of pads; while an entry is dragged, the others make room for it. Separator lines run across the grid
+    /// (the next pads start a new row) or sit in their list column.
     private func page(_ page: Int, rows: [PanelRow]) -> some View {
         let m = viewModel.metrics
-        let start = page * m.page.size
         let reorderable = viewModel.state.filter.isEmpty && viewModel.placement != .hidden
         let order: [Int] = {
             guard reorderable, let d = viewModel.drag else { return Array(0..<rows.count) }
             return PanelGrid.order(count: rows.count, moving: d.from, to: d.to)
         }()
-        return VStack(alignment: .leading, spacing: m.vSpacing) {
-            ForEach(0..<m.page.rows, id: \.self) { r in
-                HStack(spacing: m.hSpacing) {
+        let placed = PanelLayout(separators: order.map { rows[$0].isSeparator }, page: m.page)
+        let own = placed.cells.indices.filter { placed.cells[$0].page == page }
+        func cell(_ i: Int) -> some View {
+            let source = order[i], row = rows[source], width = m.frame(of: i, in: placed).width
+            return Group {
+                if row.isSeparator {
+                    SeparatorLine(title: row.title)
+                        .contentShape(Rectangle())
+                        .gesture(reorderable ? reorderGesture(source: source, page: page) : nil)
+                } else {
+                    padView(row, index: i, number: placed.cells[i].slot ?? 0, source: source, reorderable: reorderable, page: page, metrics: m)
+                }
+            }
+            .frame(width: width)
+            .id(i)
+        }
+        var socket: some View {
+            RoundedRectangle(cornerRadius: CGFloat(8).themedRadius)
+                .strokeBorder(Color.ink.opacity(0.05))
+                .frame(width: m.itemWidth, height: m.itemHeight)
+        }
+        return Group {
+            if m.page.columnMajor {
+                HStack(alignment: .top, spacing: m.hSpacing) {
                     ForEach(0..<m.page.columns, id: \.self) { c in
-                        let slot = start + m.page.slot(row: r, column: c)
-                        if slot < rows.count {
-                            let source = order[slot]
-                            padView(rows[source], index: slot, source: source, reorderable: reorderable, page: page)
-                                .frame(width: m.itemWidth)
-                                .id(slot)
+                        let column = own.filter { placed.cells[$0].column == c }
+                        let used = column.filter { !placed.cells[$0].isSeparator }.count
+                        VStack(spacing: m.vSpacing) {
+                            ForEach(column, id: \.self) { cell($0) }
+                            ForEach(used..<max(used, m.page.rows), id: \.self) { _ in socket }
+                        }
+                    }
+                }
+            } else {
+                let bands = Self.bands(own, placed)
+                VStack(alignment: .leading, spacing: m.vSpacing) {
+                    ForEach(Array(bands.enumerated()), id: \.offset) { _, band in
+                        if let first = band.first, placed.cells[first].isSeparator {
+                            cell(first)
                         } else {
-                            RoundedRectangle(cornerRadius: CGFloat(8).themedRadius)
-                                .strokeBorder(Color.ink.opacity(0.05))
-                                .frame(width: m.itemWidth, height: m.itemHeight)
+                            HStack(spacing: m.hSpacing) {
+                                ForEach(band, id: \.self) { cell($0) }
+                                ForEach(band.count..<max(band.count, m.page.columns), id: \.self) { _ in socket }
+                            }
                         }
                     }
                 }
@@ -575,18 +605,26 @@ struct PanelView: View {
         .animation(.easeOut(duration: 0.12), value: viewModel.drag?.to)
     }
 
+    /// A grid page from top to bottom: a separator line, or a row of pads (empty rows at the end).
+    static func bands(_ own: [Int], _ placed: PanelLayout) -> [[Int]] {
+        var bands: [[Int]] = [], padRows = 0
+        for i in own {
+            let c = placed.cells[i]
+            if c.isSeparator { bands.append([i]); continue }
+            if c.column == 0 { bands.append([]); padRows += 1 }
+            bands[bands.count - 1].append(i)
+        }
+        return bands + Array(repeating: [], count: max(placed.page.rows - padRows, 0))
+    }
+
     private static let reorderSpace = "panelReorder"
 
     /// Long enough a move to be a drag, not a click; the slot follows the pointer.
-    private func reorderGesture(source: Int, count: Int, page: Int) -> some Gesture {
+    private func reorderGesture(source: Int, page: Int) -> some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .named(Self.reorderSpace))
             .onChanged { value in
-                // Slots of the current page; the page's first entry is the offset.
-                let m = viewModel.metrics
-                let start = page * m.page.size
-                let col = min(max(Int(value.location.x / (m.itemWidth + m.hSpacing)), 0), m.page.columns - 1)
-                let row = min(max(Int(value.location.y / (m.itemHeight + m.vSpacing)), 0), m.page.rows - 1)
-                let to = min(start + m.page.slot(row: row, column: col), max(count - 1, 0))
+                // Measured against the places before the drag: they stand still while the others make room.
+                guard let to = viewModel.metrics.nearest(to: value.location, page: page, in: viewModel.layout) else { return }
                 let from = viewModel.drag?.from ?? source
                 if viewModel.drag?.from != from || viewModel.drag?.to != to { viewModel.drag = (from, to) }
             }
@@ -638,20 +676,20 @@ struct PanelView: View {
         }
     }
 
-    private func padView(_ row: PanelRow, index: Int, source: Int, reorderable: Bool, page: Int) -> some View {
+    /// `number`: the pad's place on its page (keys 1–9).
+    private func padView(_ row: PanelRow, index: Int, number: Int, source: Int, reorderable: Bool, page: Int, metrics: PageMetrics) -> some View {
         let dragged = reorderable && viewModel.drag?.from == source
         let active = dragged || (viewModel.drag == nil && (viewModel.state.highlighted == index || viewModel.hovered == index))
-        let number = index % viewModel.metrics.page.size   // keys 1–9 on every page
         // Folders stand out in the accent (orange) unless they have their own color label.
         let color = Color(label: row.colorID) ?? (row.folderID != nil ? Color.accent : nil)
         let symbol = IconCatalog.symbolName(for: row.iconID)
         return Button { onInsert(row) } label: {
             Group {
                 if viewModel.style == .grid {
-                    LauncherPad(number: number, symbol: symbol, title: row.title, height: viewModel.metrics.itemHeight,
+                    LauncherPad(number: number, symbol: symbol, title: row.title, height: metrics.itemHeight,
                                 active: active, available: row.isAvailable, color: color) { badges(row) }
                 } else {
-                    LauncherListRow(number: number, symbol: symbol, title: row.title, height: viewModel.metrics.itemHeight,
+                    LauncherListRow(number: number, symbol: symbol, title: row.title, height: metrics.itemHeight,
                                     active: active, available: row.isAvailable, color: color) { badges(row) }
                 }
             }
@@ -661,7 +699,7 @@ struct PanelView: View {
         .scaleEffect(dragged ? 1.02 : 1)
         .shadow(color: .black.opacity(dragged ? 0.35 : 0), radius: 6, y: 2)
         .zIndex(dragged ? 1 : 0)
-        .highPriorityGesture(reorderable ? reorderGesture(source: source, count: viewModel.state.rows.count, page: page) : nil)
+        .highPriorityGesture(reorderable ? reorderGesture(source: source, page: page) : nil)
         .onHover { inside in
             guard viewModel.drag == nil else { return }
             if inside { viewModel.hovered = index; onHoverRow(row) } else if viewModel.hovered == index { viewModel.hovered = nil }
@@ -696,13 +734,56 @@ struct PageMetrics {
     var hSpacing: CGFloat { PanelView.padSpacing }
     var vSpacing: CGFloat { style == .grid ? PanelView.padSpacing : (size.isCompact ? 2 : 4) }
     var width: CGFloat { CGFloat(page.columns) * itemWidth + CGFloat(page.columns - 1) * hSpacing }
-    var height: CGFloat { CGFloat(page.rows) * itemHeight + CGFloat(page.rows - 1) * vSpacing }
+    /// Separator lines.
+    static let lineHeight: CGFloat = 14
+    /// Room for the separator lines of the tallest page.
+    var minHeight: CGFloat = 0
+    var plainHeight: CGFloat { CGFloat(page.rows) * itemHeight + CGFloat(page.rows - 1) * vSpacing }
+    var height: CGFloat { max(plainHeight, minHeight) }
 
-    /// An entry's frame inside the page (origin top left).
-    func frame(ofSlot slot: Int) -> CGRect {
-        let p = page.position(of: slot)
-        return CGRect(x: CGFloat(p.column) * (itemWidth + hSpacing), y: CGFloat(p.row) * (itemHeight + vSpacing),
-                      width: itemWidth, height: itemHeight)
+    func height(of layout: PanelLayout) -> CGFloat {
+        CGFloat(layout.height(itemHeight: Double(itemHeight), lineHeight: Double(Self.lineHeight), spacing: Double(vSpacing)))
+    }
+
+    func height(ofPage p: Int, in layout: PanelLayout) -> CGFloat {
+        CGFloat(layout.height(ofPage: p, itemHeight: Double(itemHeight), lineHeight: Double(Self.lineHeight), spacing: Double(vSpacing)))
+    }
+
+    /// A row's frame inside its page (origin top left).
+    func frame(of index: Int, in layout: PanelLayout) -> CGRect {
+        let c = layout.cells[index]
+        let top = layout.top(index, itemHeight: Double(itemHeight), lineHeight: Double(Self.lineHeight), spacing: Double(vSpacing))
+        return CGRect(x: CGFloat(c.column) * (itemWidth + hSpacing), y: CGFloat(top),
+                      width: c.isSeparator && !page.columnMajor ? width : itemWidth, height: c.isSeparator ? Self.lineHeight : itemHeight)
+    }
+
+    /// The row of a page closest to a point.
+    func nearest(to p: CGPoint, page: Int, in layout: PanelLayout) -> Int? {
+        layout.cells.indices.filter { layout.cells[$0].page == page }
+            .map { i -> (Int, CGFloat) in
+                let f = frame(of: i, in: layout)
+                let dx = max(f.minX - p.x, 0, p.x - f.maxX), dy = max(f.minY - p.y, 0, p.y - f.maxY)
+                return (i, dx * dx + dy * dy)
+            }
+            .min { $0.1 < $1.1 }?.0
+    }
+}
+
+/// A separator in the panel, the folder side list and the settings: a thin line, its text (if any) in front.
+struct SeparatorLine: View {
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if !title.isEmpty {
+                Text(title).font(DS.Font.badge).foregroundColor(DS.textTertiary).lineLimit(1).layoutPriority(1)
+            }
+            Rectangle().fill(Color.ink.opacity(0.16)).frame(height: 1)
+        }
+        .padding(.horizontal, 2)
+        .frame(height: PageMetrics.lineHeight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title.isEmpty ? Loc.t("Trenner", "Separator") : title)
     }
 }
 

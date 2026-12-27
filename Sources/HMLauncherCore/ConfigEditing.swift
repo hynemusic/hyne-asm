@@ -9,12 +9,53 @@ public extension LauncherConfig {
 
     /// Adds a plugin to the category, or into one of its folders. Ignored if that container already holds it.
     /// The icon is the one this plugin already has elsewhere, else a guess from its name.
-    mutating func addEntry(_ item: PluginItem, to categoryID: UUID, folder: UUID? = nil) {
+    /// Returns the plugin's entry in that container, new or not (nil: no such container).
+    @discardableResult
+    mutating func addEntry(_ item: PluginItem, to categoryID: UUID, folder: UUID? = nil) -> UUID? {
         let icon = existingIcon(forName: item.name, source: item.source) ?? IconGuesser.guess(item)
+        var id: UUID?
         withContainer(categoryID, folder) { list in
-            guard !list.contains(where: { !$0.isFolder && $0.uri == item.uri }) else { return }
-            list.append(Entry(item: item, iconID: icon))
+            if let there = list.first(where: { !$0.isFolder && $0.uri == item.uri }) { id = there.id; return }
+            let entry = Entry(item: item, iconID: icon)
+            list.append(entry)
+            id = entry.id
         }
+        return id
+    }
+
+    /// Drag & drop: puts plugins in front of `anchor` (an entry of that container; nil = at its end), in the given
+    /// order. One the container already holds moves there.
+    mutating func insertEntries(_ items: [PluginItem], to categoryID: UUID, folder: UUID? = nil, before anchor: UUID?) {
+        place(items.compactMap { addEntry($0, to: categoryID, folder: folder) }, folder: folder, before: anchor, in: categoryID)
+    }
+
+    /// Moves entries of one container in front of `anchor`, in the given order. An anchor that moves too stands for the
+    /// next entry that stays.
+    internal mutating func place(_ ids: [UUID], folder: UUID?, before anchor: UUID?, in categoryID: UUID) {
+        withContainer(categoryID, folder) { list in
+            var seen = Set<UUID>()
+            let moving = ids.filter { seen.insert($0).inserted }.compactMap { id in list.first { $0.id == id } }
+            let from = anchor.flatMap { a in list.firstIndex { $0.id == a } }
+            let stays = from.flatMap { list[$0...].first { !seen.contains($0.id) }?.id }
+            list.removeAll { seen.contains($0.id) }
+            let at = stays.flatMap { s in list.firstIndex { $0.id == s } } ?? list.count
+            list.insert(contentsOf: moving, at: at)
+        }
+    }
+
+    /// A separator line in front of `anchor` (nil = at the end); returns its entry id.
+    @discardableResult
+    mutating func addSeparator(named name: String = "", to categoryID: UUID, folder: UUID? = nil, before anchor: UUID? = nil) -> UUID {
+        let entry = Entry(separatorNamed: name.trimmingCharacters(in: .whitespaces))
+        withContainer(categoryID, folder) { list in
+            list.insert(entry, at: anchor.flatMap { a in list.firstIndex { $0.id == a } } ?? list.count)
+        }
+        return entry.id
+    }
+
+    /// The text on a separator line; empty = a plain line.
+    mutating func renameSeparator(_ id: UUID, in categoryID: UUID, to name: String) {
+        updateEntry(id, in: categoryID) { if $0.isSeparator { $0.name = name.trimmingCharacters(in: .whitespaces) } }
     }
 
     /// A chain of items inserted one after the other; returns its entry id.
@@ -42,11 +83,17 @@ public extension LauncherConfig {
     }
 
     /// A Live action; the same action with the same values only once per container.
-    mutating func addAction(_ action: LiveAction, to categoryID: UUID, folder: UUID? = nil) {
+    /// Returns its entry in that container, new or not.
+    @discardableResult
+    mutating func addAction(_ action: LiveAction, to categoryID: UUID, folder: UUID? = nil) -> UUID? {
+        var id: UUID?
         withContainer(categoryID, folder) { list in
-            guard !list.contains(where: { $0.action == action }) else { return }
-            list.append(Entry(action: action))
+            if let there = list.first(where: { $0.action == action }) { id = there.id; return }
+            let entry = Entry(action: action)
+            list.append(entry)
+            id = entry.id
         }
+        return id
     }
 
     @discardableResult
@@ -137,12 +184,30 @@ public extension LauncherConfig {
         categories.insert(c, at: max(1, to))
     }
 
+    // MARK: Category per kind of track
+
+    /// Switches "opens on this kind of track" for a category; a kind belongs to one category at most.
+    mutating func setTrackType(_ type: TrackType, category id: UUID, on: Bool) {
+        guard index(of: id) != nil else { return }
+        for i in categories.indices {
+            var types = Set(categories[i].trackTypes ?? [])
+            if categories[i].id == id, on { types.insert(type) } else if categories[i].id == id || on { types.remove(type) }
+            categories[i].trackTypes = types.isEmpty ? nil : TrackType.allCases.filter(types.contains)
+        }
+    }
+
+    /// The category to open for the selected track; nil = none is assigned, or categories are switched off.
+    func categoryIndex(for type: TrackType?) -> Int? {
+        guard let type, categoryPlacement != .hidden else { return nil }
+        return categories.firstIndex { $0.trackTypes?.contains(type) == true }
+    }
+
     // MARK: Icons & names
 
     /// Icons are per plugin: every entry with the same name and source (e.g. Pro-L 2 VST3 and AU) changes too,
     /// also inside folders. A folder's icon only changes that folder.
     mutating func setIcon(_ iconID: String, entry: UUID, in categoryID: UUID) {
-        guard let target = findEntry(entry, in: categoryID) else { return }
+        guard let target = findEntry(entry, in: categoryID), !target.isSeparator else { return }
         if target.isFolder {
             updateEntry(entry, in: categoryID) { $0.iconID = iconID }
             return
@@ -165,9 +230,9 @@ public extension LauncherConfig {
         updateEntry(entry, in: categoryID) { $0.displayName = (trimmed?.isEmpty ?? true) ? nil : trimmed }
     }
 
-    /// Every plugin entry, including those inside folders.
+    /// Every plugin entry, including those inside folders (separator lines left out).
     var allPluginEntries: [Entry] {
-        categories.flatMap { $0.entries.flatMap { $0.children ?? [$0] } }
+        categories.flatMap { $0.entries.flatMap { $0.children ?? [$0] } }.filter { !$0.isSeparator }
     }
 
     // MARK: Helpers

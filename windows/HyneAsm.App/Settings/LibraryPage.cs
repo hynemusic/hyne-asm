@@ -31,6 +31,21 @@ sealed class LibraryPage : Page
     /// <summary>Kept across redraws so a click on a category doesn't jump the list back to the top.</summary>
     readonly ScrollViewer categoryScroll = UI.Scroll(new StackPanel());
     Point dragStart;
+    /// <summary>One of this page's own drags is under way.</summary>
+    bool dragging;
+    /// <summary>The folder a drag rests on, and since when: it opens after a moment, to drop at a place inside.</summary>
+    (Guid Folder, DateTime Since)? dragRest;
+
+    void Drag(DependencyObject source, DataObject data, DragDropEffects effects)
+    {
+        dragging = true;
+        try { DragDrop.DoDragDrop(source, data, effects); }
+        finally { dragging = false; dragRest = null; }
+    }
+
+    static DragDropEffects DropEffect(IDataObject data) =>
+        data.GetDataPresent(ItemsFormat) || data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy
+        : data.GetDataPresent(EntriesFormat) ? DragDropEffects.Move : DragDropEffects.None;
 
     public LibraryPage(AppModel model, SettingsWindow window) : base(model, window) { }
 
@@ -131,10 +146,10 @@ sealed class LibraryPage : Page
             UI.IconButton("", Model.RefreshCatalog, Loc.T("Live-Liste neu laden", "Reload Live's list"))));
         head.Children.Add(field);
         field.Margin = new Thickness(0, 0, 0, 12);
-        if (Model.Hello is { } hello && (int.TryParse(hello.ScriptVersion, out var scriptVersion) ? scriptVersion : 0) < 5)
+        if (Model.Hello is { } hello && (int.TryParse(hello.ScriptVersion, out var scriptVersion) ? scriptVersion : 0) < 6)
         {
-            var outdated = UI.Caption(Loc.T("Neues Live-Script verfügbar: lädt große Plugin-Sammlungen viel schneller. Tray-Menü → „Live-Script installieren …“, dann Live neu starten.",
-                                            "A newer Live script is available: it loads big plugin libraries much faster. Tray menu → “Install Live Script …”, then restart Live."));
+            var outdated = UI.Caption(Loc.T("Neues Live-Script verfügbar: meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Tray-Menü → „Live-Script installieren …“, dann Live neu starten.",
+                                            "A newer Live script is available: it reports the kind of track, so the panel opens the matching category. Tray menu → “Install Live Script …”, then restart Live."));
             outdated.Margin = new Thickness(0, -4, 0, 12);
             head.Children.Add(outdated);
         }
@@ -249,7 +264,7 @@ sealed class LibraryPage : Page
         {
             if (e.LeftButton != MouseButtonState.Pressed || !Far(e.GetPosition(Window))) return;
             var items = browserSelection.Contains(item) ? browserSelection.ToList() : new List<object> { item };
-            DragDrop.DoDragDrop(row, new DataObject(ItemsFormat, items), DragDropEffects.Copy);
+            Drag(row, new DataObject(ItemsFormat, items), DragDropEffects.Copy);
         };
         return row;
     }
@@ -257,7 +272,7 @@ sealed class LibraryPage : Page
     bool Far(Point p) => Math.Abs(p.X - dragStart.X) > 6 || Math.Abs(p.Y - dragStart.Y) > 6;
 
     /// <summary>Adds plugins, presets or Live commands to a category (or one of its folders).</summary>
-    void Add(List<object> items, Guid? category, Guid? folder, int? at = null)
+    void Add(List<object> items, Guid? category, Guid? folder)
     {
         if (category is not { } cat || items.Count == 0) return;
         var target = Model.Config.Categories.First(c => c.Id == cat);
@@ -268,11 +283,38 @@ sealed class LibraryPage : Page
             if (item is PluginItem p) Model.Config.AddEntry(p, cat, folder);
             else if (item is LiveActionKind k && ActionFor(k) is { } action) Model.Config.AddAction(action, cat, folder);
         }
-        if (at is { } index)
-            for (var i = before; i < container.Count; i++) Model.Config.MoveEntry(cat, folder, i, Math.Min(index + i - before, container.Count - 1));
         Changed();
         Model.Hud.Show(Loc.T($"{container.Count - before} zu „{target.Name}“ hinzugefügt", $"{container.Count - before} added to “{target.Name}”"));
     }
+
+    /// <summary>Drag and drop: the items land together in front of <paramref name="before"/> (null = at the end), in the
+    /// order dragged. A plugin the target already has moves there.</summary>
+    void DropItems(List<object> items, Guid category, Guid? folder, Guid? before)
+    {
+        var actions = items.OfType<LiveActionKind>().Select(ActionFor).OfType<LiveAction>();
+        var selection = new BrowserSelection(items: items.OfType<PluginItem>(), actions: actions);
+        if (selection.IsEmpty) return;
+        Model.Config.InsertSelection(selection, category, folder, before);
+        Changed();
+        var name = Model.Config.Categories.First(c => c.Id == category).Name;
+        Model.Hud.Show(Loc.T($"{selection.PluginCount} in „{name}“ eingefügt", $"{selection.PluginCount} placed in “{name}”"));
+    }
+
+    /// <summary>Entries dragged onto a gap of <paramref name="category"/>: into the folder (or its top level) in front of
+    /// <paramref name="before"/> (null = at the end), from another category too.</summary>
+    void DropEntries(Guid from, List<Guid> ids, Guid category, Guid? folder, Guid? before)
+    {
+        if (from != category) Model.Config.MoveEntries(ids, category, from);
+        Model.Config.MoveEntries(ids, folder, before, category);
+        selectedEntries.Clear();
+        Changed();
+    }
+
+    /// <summary>The entry a drop at <paramref name="index"/> lands in front of; dragged ones make way.</summary>
+    static Guid? Anchor(List<Entry> entries, int index, List<Guid>? dragged = null) =>
+        entries.Skip(index).FirstOrDefault(x => dragged?.Contains(x.Id) != true)?.Id;
+
+    static int EntryCount(Category c) => c.Entries.Count(e => !e.IsSeparator);
 
     LiveAction? ActionFor(LiveActionKind k)
     {
@@ -309,9 +351,17 @@ sealed class LibraryPage : Page
     FrameworkElement CategoryRow(Category c, int index, int count, bool selected)
     {
         var line = new DockPanel { LastChildFill = true };
-        var n = UI.Text(c.Entries.Count.ToString(), 12.5, Theme.TextTertiary);
+        var n = UI.Text(EntryCount(c).ToString(), 12.5, Theme.TextTertiary);
         DockPanel.SetDock(n, Dock.Right);
         line.Children.Add(n);
+        if (c.TrackTypes is { Count: > 0 } types)
+        {
+            var bolt = UI.Icon("\uE945", 10, Theme.TextTertiary);
+            bolt.Margin = new Thickness(0, 0, 7, 0);
+            bolt.ToolTip = Loc.T("Öffnet automatisch bei: ", "Opens automatically for: ") + string.Join(", ", types.Select(t => t.Label()));
+            DockPanel.SetDock(bolt, Dock.Right);
+            line.Children.Add(bolt);
+        }
         var label = Theme.LabelColor(c.ColorID);
         FrameworkElement icon = c.IconID is { } own
             ? Theme.Icon(own, 13, label is { } lc ? Theme.B(lc) : selected ? Theme.Accent : Theme.TextTertiary)
@@ -351,6 +401,7 @@ sealed class LibraryPage : Page
                 new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPickerPopup.Show(row, c.IconID ?? "", icon => { Model.Config.SetCategoryIcon(c.Id, icon); Changed(); }), Glyph: IconGlyphs.Glyph(c.IconID ?? "generic")),
                 new(Loc.T("Icon entfernen", "Remove icon"), c.IconID != null ? () => { Model.Config.SetCategoryIcon(c.Id, null); Changed(); } : null),
                 new(Loc.T("Farbe", "Colour"), Submenu: ColorChoices.Items(Model, Window, c.ColorID, color => { Model.Config.SetCategoryColor(c.Id, color); Changed(); }, Loc.T("Keine", "None")), Glyph: ""),
+                new(Loc.T("Automatisch öffnen bei", "Open automatically for"), Submenu: TrackTypeItems(c), Glyph: "\uE945"),
                 new(Loc.T("Nach oben", "Move up"), index > 0 ? () => { Model.Config.MoveCategory(index, index - 1); Changed(); } : null, Glyph: ""),
                 new(Loc.T("Nach unten", "Move down"), index < count - 1 ? () => { Model.Config.MoveCategory(index, index + 1); Changed(); } : null, Glyph: ""),
             };
@@ -359,7 +410,7 @@ sealed class LibraryPage : Page
                 items.Add(UI.Separator);
                 items.Add(new(Loc.T("Löschen …", "Delete …"), () =>
                 {
-                    if (UI.Confirm(Window, Loc.T($"„{c.Name}“ löschen?", $"Delete “{c.Name}”?"), Loc.T($"Die Kategorie mit {c.Entries.Count} Einträgen wird entfernt.", $"The category and its {c.Entries.Count} entries are removed."), Loc.T("Löschen", "Delete")))
+                    if (UI.Confirm(Window, Loc.T($"„{c.Name}“ löschen?", $"Delete “{c.Name}”?"), Loc.T($"Die Kategorie mit {EntryCount(c)} Einträgen wird entfernt.", $"The category and its {EntryCount(c)} entries are removed."), Loc.T("Löschen", "Delete")))
                     { Model.Config.DeleteCategory(c.Id); selectedCategory = null; Changed(); }
                 }, Glyph: ""));
             }
@@ -384,7 +435,7 @@ sealed class LibraryPage : Page
                 if (from >= 0 && to != from) { Model.Config.MoveCategory(from, to); Changed(); }
                 return;
             }
-            if (e.Data.GetData(ItemsFormat) is List<object> items) Add(items, c.Id, null);
+            if (e.Data.GetData(ItemsFormat) is List<object> items) DropItems(items, c.Id, null, null);
             else if (e.Data.GetData(DataFormats.FileDrop) is string[] files) ImportPresets(files, c.Id, null);
             else if (e.Data.GetData(EntriesFormat) is (Guid from, List<Guid> ids) && from != c.Id) MoveToCategory(from, ids, c.Id);
         };
@@ -393,17 +444,27 @@ sealed class LibraryPage : Page
 
     void MoveToCategory(Guid from, List<Guid> ids, Guid to)
     {
-        var source = Model.Config.Categories.First(x => x.Id == from);
-        var target = Model.Config.Categories.First(x => x.Id == to);
-        foreach (var id in ids)
-        {
-            var e = source.Entries.FirstOrDefault(x => x.Id == id) ?? source.Entries.Where(x => x.IsFolder).SelectMany(x => x.Children!).FirstOrDefault(x => x.Id == id);
-            if (e == null) continue;
-            Model.Config.RemoveEntry(id, from);
-            target.Entries.Add(e);
-        }
+        Model.Config.MoveEntries(ids, to, from);
         selectedEntries.Clear();
         Changed();
+    }
+
+    /// <summary>Kinds of track this category opens on; one that belongs to another category names it (choosing takes it over).</summary>
+    List<UI.MenuItem> TrackTypeItems(Category c)
+    {
+        var items = Enum.GetValues<TrackType>().Select(type =>
+        {
+            var on = c.TrackTypes?.Contains(type) == true;
+            var owner = Model.Config.Categories.FirstOrDefault(x => x.Id != c.Id && x.TrackTypes?.Contains(type) == true);
+            var title = type.Label() + (owner == null ? "" : Loc.T($" (jetzt „{owner.Name}“)", $" (now “{owner.Name}”)"));
+            return new UI.MenuItem(title, () => { Model.Config.SetTrackType(type, c.Id, !on); Changed(); }, Checked: on);
+        }).ToList();
+        if (Model.Config.CategoryPlacement == CategoryPlacement.Hidden)
+        {
+            items.Add(UI.Separator);
+            items.Add(new(Loc.T("Wirkt nicht im LES-Modus (Kategorien aus)", "No effect in LES mode (categories off)")));
+        }
+        return items;
     }
 
     // MARK: Panel preview (right)
@@ -426,8 +487,9 @@ sealed class LibraryPage : Page
             new UI.MenuItem(k.Title(), () => Add(new List<object> { k }, category.Id, null), Glyph: IconGlyphs.Glyph(k.IconID()))).ToList(), atMouse: false),
             Loc.T("Live-Befehl hinzufügen", "Add a Live command"));
         var chain = UI.IconButton("", () => ChainEditor.Create(Window, Model, category.Id, browserSelection.OfType<PluginItem>().ToList()), Loc.T("Neue Kette …", "New chain …"));
+        var line = UI.IconButton("\uE738", () => NewSeparator(category), Loc.T("Neue Trennlinie (unter der Auswahl, sonst am Ende)", "New separator line (below the selection, else at the end)"));
         var head = new StackPanel();
-        head.Children.Add(Head(folder?.Title ?? category.Name, entries.Count.ToString(), toggle, chain, live, folderButton));
+        head.Children.Add(Head(folder?.Title ?? category.Name, entries.Count(x => !x.IsSeparator).ToString(), toggle, chain, live, line, folderButton));
         var hints = new WrapPanel { Margin = new Thickness(0, -4, 0, 14) };
         foreach (var (key, text) in new[] { (Loc.T("Umschalt", "Shift"), Loc.T("Bereich", "range")), (Loc.T("Strg", "Ctrl"), Loc.T("einzeln", "single")), (Loc.T("Strg/Win+G", "Ctrl/Win+G"), Loc.T("Ordner", "group")), (Loc.T("Strg+X Strg+V", "Ctrl+X Ctrl+V"), Loc.T("verschieben", "move")), (Loc.T("Entf", "Del"), Loc.T("entfernen", "remove")) })
         {
@@ -461,17 +523,30 @@ sealed class LibraryPage : Page
         };
         drop.Drop += (_, e) =>
         {
-            if (e.Data.GetData(ItemsFormat) is List<object> items) Add(items, category.Id, folder?.Id);
+            if (e.Data.GetData(ItemsFormat) is List<object> items) DropItems(items, category.Id, folder?.Id, null);
             else if (e.Data.GetData(DataFormats.FileDrop) is string[] files) ImportPresets(files, category.Id, folder?.Id);
-            else if (e.Data.GetData(EntriesFormat) is (Guid from, List<Guid> ids))
-            {
-                if (from != category.Id) { MoveToCategory(from, ids, category.Id); return; }
-                // Dragged out of a folder onto the empty area: back at the end of the category.
-                foreach (var id in ids) if (category.Entries.All(x => x.Id != id)) Model.Config.MoveEntry(id, null, category.Id);
-                Changed();
-            }
+            // The empty area is the end of the category.
+            else if (e.Data.GetData(EntriesFormat) is (Guid from, List<Guid> ids)) DropEntries(from, ids, category.Id, null, null);
         };
         return Column(head, drop, Loc.T("Ziehen zum Umsortieren. Rechtsklick für Icon, Name und Farbe.", "Drag to reorder. Right-click for icon, name and colour."), divider: false);
+    }
+
+    /// <summary>Below the selected entry (in its folder), without a selection at the end.</summary>
+    void NewSeparator(Category category)
+    {
+        Guid? folder = null, before = null;
+        if (category.Entries.FindLastIndex(x => selectedEntries.Contains(x.Id) || x.Children?.Any(k => selectedEntries.Contains(k.Id)) == true) is var at and >= 0)
+        {
+            var parent = category.Entries[at];
+            var child = selectedEntries.Contains(parent.Id) ? -1 : parent.Children!.FindLastIndex(k => selectedEntries.Contains(k.Id));
+            if (child >= 0) { folder = parent.Id; before = Anchor(parent.Children!, child + 1); }
+            else before = Anchor(category.Entries, at + 1);
+        }
+        var id = Model.Config.AddSeparator(category.Id, "", folder, before);
+        selectedEntries.Clear();
+        selectedEntries.Add(id);
+        entryAnchor = id;
+        Changed();
     }
 
     static Border KeyChip(string key) => new()
@@ -483,7 +558,7 @@ sealed class LibraryPage : Page
     PadData Data(Entry e, int? number)
     {
         var available = e.IsFolder || e.Action != null || e.Chain != null || Model.Catalog.Items.Count == 0 || Model.SearchIndex.Resolver.Resolve(e) != null;
-        return new PadData(e.Title, e.IconID, Model.Config.ColorID(e), e.IsFolder, e.Children?.Count ?? 0, Model.NewUris.Contains(e.Uri), available, number);
+        return new PadData(e.Title, e.IconID, Model.Config.ColorID(e), e.IsFolder, e.Children?.Count(x => !x.IsSeparator) ?? 0, Model.NewUris.Contains(e.Uri), available, number);
     }
 
     /// <summary>The entries as the panel draws them: its page layout (grid or list), pages one under the other.</summary>
@@ -493,37 +568,53 @@ sealed class LibraryPage : Page
         var isGrid = Model.Config.PanelStyle == PanelStyle.Grid;
         var height = isGrid ? Model.Config.PanelSize.ItemHeight + 38 : Model.Config.PanelSize.ItemHeight;
         var stack = new StackPanel();
-        var pages = (entries.Count + layout.Size - 1) / layout.Size;
-        for (var p = 0; p < pages; p++)
+        var placed = new PanelLayout(entries.Select(x => x.IsSeparator), layout);
+        for (var p = 0; p < placed.PageCount; p++)
         {
             var grid = new Grid { Margin = new Thickness(0, 0, 0, 16) };
-            var used = Math.Min(layout.Size, entries.Count - p * layout.Size);
-            var columns = layout.ColumnMajor ? Math.Max(1, (int)Math.Ceiling(used / (double)layout.Rows)) : layout.Columns;
-            columns = Math.Max(columns, Math.Min(layout.Columns, 2));
-            var rows = layout.ColumnMajor ? Math.Min(layout.Rows, used) : (int)Math.Ceiling(used / (double)layout.Columns);
+            var own = Enumerable.Range(0, entries.Count).Where(i => placed.Cells[i].Page == p).ToList();
+            var columns = layout.ColumnMajor ? Math.Max(placed.Cells[own[^1]].Column + 1, Math.Min(layout.Columns, 2)) : layout.Columns;
             for (var c = 0; c < columns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-            for (var r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(height + 6) });
-            for (var slot = 0; slot < used; slot++)
-            {
-                var index = p * layout.Size + slot;
-                var (row, column) = layout.Position(slot);
-                if (column >= columns || row >= rows) continue;
-                var pad = PadHolder(category, folder, entries, index, slot);
-                Grid.SetRow(pad, row);
-                Grid.SetColumn(pad, column);
-                grid.Children.Add(pad);
-            }
-            if (pages > 1) stack.Children.Add(UI.Text(Loc.T($"Seite {p + 1}", $"Page {p + 1}"), 11.5, Theme.TextTertiary, FontWeights.SemiBold));
+            FrameworkElement Holder(int i) => PadHolder(category, folder, entries, i, placed.Cells[i].Slot ?? 0, entries[i].IsSeparator ? SeparatorLine.LineHeight : height);
+            if (layout.ColumnMajor)
+                for (var c = 0; c < columns; c++)
+                {
+                    var column = new StackPanel();
+                    foreach (var i in own.Where(i => placed.Cells[i].Column == c)) column.Children.Add(Holder(i));
+                    Grid.SetColumn(column, c);
+                    grid.Children.Add(column);
+                }
+            else
+                foreach (var i in own)
+                {
+                    // A new row of pads, or a line across the page (the next pads start below it).
+                    var cell = placed.Cells[i];
+                    var row = cell.Row + cell.Lines;
+                    while (grid.RowDefinitions.Count <= row) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    var pad = Holder(i);
+                    Grid.SetRow(pad, row);
+                    Grid.SetColumn(pad, cell.Column);
+                    if (cell.IsSeparator) Grid.SetColumnSpan(pad, columns);
+                    grid.Children.Add(pad);
+                }
+            if (placed.PageCount > 1) stack.Children.Add(UI.Text(Loc.T($"Seite {p + 1}", $"Page {p + 1}"), 11.5, Theme.TextTertiary, FontWeights.SemiBold));
             stack.Children.Add(grid);
         }
         return stack;
     }
 
-    FrameworkElement PadHolder(Category category, Entry? folder, List<Entry> entries, int index, int slot)
+    FrameworkElement PadHolder(Category category, Entry? folder, List<Entry> entries, int index, int slot, double height)
     {
         var e = entries[index];
         var isGrid = Model.Config.PanelStyle == PanelStyle.Grid;
-        var holder = new Border { Margin = new Thickness(3), Background = Brushes.Transparent, Cursor = Cursors.Hand, AllowDrop = true };
+        // The gaps between the pads belong to the pads: a drop on the marker lands there, not at the end.
+        var holder = new Border { Padding = new Thickness(3), Height = height + 6, Background = Brushes.Transparent, Cursor = Cursors.Hand, AllowDrop = true };
+        if (e.IsSeparator)
+        {
+            holder.Child = SeparatorLine.Build(e.Title, selectedEntries.Contains(e.Id));
+            WireEntry(holder, category, folder, entries, index);
+            return holder;
+        }
         var data = Data(e, slot);
         bool Selected() => selectedEntries.Contains(e.Id);
         holder.Child = PadView.Build(data, isGrid, false, Selected());
@@ -541,6 +632,13 @@ sealed class LibraryPage : Page
         for (var i = 0; i < entries.Count; i++)
         {
             var e = entries[i];
+            if (e.IsSeparator)
+            {
+                var separator = new Border { Padding = new Thickness(6, 3, 6, 3), Background = Brushes.Transparent, AllowDrop = true, Cursor = Cursors.Hand, Child = SeparatorLine.Build(e.Title, selectedEntries.Contains(e.Id)) };
+                WireEntry(separator, category, folder, entries, i);
+                stack.Children.Add(separator);
+                continue;
+            }
             var line = new DockPanel { LastChildFill = true };
             var color = Theme.LabelColor(Model.Config.ColorID(e));
             var icon = Theme.Icon(e.IconID, 14, color is { } c ? Theme.B(c) : Theme.TextSecondary);
@@ -550,11 +648,12 @@ sealed class LibraryPage : Page
             line.Children.Add(UI.Text(e.Title, 13.5));
             var row = new Border
             {
-                Child = line, Padding = new Thickness(8, 7, 8, 7), Margin = new Thickness(0, 1, 0, 1), CornerRadius = new CornerRadius(Theme.Radius(7)),
-                Background = selectedEntries.Contains(e.Id) ? UI.AccentTint(0.2) : UI.Raised, AllowDrop = true, Cursor = Cursors.Hand,
+                Child = line, Padding = new Thickness(8, 7, 8, 7), CornerRadius = new CornerRadius(Theme.Radius(7)),
+                Background = selectedEntries.Contains(e.Id) ? UI.AccentTint(0.2) : UI.Raised,
             };
-            WireEntry(row, category, folder, entries, i);
-            stack.Children.Add(row);
+            var holder = new Border { Child = row, Padding = new Thickness(0, 1, 0, 1), Background = Brushes.Transparent, AllowDrop = true, Cursor = Cursors.Hand };
+            WireEntry(holder, category, folder, entries, i);
+            stack.Children.Add(holder);
         }
         return stack;
     }
@@ -589,7 +688,7 @@ sealed class LibraryPage : Page
         {
             if (ev.LeftButton != MouseButtonState.Pressed || !Far(ev.GetPosition(Window))) return;
             var ids = selectedEntries.Contains(e.Id) ? entries.Where(x => selectedEntries.Contains(x.Id)).Select(x => x.Id).ToList() : new List<Guid> { e.Id };
-            DragDrop.DoDragDrop(element, new DataObject(EntriesFormat, (category.Id, ids)), DragDropEffects.Move);
+            Drag(element, new DataObject(EntriesFormat, (category.Id, ids)), DragDropEffects.Move);
         };
         element.MouseRightButtonUp += (_, ev) =>
         {
@@ -600,7 +699,7 @@ sealed class LibraryPage : Page
         // Onto a pad: the orange bar shows the gap the drop lands in (before or after it). Onto a folder: into the
         // folder, except its thin leading edge (left in the grid, top in a list), which drops in front of it — the Mac's rule.
         // (It used to be only the middle half, so drops near a folder's sides often landed next to it.)
-        var horizontal = Model.Config.PanelStyle == PanelStyle.Grid && padPreview;
+        var horizontal = Model.Config.PanelStyle == PanelStyle.Grid && padPreview && !e.IsSeparator;
         bool IntoFolder(DragEventArgs ev)
         {
             if (!e.IsFolder) return false;
@@ -610,15 +709,24 @@ sealed class LibraryPage : Page
         }
         element.DragOver += (_, ev) =>
         {
-            ev.Effects = ev.Data.GetDataPresent(ItemsFormat) ? DragDropEffects.Copy : ev.Data.GetDataPresent(EntriesFormat) ? DragDropEffects.Move : DragDropEffects.None;
+            ev.Effects = DropEffect(ev.Data);
             if (ev.Effects != DragDropEffects.None)
             {
-                if (IntoFolder(ev)) { DropBar.Clear(element); element.Opacity = 0.6; }
+                if (IntoFolder(ev))
+                {
+                    DropBar.Clear(element);
+                    element.Opacity = 0.6;
+                    // Resting on a folder opens it (not for a folder being dragged: folders don't nest).
+                    if (dragRest?.Folder != e.Id) dragRest = (e.Id, DateTime.UtcNow);
+                    else if (DateTime.UtcNow - dragRest.Value.Since > TimeSpan.FromMilliseconds(600) &&
+                             (ev.Data.GetData(EntriesFormat) is not (Guid _, List<Guid> dragged) || !category.Entries.Any(x => x.IsFolder && dragged.Contains(x.Id))))
+                        FolderPopover(element, category, e);
+                }
                 else { element.Opacity = 1; DropBar.Show(element, ev, horizontal); }
             }
             ev.Handled = true;
         };
-        element.DragLeave += (_, _) => { element.Opacity = 1; DropBar.Clear(element); };
+        element.DragLeave += (_, _) => { element.Opacity = 1; DropBar.Clear(element); dragRest = null; };
         element.Drop += (_, ev) =>
         {
             ev.Handled = true;
@@ -629,31 +737,20 @@ sealed class LibraryPage : Page
             DropBar.Clear(element);
             if (ev.Data.GetData(ItemsFormat) is List<object> items)
             {
-                if (into) Add(items, category.Id, e.Id);
-                else Add(items, category.Id, folder?.Id, insertAt);
+                if (into) DropItems(items, category.Id, e.Id, null);
+                else DropItems(items, category.Id, folder?.Id, Anchor(entries, insertAt));
+                return;
+            }
+            if (ev.Data.GetData(DataFormats.FileDrop) is string[] files)
+            {
+                if (into) ImportPresets(files, category.Id, e.Id);
+                else ImportPresets(files, category.Id, folder?.Id, Anchor(entries, insertAt));
                 return;
             }
             if (ev.Data.GetData(EntriesFormat) is (Guid from, List<Guid> ids))
             {
-                if (from != category.Id) { MoveToCategory(from, ids, category.Id); return; }
-                if (into && !ids.Contains(e.Id))
-                {
-                    foreach (var id in ids) if (category.Entries.All(x => x.Id != id || !x.IsFolder)) Model.Config.MoveEntry(id, e.Id, category.Id);
-                    Changed();
-                    return;
-                }
-                // Out of a folder (the folder pop-over) onto a pad: back at the top level first.
-                if (folder == null)
-                    foreach (var id in ids) if (entries.All(x => x.Id != id)) Model.Config.MoveEntry(id, null, category.Id);
-                // Into the gap, keeping the dragged entries in their order.
-                foreach (var id in entries.Where(x => ids.Contains(x.Id)).Select(x => x.Id).ToList())
-                {
-                    var current = entries.FindIndex(x => x.Id == id);
-                    if (current < 0) continue;
-                    if (current < insertAt) Model.Config.MoveEntry(category.Id, folder?.Id, current, insertAt - 1);
-                    else { Model.Config.MoveEntry(category.Id, folder?.Id, current, insertAt); insertAt++; }
-                }
-                Changed();
+                if (into && !ids.Contains(e.Id)) DropEntries(from, ids, category.Id, e.Id, null);
+                else DropEntries(from, ids, category.Id, folder?.Id, Anchor(entries, insertAt, ids));
             }
         };
     }
@@ -677,25 +774,52 @@ sealed class LibraryPage : Page
         var title = UI.Text(folder.Title, 14, weight: FontWeights.Bold);
         title.Margin = new Thickness(8, 0, 0, 0);
         head.Children.Add(title);
-        var count = UI.Text((folder.Children?.Count ?? 0).ToString(), 12, Theme.TextTertiary, FontWeights.SemiBold);
+        var count = UI.Text((folder.Children?.Count(x => !x.IsSeparator) ?? 0).ToString(), 12, Theme.TextTertiary, FontWeights.SemiBold);
         count.Margin = new Thickness(8, 0, 0, 0);
         head.Children.Add(count);
         list.Children.Add(head);
         var children = folder.Children ?? new List<Entry>();
+        void DropInto(DragEventArgs ev, int at)
+        {
+            popup.IsOpen = false;
+            if (ev.Data.GetData(ItemsFormat) is List<object> items) DropItems(items, category.Id, folder.Id, Anchor(children, at));
+            else if (ev.Data.GetData(DataFormats.FileDrop) is string[] files) ImportPresets(files, category.Id, folder.Id, Anchor(children, at));
+            else if (ev.Data.GetData(EntriesFormat) is (Guid from, List<Guid> ids)) DropEntries(from, ids, category.Id, folder.Id, Anchor(children, at, ids));
+        }
+        var number = 0;
         for (var i = 0; i < children.Count; i++)
         {
             var child = children[i];
-            var holder = new Border { Height = Math.Max(38, Model.Config.PanelSize.ItemHeight), Margin = new Thickness(0, 0, 0, 4), Background = Brushes.Transparent, Cursor = Cursors.Hand };
-            var data = Data(child, i);
-            holder.Child = PadView.Build(data, false, false);
-            holder.MouseEnter += (_, _) => holder.Child = PadView.Build(data, false, true);
-            holder.MouseLeave += (_, _) => holder.Child = PadView.Build(data, false, false);
+            var height = child.IsSeparator ? SeparatorLine.LineHeight : Math.Max(38, Model.Config.PanelSize.ItemHeight);
+            // The gap below belongs to the row, so a drop on the marker lands there.
+            var holder = new Border { Height = height + 4, Padding = new Thickness(0, 0, 0, 4), Background = Brushes.Transparent, Cursor = Cursors.Hand, AllowDrop = true };
+            if (child.IsSeparator) holder.Child = SeparatorLine.Build(child.Title);
+            else
+            {
+                var data = Data(child, number++);
+                holder.Child = PadView.Build(data, false, false);
+                holder.MouseEnter += (_, _) => holder.Child = PadView.Build(data, false, true);
+                holder.MouseLeave += (_, _) => holder.Child = PadView.Build(data, false, false);
+            }
+            var index = i;
+            holder.DragOver += (_, ev) =>
+            {
+                ev.Handled = true;
+                ev.Effects = DropEffect(ev.Data);
+                if (ev.Effects != DragDropEffects.None) DropBar.Show(holder, ev, horizontal: false);
+            };
+            holder.DragLeave += (_, _) => DropBar.Clear(holder);
+            holder.Drop += (_, ev) =>
+            {
+                ev.Handled = true;
+                DropInto(ev, DropBar.After(holder, ev, false) ? index + 1 : index);
+            };
             holder.PreviewMouseLeftButtonDown += (_, ev) => { dragStart = ev.GetPosition(Window); if (ev.ClickCount == 2) { popup.IsOpen = false; Rename(category, child); } };
             holder.MouseMove += (_, ev) =>
             {
                 if (ev.LeftButton != MouseButtonState.Pressed || !Far(ev.GetPosition(Window))) return;
-                popup.IsOpen = false;
-                DragDrop.DoDragDrop(holder, new DataObject(EntriesFormat, (category.Id, new List<Guid> { child.Id })), DragDropEffects.Move);
+                // The list stays open for sorting inside the folder; it closes once the pointer leaves it.
+                Drag(holder, new DataObject(EntriesFormat, (category.Id, new List<Guid> { child.Id })), DragDropEffects.Move);
             };
             // The same right-click menu as every other entry: name, icon, colour, shortcut, take out, remove.
             holder.MouseRightButtonUp += (_, ev) =>
@@ -719,14 +843,8 @@ sealed class LibraryPage : Page
             Padding = new Thickness(10), Margin = new Thickness(0, 0, 14, 14), AllowDrop = true,
             Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 22, ShadowDepth = 5, Opacity = 0.5, Color = Colors.Black },
         };
-        box.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(ItemsFormat) || e.Data.GetDataPresent(EntriesFormat) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
-        box.Drop += (_, e) =>
-        {
-            popup.IsOpen = false;
-            if (e.Data.GetData(ItemsFormat) is List<object> items) Add(items, category.Id, folder.Id);
-            else if (e.Data.GetData(EntriesFormat) is (Guid from, List<Guid> ids) && from == category.Id)
-            { foreach (var id in ids) Model.Config.MoveEntry(id, folder.Id, category.Id); Changed(); }
-        };
+        box.DragOver += (_, e) => { e.Effects = DropEffect(e.Data); e.Handled = true; };
+        box.Drop += (_, e) => { e.Handled = true; DropInto(e, children.Count); };
         popup.Child = box;
         openPopover = popup;
         popoverFolder = folder.Id;
@@ -768,7 +886,7 @@ sealed class LibraryPage : Page
         popoverTimer.Tick += (_, _) =>
         {
             if (openPopover is not { IsOpen: true } popup) { popoverTimer.Stop(); return; }
-            if (Mouse.LeftButton == MouseButtonState.Pressed) { popoverLeftAt = null; return; }
+            if (!dragging && Mouse.LeftButton == MouseButtonState.Pressed) { popoverLeftAt = null; return; }
             Native.GetCursorPos(out var p);
             if (ScreenRect.Contains(popup.Child as FrameworkElement, p) || ScreenRect.Contains(popoverAnchor, p)) { popoverLeftAt = null; return; }
             popoverLeftAt ??= DateTime.UtcNow;
@@ -782,7 +900,7 @@ sealed class LibraryPage : Page
 
     /// <summary>Preset files from Explorer: the ones Live lists are found, the others copied into the preset folder
     /// (Behavior) and picked up once Live has scanned them. With a category, they are added to it too.</summary>
-    async void ImportPresets(string[] paths, Guid? category, Guid? folder)
+    async void ImportPresets(string[] paths, Guid? category, Guid? folder, Guid? before = null)
     {
         var files = paths.SelectMany(p => System.IO.Directory.Exists(p) ? System.IO.Directory.EnumerateFiles(p, "*", System.IO.SearchOption.AllDirectories) : new[] { p })
             .Where(PresetFormat.IsPresetFile).ToList();
@@ -798,7 +916,7 @@ sealed class LibraryPage : Page
             var found = new List<object>();
             foreach (var f in list)
                 if (PresetImport.Match(f, Model.Catalog.Items, library) is { } item) found.Add(item); else missing.Add(f);
-            if (found.Count > 0 && category != null) Add(found, category, folder);
+            if (found.Count > 0 && category is { } target) DropItems(found, target, folder, before);
             return missing;
         }
         var missing = AddFound(files);
@@ -855,6 +973,12 @@ sealed class LibraryPage : Page
 
     void Rename(Category category, Entry e)
     {
+        if (e.IsSeparator)
+        {
+            if (UI.Ask(Window, Loc.T("Text der Trennlinie", "Text on the line"), e.Name, Loc.T("Leer lassen für eine Linie ohne Text.", "Leave empty for a plain line.")) is { } text)
+            { Model.Config.RenameSeparator(e.Id, category.Id, text); Changed(); }
+            return;
+        }
         if (e.IsFolder)
         {
             if (UI.Ask(Window, Loc.T("Ordner umbenennen", "Rename folder"), e.Name) is { Length: > 0 } n) { Model.Config.RenameFolder(e.Id, category.Id, n); Changed(); }
@@ -875,10 +999,14 @@ sealed class LibraryPage : Page
         {
             items.Add(new(Loc.T("Umbenennen …", "Rename …"), () => Rename(category, e), Glyph: ""));
         }
-        items.Add(new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPicker(at, category, ids, e.IconID), Glyph: IconGlyphs.Glyph(e.IconID)));
-        items.Add(new(Loc.T("Farbe", "Colour"), Submenu: ColorChoices.Items(Model, Window, e.ColorID, color => SetColor(category, ids, color),
+        var separators = category.Entries.SelectMany(x => (x.Children ?? new()).Append(x)).Where(x => x.IsSeparator).Select(x => x.Id).ToHashSet();
+        var onlyLines = ids.All(separators.Contains);   // no icon, colour or folder of their own
+        if (!many && e.IsSeparator && e.Name.Length > 0)
+            items.Add(new(Loc.T("Text entfernen", "Remove text"), () => { Model.Config.RenameSeparator(e.Id, category.Id, ""); Changed(); }));
+        if (!onlyLines) items.Add(new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPicker(at, category, ids, e.IconID), Glyph: IconGlyphs.Glyph(e.IconID)));
+        if (!onlyLines) items.Add(new(Loc.T("Farbe", "Colour"), Submenu: ColorChoices.Items(Model, Window, e.ColorID, color => SetColor(category, ids, color),
             Loc.T("Keine (Regel folgen)", "None (follow the rules)")), Glyph: ""));
-        if (!many && !e.IsFolder && e.Action == null && e.Chain == null)
+        if (!many && !e.IsFolder && !e.IsSeparator && e.Action == null && e.Chain == null)
             items.Add(new(Loc.T("Tastenkürzel …", "Shortcut …"), () => ShortcutDialog.Show(Window, Model, Item(e), e.Title), Glyph: ""));
         if (!many && e.IsFolder) items.Add(new(Loc.T("Öffnen", "Open"), () => FolderPopover(at, category, e), Glyph: "\uE8DA"));
         if (!many && e.Chain != null) items.Add(new(Loc.T("Kette bearbeiten …", "Edit chain …"), () => ChainEditor.Edit(Window, Model, category.Id, e), Glyph: "\uE71B"));
@@ -887,7 +1015,7 @@ sealed class LibraryPage : Page
         if (!e.IsFolder && folders.Count > 0)
             items.Add(new(Loc.T("In Ordner", "Into folder"), Submenu: folders.Select(f => new UI.MenuItem(f.Title, () => { foreach (var id in ids) Model.Config.MoveEntry(id, f.Id, category.Id); Changed(); }, Glyph: "")).ToList(), Glyph: ""));
         if (folder != null) items.Add(new(Loc.T("Aus dem Ordner nehmen", "Take out of the folder"), () => { foreach (var id in ids) Model.Config.MoveEntry(id, null, category.Id); Changed(); }, Glyph: ""));
-        if (folder == null && !e.IsFolder) items.Add(new(Loc.T("Als Ordner gruppieren …", "Group into a folder …") + Loc.T("   Strg+G", "   Ctrl+G"), () => Group(category), Glyph: ""));
+        if (folder == null && !e.IsFolder && !onlyLines) items.Add(new(Loc.T("Als Ordner gruppieren …", "Group into a folder …") + Loc.T("   Strg+G", "   Ctrl+G"), () => Group(category), Glyph: ""));
         if (!many && e.IsFolder) items.Add(new(Loc.T("Ordner auflösen", "Dissolve folder"), () => { Model.Config.DissolveFolder(e.Id, category.Id); Changed(); }, Glyph: ""));
         var others = Model.Config.Categories.Where(c => c.Id != category.Id).ToList();
         if (others.Count > 0)
@@ -923,7 +1051,7 @@ sealed class LibraryPage : Page
 
     void Group(Category category)
     {
-        var ids = category.Entries.Where(x => selectedEntries.Contains(x.Id) && !x.IsFolder).Select(x => x.Id).ToList();
+        var ids = category.Entries.Where(x => selectedEntries.Contains(x.Id) && !x.IsFolder && !x.IsSeparator).Select(x => x.Id).ToList();
         if (ids.Count == 0)
         {
             Model.Hud.Show(Loc.T("Erst Einträge markieren (Klick, Umschalt oder Strg)", "Select entries first (click, Shift or Ctrl)"));

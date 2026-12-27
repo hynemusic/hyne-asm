@@ -71,7 +71,8 @@ public extension LauncherConfig {
     /// Copies with new ids, so two profiles never share a category or entry id.
     static func copy(_ categories: [Category]) -> [Category] {
         categories.map { c in
-            var n = Category(name: c.name, isFavorites: c.isFavorites)
+            var n = c
+            n.id = UUID()
             n.entries = c.entries.map(copyEntry)
             return n
         }

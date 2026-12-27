@@ -98,7 +98,7 @@ public sealed class ConfigStore
         void Fix(Entry e)
         {
             if (e.IsFolder) e.Children!.ForEach(Fix);
-            else if (e.IconID == IconCatalog.DefaultID && e.Chain == null && e.Action == null)
+            else if (e.IconID == IconCatalog.DefaultID && e.Chain == null && e.Action == null && !e.IsSeparator)
                 e.IconID = IconGuesser.Guess(new PluginItem(e.Uri, e.Name, e.Source, e.Path));
         }
         foreach (var c in categories) c.Entries.ForEach(Fix);

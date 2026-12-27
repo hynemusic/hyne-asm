@@ -183,7 +183,7 @@ struct LESImportPage: View {
             }
             Spacer()
             if missing > 0 { Image(systemName: "xmark.circle.fill").font(.caption).foregroundColor(.red) }
-            Text("\(c.rows.count)").font(DS.Font.caption).foregroundColor(.dimText)
+            Text("\(c.rows.filter { !$0.isSeparator }.count)").font(DS.Font.caption).foregroundColor(.dimText)
         }
         .padding(.horizontal, 8)
         .frame(height: 30)
@@ -234,9 +234,19 @@ struct LESImportPage: View {
                 }
                 List {
                     ForEach(Array(category.rows.enumerated()), id: \.element.id) { index, row in
-                        ImportRowView(index: index, row: row, catalog: catalog,
-                                      onPick: { importer.draft.setMatch($0, for: row.id, in: category.id) },
-                                      onRemove: { importer.draft.removeRow(row.id, from: category.id) })
+                        Group {
+                            if row.isSeparator {
+                                SeparatorLine(title: "")
+                                    .contentShape(Rectangle())
+                                    .contextMenu {
+                                        Button(Loc.t("Entfernen", "Remove"), role: .destructive) { importer.draft.removeRow(row.id, from: category.id) }
+                                    }
+                            } else {
+                                ImportRowView(index: category.rows[..<index].filter { !$0.isSeparator }.count, row: row, catalog: catalog,
+                                              onPick: { importer.draft.setMatch($0, for: row.id, in: category.id) },
+                                              onRemove: { importer.draft.removeRow(row.id, from: category.id) })
+                            }
+                        }
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
                     }

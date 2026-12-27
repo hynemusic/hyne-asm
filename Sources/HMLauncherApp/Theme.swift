@@ -221,14 +221,17 @@ struct InlineNameField: View {
     let initial: String
     let onCommit: (String) -> Void
     let onCancel: () -> Void
+    /// An emptied field counts as a new (empty) name instead of cancelling.
+    let allowsEmpty: Bool
     @State private var text: String
     @State private var done = false
     @FocusState private var focused: Bool
 
-    init(initial: String, onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
+    init(initial: String, allowsEmpty: Bool = false, onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
         self.initial = initial
         self.onCommit = onCommit
         self.onCancel = onCancel
+        self.allowsEmpty = allowsEmpty
         _text = State(initialValue: initial)
     }
 
@@ -245,7 +248,7 @@ struct InlineNameField: View {
         guard !done else { return }
         done = true
         let name = text.trimmingCharacters(in: .whitespaces)
-        if name.isEmpty || name == initial { onCancel() } else { onCommit(name) }
+        if (name.isEmpty && !allowsEmpty) || name == initial { onCancel() } else { onCommit(name) }
     }
 }
 

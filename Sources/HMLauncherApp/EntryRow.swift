@@ -6,6 +6,7 @@ import HMLauncherCore
 // Rows of the entry list on the Library page ("looks like the panel") and the icon picker.
 
 struct EntryRow: View {
+    /// Place on its panel page (keys 1–9).
     let index: Int
     let entry: Entry
     let isSelected: Bool
@@ -42,8 +43,6 @@ struct EntryRow: View {
     /// Set: drawn as a pad of the panel's 3×3 blocks (this width) instead of a row.
     var padWidth: CGFloat? = nil
     var padHeight: CGFloat = 66
-    /// Pads per panel page: the key numbers start again at 1 on each page.
-    var pageSize = 9
     /// With `padWidth` set: a row of the panel's list style (that wide) instead of a pad.
     var listStyle = false
     private var isPad: Bool { padWidth != nil && !listStyle }
@@ -111,24 +110,24 @@ struct EntryRow: View {
     @ViewBuilder private var base: some View {
         let active = isSelected || hovered || dropSpot == .into
         if let padWidth, listStyle {
-            LauncherListRow(number: index % pageSize, symbol: IconCatalog.symbolName(for: entry.iconID), title: entry.title,
+            LauncherListRow(number: index, symbol: IconCatalog.symbolName(for: entry.iconID), title: entry.title,
                             height: padHeight, active: active, available: available, color: color) { badges }
                 .frame(width: padWidth)
                 .help(subtitle ?? "")
         } else if let padWidth {
-            LauncherPad(number: index % pageSize, symbol: IconCatalog.symbolName(for: entry.iconID), title: entry.title,   // keys 1–9 per page
+            LauncherPad(number: index, symbol: IconCatalog.symbolName(for: entry.iconID), title: entry.title,
                         height: padHeight, active: active, available: available, color: color) { badges }
                 .frame(width: padWidth)
                 .help(subtitle ?? "")
         } else {
-            LauncherListRow(number: index % pageSize, symbol: IconCatalog.symbolName(for: entry.iconID), title: entry.title,
+            LauncherListRow(number: index, symbol: IconCatalog.symbolName(for: entry.iconID), title: entry.title,
                             height: padHeight, active: active, available: available, color: color, subtitle: subtitle) { badges }
         }
     }
 
     @ViewBuilder private var badges: some View {
         if entry.isFolder {
-            Text("\(entry.children?.count ?? 0)").font(DS.Font.caption).foregroundColor(.dimText)
+            Text("\(entry.children?.filter { !$0.isSeparator }.count ?? 0)").font(DS.Font.caption).foregroundColor(.dimText)
             Button(action: onToggle) {
                 Image(systemName: isExpanded ? "chevron.down" : "chevron.right").font(.system(size: 11, weight: .semibold))
             }
@@ -235,6 +234,54 @@ struct EntryRow: View {
         return entry.displayName == nil ? path : "\(entry.name) · \(path)"
     }
 
+}
+
+/// A separator line in the settings: click to select, drag to move, double-click or right-click to name it.
+struct SeparatorRow: View {
+    let title: String
+    let isSelected: Bool
+    let selectionCount: Int
+    let onSelect: () -> Void
+    let onName: (String) -> Void
+    let onRemove: () -> Void
+    let categories: [(UUID, String)]
+    let onMoveToCategory: (UUID) -> Void
+    let spot: () -> DropSpot?
+    @ObservedObject var drop: DropState
+    @State private var renaming = false
+    @State private var hovered = false
+
+    var body: some View {
+        SeparatorLine(title: title)
+            .opacity(renaming ? 0 : 1)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Color.accent.opacity(isSelected ? 0.28 : (hovered ? 0.1 : 0))))
+            .contentShape(Rectangle())
+            .overlay {
+                if renaming {
+                    InlineNameField(initial: title, allowsEmpty: true, onCommit: { renaming = false; onName($0) }, onCancel: { renaming = false })
+                }
+            }
+            .overlay(alignment: spot() == .after ? .bottom : .top) {
+                if let s = spot() { Rectangle().fill(Color.accent).frame(height: 3).offset(y: s == .after ? 4 : -4) }
+            }
+            .onHover { hovered = $0 }
+            .onTapGesture(count: 2) { renaming = true }
+            .simultaneousGesture(TapGesture().onEnded { onSelect() })
+            .help(Loc.t("Trennlinie: ziehen verschiebt, Doppelklick gibt ihr einen Namen", "Separator line: drag to move, double-click to name it"))
+            .contextMenu {
+                if selectionCount == 1 {
+                    Button(title.isEmpty ? Loc.t("Name geben …", "Name …") : Loc.t("Umbenennen …", "Rename …")) { renaming = true }
+                    if !title.isEmpty { Button(Loc.t("Name entfernen", "Remove Name")) { onName("") } }
+                }
+                if !categories.isEmpty {
+                    Menu(Loc.t("In Kategorie verschieben", "Move to Category")) {
+                        ForEach(categories, id: \.0) { id, name in Button(name) { onMoveToCategory(id) } }
+                    }
+                }
+                Divider()
+                Button(selectionCount > 1 ? Loc.t("Alle entfernen", "Remove All") : Loc.t("Entfernen", "Remove"), role: .destructive, action: onRemove)
+            }
+    }
 }
 
 /// Built-in icons and the user's own (Settings → icon picker): search, import files / a folder / a .zip icon pack

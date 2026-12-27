@@ -2433,6 +2433,1035 @@
         ]
       },
       "name": "plugin already inside a target folder is not duplicated"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-2",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-3",
+                "name": "D",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:D"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-4",
+                "name": "B",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:B"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-5",
+                "name": "C",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:C"
+              }
+            ],
+            "id": "NEW-6",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-7",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "before": "B",
+            "cat": 1,
+            "items": [
+              "D"
+            ],
+            "op": "insertEntries"
+          }
+        ]
+      },
+      "name": "drop: a new plugin in front of an entry"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-2",
+                "name": "E",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:E"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-3",
+                "name": "C",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:C"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-4",
+                "name": "D",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:D"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-5",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-6",
+                "name": "B",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:B"
+              }
+            ],
+            "id": "NEW-7",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-8",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "before": "A",
+            "cat": 1,
+            "items": [
+              "E",
+              "C",
+              "D"
+            ],
+            "op": "insertEntries"
+          }
+        ]
+      },
+      "name": "drop: several keep their order, known ones move there"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-2",
+                "name": "B",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:B"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-3",
+                "name": "C",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:C"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-4",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-5",
+                "name": "D",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:D"
+              }
+            ],
+            "id": "NEW-6",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-7",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "before": null,
+            "cat": 1,
+            "items": [
+              "A",
+              "D"
+            ],
+            "op": "insertEntries"
+          }
+        ]
+      },
+      "name": "drop: at the end, a known one moves there"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-2",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-3",
+                "name": "B",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:B"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-4",
+                "name": "C",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:C"
+              }
+            ],
+            "id": "NEW-5",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-6",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "before": "B",
+            "cat": 1,
+            "items": [
+              "B"
+            ],
+            "op": "insertEntries"
+          }
+        ]
+      },
+      "name": "drop: onto itself stays"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-2",
+                "name": "D",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:D"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-3",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-4",
+                "name": "B",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:B"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-5",
+                "name": "C",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:C"
+              }
+            ],
+            "id": "NEW-6",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-7",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "before": "A",
+            "cat": 1,
+            "items": [
+              "D",
+              "A"
+            ],
+            "op": "insertEntries"
+          }
+        ]
+      },
+      "name": "drop: the anchor is dropped too"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "children": [
+                  {
+                    "iconID": "generic",
+                    "id": "NEW-2",
+                    "name": "C",
+                    "path": [],
+                    "source": "plugins",
+                    "uri": "u:C"
+                  },
+                  {
+                    "iconID": "generic",
+                    "id": "NEW-3",
+                    "name": "A",
+                    "path": [],
+                    "source": "plugins",
+                    "uri": "u:A"
+                  },
+                  {
+                    "iconID": "generic",
+                    "id": "NEW-4",
+                    "name": "B",
+                    "path": [],
+                    "source": "plugins",
+                    "uri": "u:B"
+                  }
+                ],
+                "iconID": "folder",
+                "id": "NEW-5",
+                "name": "F",
+                "path": [],
+                "source": "plugins",
+                "uri": ""
+              }
+            ],
+            "id": "NEW-6",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-7",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          "NEW-5",
+          null,
+          null,
+          null
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "as": "f",
+            "cat": 1,
+            "name": "F",
+            "op": "addFolder"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "folder": "$f",
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "before": "B",
+            "cat": 1,
+            "folder": "$f",
+            "items": [
+              "C",
+              "A"
+            ],
+            "op": "insertEntries"
+          }
+        ]
+      },
+      "name": "drop: inside a folder"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-2",
+                "name": "",
+                "path": [],
+                "separator": true,
+                "source": "plugins",
+                "uri": ""
+              },
+              {
+                "children": [
+                  {
+                    "iconID": "generic",
+                    "id": "NEW-3",
+                    "name": "B",
+                    "path": [],
+                    "source": "plugins",
+                    "uri": "u:B"
+                  },
+                  {
+                    "iconID": "generic",
+                    "id": "NEW-4",
+                    "name": "C",
+                    "path": [],
+                    "source": "plugins",
+                    "uri": "u:C"
+                  }
+                ],
+                "iconID": "folder",
+                "id": "NEW-5",
+                "name": "G",
+                "path": [],
+                "source": "plugins",
+                "uri": ""
+              }
+            ],
+            "id": "NEW-6",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-7",
+                "name": "",
+                "path": [],
+                "separator": true,
+                "source": "plugins",
+                "uri": ""
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-8",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-9",
+                "name": "EQ",
+                "path": [],
+                "separator": true,
+                "source": "plugins",
+                "uri": ""
+              }
+            ],
+            "id": "NEW-10",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          null,
+          "NEW-2",
+          "NEW-9",
+          null,
+          null,
+          null,
+          "NEW-7",
+          null,
+          "NEW-5",
+          [
+            "B",
+            "C",
+            "A"
+          ]
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "before": "B",
+            "cat": 1,
+            "op": "addSeparator"
+          },
+          {
+            "as": "s",
+            "cat": 1,
+            "name": " Comp ",
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "entry": "$s",
+            "name": "EQ",
+            "op": "renameSeparator"
+          },
+          {
+            "cat": 1,
+            "entry": "A",
+            "name": "no",
+            "op": "renameSeparator"
+          },
+          {
+            "before": "C",
+            "cat": 1,
+            "entries": [
+              "$s"
+            ],
+            "op": "moveEntries"
+          },
+          {
+            "cat": 2,
+            "op": "addSeparator"
+          },
+          {
+            "entries": [
+              "$s",
+              "A"
+            ],
+            "from": 1,
+            "op": "moveEntriesToCategory",
+            "to": 2
+          },
+          {
+            "cat": 1,
+            "entries": [
+              "B",
+              "C"
+            ],
+            "name": "G",
+            "op": "groupEntries"
+          },
+          {
+            "op": "allPluginEntries"
+          }
+        ]
+      },
+      "name": "separators: added, named, moved, never merged"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "iconID": "generic",
+                "id": "NEW-2",
+                "name": "A",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:A"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-3",
+                "name": "B",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:B"
+              },
+              {
+                "iconID": "generic",
+                "id": "NEW-4",
+                "name": "C",
+                "path": [],
+                "source": "plugins",
+                "uri": "u:C"
+              },
+              {
+                "children": [
+                  {
+                    "iconID": "generic",
+                    "id": "NEW-5",
+                    "name": "x",
+                    "path": [],
+                    "separator": true,
+                    "source": "plugins",
+                    "uri": ""
+                  }
+                ],
+                "iconID": "folder",
+                "id": "NEW-6",
+                "name": "F",
+                "path": [],
+                "source": "plugins",
+                "uri": ""
+              }
+            ],
+            "id": "NEW-7",
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "id": "NEW-8",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          null,
+          "NEW-6",
+          "NEW-5",
+          null
+        ]
+      },
+      "input": {
+        "items": {
+          "A": {
+            "name": "A",
+            "uri": "u:A"
+          },
+          "B": {
+            "name": "B",
+            "uri": "u:B"
+          },
+          "C": {
+            "name": "C",
+            "uri": "u:C"
+          },
+          "D": {
+            "name": "D",
+            "uri": "u:D"
+          },
+          "E": {
+            "name": "E",
+            "uri": "u:E"
+          }
+        },
+        "ops": [
+          {
+            "cat": 1,
+            "item": "A",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "B",
+            "op": "addEntry"
+          },
+          {
+            "cat": 1,
+            "item": "C",
+            "op": "addEntry"
+          },
+          {
+            "as": "f",
+            "cat": 1,
+            "name": "F",
+            "op": "addFolder"
+          },
+          {
+            "as": "s",
+            "cat": 1,
+            "folder": "$f",
+            "name": "x",
+            "op": "addSeparator"
+          },
+          {
+            "cat": 1,
+            "entry": "$s",
+            "icon": "eq",
+            "op": "setIcon"
+          }
+        ]
+      },
+      "name": "separators: into a folder, icons leave them alone"
     }
   ]
 }

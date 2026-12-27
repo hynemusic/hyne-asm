@@ -42,7 +42,9 @@ extension SharedFixtureTests {
         return withGerman {
             JSONValue.array(LESMenuParser.parse(text).map { c -> JSONValue in
                 .object(["name": .string(c.name), "parent": c.parent.map { .number(Double($0)) } ?? .null,
-                         "items": .array(c.items.map { .object(["display": .string($0.display), "query": .string($0.query)]) })])
+                         "items": .array(c.items.map {
+                             $0.isSeparator ? .string("--") : .object(["display": .string($0.display), "query": .string($0.query)])
+                         })])
             })
         }
     }
@@ -60,6 +62,7 @@ extension SharedFixtureTests {
     static func menuEntryJSON(_ e: Entry) -> JSONValue {
         var o: [String: JSONValue] = ["name": .string(e.name), "title": .string(e.title), "uri": .string(e.uri), "iconID": .string(e.iconID)]
         if let d = e.displayName { o["displayName"] = .string(d) }
+        if e.isSeparator { o["separator"] = .bool(true) }
         if let children = e.children { o["children"] = .array(children.map(menuEntryJSON)) }
         return .object(o)
     }
@@ -77,7 +80,7 @@ extension SharedFixtureTests {
             var parent = JSONValue.null
             if let p = c.parentID { parent = ids.firstIndex(of: p).map { .number(Double($0)) } ?? .string("missing") }
             return .object(["name": .string(c.name), "parent": parent, "rows": .array(c.rows.map { r in
-                .object(["display": .string(r.display), "query": .string(r.query), "match": matchJSON(r.match)])
+                r.isSeparator ? .string("--") : .object(["display": .string(r.display), "query": .string(r.query), "match": matchJSON(r.match)])
             })])
         }
         let n = d.counts

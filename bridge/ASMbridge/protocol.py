@@ -1,7 +1,9 @@
 from .actions import ActionError, run_action
+from .track_type import track_type
 
 # 5: the plugin list skips the presets under plugins and devices (fast with big libraries).
-SCRIPT_VERSION = "5"
+# 6: tells which kind of track is selected (in "hello", then as an event line without id on every change).
+SCRIPT_VERSION = "6"
 
 
 def _reply(req_id, ok, result=None, error=None):
@@ -16,6 +18,8 @@ def handle_request(req, index, browser, live_version, loader=None, song=None):
         result = {"script_version": SCRIPT_VERSION, "live_version": live_version}
         if loader is not None:
             result["capabilities"] = loader.capabilities()
+        if song is not None:
+            result["track_type"] = track_type(song)
         return _reply(req_id, True, result)
     if cmd == "list":
         return _reply(req_id, True, {"items": index.items(refresh=bool(req.get("refresh")))})

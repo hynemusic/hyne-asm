@@ -6,8 +6,10 @@ public struct HelloResult: Decodable, Sendable {
     public let liveVersion: String
     /// Missing on scripts before version 4: nothing beyond the basics.
     public let capabilities: BridgeCapabilities
+    /// Kind of the track selected in Live; nil on scripts before version 6 or when Live couldn't tell.
+    public let trackType: TrackType?
 
-    enum CodingKeys: String, CodingKey { case scriptVersion, liveVersion, capabilities }
+    enum CodingKeys: String, CodingKey { case scriptVersion, liveVersion, capabilities, trackType }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -15,6 +17,7 @@ public struct HelloResult: Decodable, Sendable {
         liveVersion = try c.decode(String.self, forKey: .liveVersion)
         capabilities = try c.decodeIfPresent(BridgeCapabilities.self, forKey: .capabilities)
             ?? BridgeCapabilities(moveDevice: false, multiSelect: false)
+        trackType = (try? c.decodeIfPresent(String.self, forKey: .trackType)).flatMap { $0 }.flatMap(TrackType.init)
     }
 }
 
@@ -46,6 +49,8 @@ private struct ItemsResult: Decodable {
     }
 }
 private struct IDOnly: Decodable { let id: Int? }
+/// A line the script sends by itself (no id): `{"event": "track", "type": "midi"}`; type null = Live couldn't tell.
+private struct EventLine: Decodable { let event: String; let type: String? }
 
 /// TCP client for the ASMbridge remote script (newline-delimited JSON on 127.0.0.1:47820).
 /// Reconnects automatically while started.
@@ -66,6 +71,7 @@ public actor BridgeClient {
     private var nextID = 1
     private var pending: [Int: CheckedContinuation<Data, Error>] = [:]
     private var handler: (@Sendable (Bool) -> Void)?
+    private var trackHandler: (@Sendable (TrackType?) -> Void)?
     public private(set) var isConnected = false
 
     public init(host: String = "127.0.0.1", port: UInt16 = 47820, requestTimeout: TimeInterval = 3, loadTimeout: TimeInterval = 30, listTimeout: TimeInterval = 90, reconnectInterval: TimeInterval = 2) {
@@ -78,6 +84,8 @@ public actor BridgeClient {
     }
 
     public func setConnectionHandler(_ h: @Sendable @escaping (Bool) -> Void) { handler = h }
+    /// Called whenever a track of another kind gets selected in Live (script version 6 and later).
+    public func setTrackHandler(_ h: @Sendable @escaping (TrackType?) -> Void) { trackHandler = h }
 
     public func start() {
         guard !started else { return }
@@ -195,6 +203,8 @@ public actor BridgeClient {
             buffer = Data(buffer[buffer.index(after: nl)...])
             if let id = (try? JSONDecoder().decode(IDOnly.self, from: line))?.id {
                 pending.removeValue(forKey: id)?.resume(returning: line)
+            } else if let e = try? JSONDecoder().decode(EventLine.self, from: line), e.event == "track" {
+                trackHandler?(e.type.flatMap(TrackType.init))
             }
         }
         if complete {

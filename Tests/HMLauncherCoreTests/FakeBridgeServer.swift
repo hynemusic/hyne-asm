@@ -36,6 +36,11 @@ final class FakeBridgeServer: @unchecked Sendable {
         }
     }
 
+    /// Sends text to every client without being asked (newline included).
+    func push(_ text: String) {
+        queue.sync { connections.forEach { send(Data(text.utf8), on: $0) } }
+    }
+
     private func accept(_ c: NWConnection) {
         connections.append(c)
         c.start(queue: queue)

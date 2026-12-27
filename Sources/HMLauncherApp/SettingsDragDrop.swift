@@ -22,18 +22,16 @@ struct RowDropDelegate: DropDelegate {
     let row: SettingsViewRow
     let drop: DropState
     let perform: (DropSpot, [NSItemProvider]) -> Bool
-    /// Set for pads: before / after by the horizontal half, a folder's left edge is "before".
-    var padWidth: CGFloat? = nil
+    /// The drop area: the row or pad and half the gap around it.
+    let size: CGSize
+    /// Pads sit side by side: before / after by the horizontal half, a folder's left edge is "before".
+    let sideways: Bool
 
     private func spot(_ info: DropInfo) -> DropSpot {
-        if let padWidth {
-            let x = info.location.x
-            if row.isFolder { return x < 12 ? .before : .into }
-            return x < padWidth / 2 ? .before : .after
-        }
-        let y = info.location.y
-        if row.isFolder { return y < 10 ? .before : .into }
-        return y < 21 ? .before : .after
+        let at = sideways ? info.location.x : info.location.y
+        let length = sideways ? size.width : size.height
+        if row.isFolder { return at < (sideways ? 15 : 10) ? .before : .into }
+        return at < length / 2 ? .before : .after
     }
 
     func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [browserDragType, entriesDragType, .fileURL, .text]) }

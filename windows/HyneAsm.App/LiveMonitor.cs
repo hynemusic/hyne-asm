@@ -33,6 +33,10 @@ sealed class LiveMonitor : IDisposable
         catch (Exception) { return false; }
     }
 
+    /// <summary>Looks again who is in front. Asked at every key press: Windows can announce a switch back to Live late or
+    /// not at all, and the first shortcut after it would be lost.</summary>
+    public void Refresh() => Update(Native.GetForegroundWindow());
+
     void Update(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero) return;

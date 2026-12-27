@@ -68,7 +68,7 @@ public final class ConfigStore {
             var e = e
             if e.isFolder {
                 e.children = e.children?.map(fix)
-            } else if e.iconID == IconCatalog.defaultID, e.chain == nil, e.action == nil {
+            } else if e.iconID == IconCatalog.defaultID, e.chain == nil, e.action == nil, !e.isSeparator {
                 e.iconID = IconGuesser.guess(PluginItem(uri: e.uri, name: e.name, source: e.source, path: e.path))
             }
             return e

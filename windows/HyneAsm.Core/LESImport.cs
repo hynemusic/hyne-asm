@@ -2,7 +2,11 @@ namespace HyneAsm.Core;
 
 // MARK: - Parsing LES menuconfig.ini
 
-public sealed record LESItem(string Display, string Query);
+/// <summary><paramref name="IsSeparator"/>: a <c>--</c> divider (display and query empty).</summary>
+public sealed record LESItem(string Display, string Query, bool IsSeparator = false)
+{
+    internal static readonly LESItem Separator = new("", "", true);
+}
 
 public sealed record LESCategory
 {
@@ -20,7 +24,7 @@ public sealed record LESCategory
 
 /// <summary>Parses the Live Enhancement Suite plugin menu (<c>menuconfig.ini</c>): <c>/Category</c>, <c>//Sub</c>, <c>..</c>
 /// back up, item pairs (display name line, search query line), <c>--</c> dividers, <c>;</c> comments, <c>/nocategory</c>,
-/// trailing <c>End</c>. Subfolders keep a link to their top-level category; dividers are dropped.
+/// trailing <c>End</c>. Subfolders keep a link to their top-level category; dividers stay where they are.
 /// Windows-made files work too: CRLF line endings and a UTF-8 BOM.</summary>
 public static class LESMenuParser
 {
@@ -53,7 +57,12 @@ public static class LESMenuParser
         var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n').Select(Text.TrimWhitespaces);
         foreach (var line in lines)
         {
-            if (line.Length == 0 || Text.HasPrefix(line, ";") || Text.Equal(line, "--")) continue;
+            if (line.Length == 0 || Text.HasPrefix(line, ";")) continue;
+            if (Text.Equal(line, "--"))
+            {
+                if (pendingDisplay == null && current is { } open) categories[open].Items.Add(LESItem.Separator);
+                continue;
+            }
             if (Text.Equal(line, ".."))
             {
                 pendingDisplay = null;
@@ -86,13 +95,13 @@ public static class LESMenuParser
     /// ("/nocategory" can appear several times) and re-points <c>Parent</c> to the new indices.</summary>
     static List<LESCategory> Compact(List<LESCategory> categories)
     {
-        var hasChildren = categories.Where(c => c.Items.Count > 0 && c.Parent != null).Select(c => c.Parent!.Value).ToHashSet();
+        var hasChildren = categories.Where(c => !c.Items.All(i => i.IsSeparator) && c.Parent != null).Select(c => c.Parent!.Value).ToHashSet();
         var result = new List<LESCategory>();
         var newIndex = new Dictionary<int, int>();
         for (var i = 0; i < categories.Count; i++)
         {
             var c = categories[i];
-            if (c.Items.Count == 0 && !hasChildren.Contains(i)) continue;
+            if (c.Items.All(x => x.IsSeparator) && !hasChildren.Contains(i)) continue;
             c = c with { Items = c.Items.ToList(), Parent = c.Parent is { } p && newIndex.TryGetValue(p, out var np) ? np : null };
             var same = c.Parent == null ? result.FindIndex(r => r.Parent == null && Text.Equal(r.Name, c.Name)) : -1;
             if (same >= 0)
@@ -280,6 +289,8 @@ public sealed class ImportRow
     public string Display { get; set; }
     public string Query { get; }
     public LESMatch Match { get; set; }
+    /// <summary>A divider line of the LES menu; nothing to match.</summary>
+    public bool IsSeparator { get; init; }
 
     public ImportRow(Guid id, string display, string query, LESMatch match) { Id = id; Display = display; Query = query; Match = match; }
 }
@@ -317,11 +328,20 @@ public sealed class ImportDraft
             var rows = new List<ImportRow>();
             foreach (var it in les.Items)
             {
+                if (it.IsSeparator)
+                {
+                    // A line needs something on both sides.
+                    if (rows.Count > 0 && !rows[^1].IsSeparator)
+                        rows.Add(new ImportRow(Guid.NewGuid(), "", "", new LESMatch { Status = LESMatchStatus.Found }) { IsSeparator = true });
+                    continue;
+                }
                 var match = matcher.Match(it.Display, it.Query);
                 var key = match.Item?.Uri ?? "query:" + Text.Lower(it.Query);
                 if (!seen.Add(key)) continue;
                 rows.Add(new ImportRow(Guid.NewGuid(), it.Display, it.Query, match));
             }
+            // At the end it may head the subfolders that follow.
+            if (rows.Count > 0 && rows[^1].IsSeparator && !parsed.Any(p => p.Parent == index)) rows.RemoveAt(rows.Count - 1);
             return new ImportCategory(ids[index], les.Name, rows, les.Parent is { } p ? ids[p] : null);
         }).ToList());
     }
@@ -330,7 +350,7 @@ public sealed class ImportDraft
     {
         get
         {
-            var rows = Categories.SelectMany(c => c.Rows).ToList();
+            var rows = Categories.SelectMany(c => c.Rows).Where(r => !r.IsSeparator).ToList();
             return new DraftCounts(rows.Count(r => r.Match.Status == LESMatchStatus.Found),
                 rows.Count(r => r.Match.Status == LESMatchStatus.Uncertain), rows.Count(r => r.Match.Status == LESMatchStatus.NotFound));
         }
@@ -420,34 +440,52 @@ public sealed partial record LauncherConfig
                 : null;
             target[imported.Id] = existing?.Id ?? AddCategory(imported.Name);
         }
+        var pending = new HashSet<Guid>();   // config categories whose rows ended with a line, waiting for a new folder
         foreach (var imported in draft.Categories)
         {
             if (target.TryGetValue(imported.Id, out var categoryID))
             {
-                AddRows(imported.Rows, categoryID, null);
+                if (AddRows(imported.Rows, categoryID, null)) pending.Add(categoryID); else pending.Remove(categoryID);
             }
             else if (imported.ParentID is { } parent && target.TryGetValue(parent, out var parentCategory))
             {
                 var folder = Categories.FirstOrDefault(c => c.Id == parentCategory)?.Entries
-                    .FirstOrDefault(e => e.IsFolder && Text.LocalizedCaseInsensitiveCompare(e.Name, imported.Name) == 0)?.Id
-                    ?? AddFolder(imported.Name, parentCategory);
+                    .FirstOrDefault(e => e.IsFolder && Text.LocalizedCaseInsensitiveCompare(e.Name, imported.Name) == 0)?.Id;
+                if (folder == null)
+                {
+                    if (pending.Remove(parentCategory)) AddSeparator(parentCategory);
+                    folder = AddFolder(imported.Name, parentCategory);
+                }
                 AddRows(imported.Rows, parentCategory, folder);
             }
         }
     }
 
-    void AddRows(List<ImportRow> rows, Guid categoryID, Guid? folder)
+    /// <summary>A line is added together with the next new plugin, so importing the same menu again adds none.
+    /// Returns whether one is left over at the end.</summary>
+    bool AddRows(List<ImportRow> rows, Guid categoryID, Guid? folder)
     {
+        var line = false;
+        int Count() => ((folder is { } f ? FindEntry(f, categoryID)?.Children : null)
+            ?? Categories.FirstOrDefault(c => c.Id == categoryID)?.Entries)?.Count ?? 0;
         foreach (var row in rows)
         {
+            if (row.IsSeparator) { line = true; continue; }
             if (row.Match.Item is not { } item || row.Match.Status == LESMatchStatus.NotFound) continue;
-            AddEntry(item, categoryID, folder);
+            var before = Count();
+            var added = AddEntry(item, categoryID, folder);
+            if (Count() > before)
+            {
+                if (line && before > 0) AddSeparator(categoryID, "", folder, added);
+                line = false;
+            }
             if (Text.Equal(LESMatcher.Normalize(row.Display), LESMatcher.Normalize(item.Name))) continue;
             var container = (folder is { } f ? FindEntry(f, categoryID)?.Children : null)
                 ?? Categories.FirstOrDefault(c => c.Id == categoryID)?.Entries ?? new List<Entry>();
             if (container.LastOrDefault(e => Text.Equal(e.Uri, item.Uri)) is not { DisplayName: null } entry) continue;
             SetDisplayName(row.Display, entry.Id, categoryID);
         }
+        return line;
     }
 
     /// <summary>Replaces the menu (categories only — shortcuts and language stay) with a copy of

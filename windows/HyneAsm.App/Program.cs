@@ -93,6 +93,7 @@ sealed class Shell : IDisposable
             }),
             IsOverlayVisible = () => panel.IsVisible || quickSearch.IsVisible,
             IsPointInOverlay = p => panel.Contains(p) || quickSearch.Contains(p),
+            MovesTextCursor = () => quickSearch.IsVisible,
             PanelBindings = () => model.Config.PanelKeys,
             OnOverlayKey = key => ui.BeginInvoke(() => { if (quickSearch.IsVisible) quickSearch.Handle(key); else panel.Handle(key); }),
             OnShortcut = Shortcut,

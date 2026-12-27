@@ -19,7 +19,17 @@ public enum PluginGrouping {
     public static func groups(_ items: [PluginItem], search: String) -> [PluginGroup] {
         let vendors = knownVendors(items)
         let query = SearchMatcher.Prepared(search)
-        let matches = search.isEmpty ? items : items.filter { SearchMatcher.score(SearchMatcher.Prepared($0.name), query) != nil }
+        var prepared: [String: SearchMatcher.Prepared] = [:]   // per manufacturer
+        func vendorName(_ i: PluginItem) -> SearchMatcher.Prepared? {
+            guard i.source == .plugins, let v = vendor(of: i, known: vendors) else { return nil }
+            if let p = prepared[v] { return p }
+            let p = SearchMatcher.Prepared(v)
+            prepared[v] = p
+            return p
+        }
+        let matches = search.isEmpty ? items : items.filter {
+            SearchMatcher.score(SearchMatcher.Prepared($0.name), query, vendor: vendorName($0), iconID: "", tagIcons: []) != nil
+        }
         var result: [PluginGroup] = []
 
         // Own presets first, one group per folder they were saved in.
@@ -74,7 +84,7 @@ public enum PluginGrouping {
     }
 
     /// VST3/AU: the folder below the format. VST2 has no manufacturer folder → name prefix ("FabFilter Pro-L 2").
-    private static func vendor(of item: PluginItem, known: [String]) -> String? {
+    static func vendor(of item: PluginItem, known: [String]) -> String? {
         if formatRank(item) < 2, item.path.count > 1 { return item.path[1] }
         return known.first { item.name.hasPrefix($0 + " ") }
     }

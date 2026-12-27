@@ -16,16 +16,54 @@ public sealed partial record LauncherConfig
     // MARK: Entries (top level or inside a folder)
 
     /// <summary>Adds a plugin to the category, or into one of its folders. Ignored if that container already holds it.
-    /// The icon is the one this plugin already has elsewhere, else a guess from its name.</summary>
-    public void AddEntry(PluginItem item, Guid categoryID, Guid? folder = null)
+    /// The icon is the one this plugin already has elsewhere, else a guess from its name.
+    /// Returns the plugin's entry in that container, new or not (null: no such container).</summary>
+    public Guid? AddEntry(PluginItem item, Guid categoryID, Guid? folder = null)
     {
         var icon = ExistingIcon(item.Name, item.Source) ?? IconGuesser.Guess(item);
+        Guid? id = null;
         WithContainer(categoryID, folder, list =>
         {
-            if (list.Any(e => !e.IsFolder && Text.Equal(e.Uri, item.Uri))) return;
-            list.Add(new Entry(item, icon));
+            if (list.FirstOrDefault(e => !e.IsFolder && Text.Equal(e.Uri, item.Uri)) is { } there) { id = there.Id; return; }
+            var entry = new Entry(item, icon);
+            list.Add(entry);
+            id = entry.Id;
         });
+        return id;
     }
+
+    /// <summary>Drag &amp; drop: puts plugins in front of <paramref name="anchor"/> (an entry of that container; null = at
+    /// its end), in the given order. One the container already holds moves there.</summary>
+    public void InsertEntries(IEnumerable<PluginItem> items, Guid categoryID, Guid? folder, Guid? anchor) =>
+        Place(items.Select(i => AddEntry(i, categoryID, folder)).OfType<Guid>().ToList(), folder, anchor, categoryID);
+
+    /// <summary>Moves entries of one container in front of <paramref name="anchor"/>, in the given order. An anchor that
+    /// moves too stands for the next entry that stays.</summary>
+    internal void Place(IReadOnlyList<Guid> ids, Guid? folder, Guid? anchor, Guid categoryID) => WithContainer(categoryID, folder, list =>
+    {
+        var moved = ids.ToHashSet();
+        var moving = ids.Distinct().Select(id => list.FirstOrDefault(e => e.Id == id)).OfType<Entry>().ToList();
+        var from = anchor is { } a ? list.FindIndex(e => e.Id == a) : -1;
+        var stays = from < 0 ? null : list.Skip(from).FirstOrDefault(e => !moved.Contains(e.Id));
+        list.RemoveAll(e => moved.Contains(e.Id));
+        list.InsertRange(stays == null ? list.Count : list.FindIndex(e => e.Id == stays.Id), moving);
+    });
+
+    /// <summary>A separator line in front of <paramref name="anchor"/> (null = at the end); returns its entry id.</summary>
+    public Guid AddSeparator(Guid categoryID, string name = "", Guid? folder = null, Guid? anchor = null)
+    {
+        var entry = Entry.SeparatorNamed(Text.TrimWhitespaces(name));
+        WithContainer(categoryID, folder, list =>
+        {
+            var at = anchor is { } a ? list.FindIndex(e => e.Id == a) : -1;
+            list.Insert(at < 0 ? list.Count : at, entry);
+        });
+        return entry.Id;
+    }
+
+    /// <summary>The text on a separator line; empty = a plain line.</summary>
+    public void RenameSeparator(Guid id, Guid categoryID, string name) =>
+        UpdateEntry(id, categoryID, e => { if (e.IsSeparator) e.Name = Text.TrimWhitespaces(name); });
 
     /// <summary>A chain of items inserted one after the other; returns its entry id.</summary>
     public Guid AddChain(string name, IReadOnlyList<PluginItem> steps, Guid categoryID, Guid? folder = null)
@@ -49,12 +87,20 @@ public sealed partial record LauncherConfig
         e.Name = action.Title;
     });
 
-    /// <summary>A Live action; the same action with the same values only once per container.</summary>
-    public void AddAction(LiveAction action, Guid categoryID, Guid? folder = null) => WithContainer(categoryID, folder, list =>
+    /// <summary>A Live action; the same action with the same values only once per container.
+    /// Returns its entry in that container, new or not.</summary>
+    public Guid? AddAction(LiveAction action, Guid categoryID, Guid? folder = null)
     {
-        if (list.Any(e => Equals(e.Action, action))) return;
-        list.Add(new Entry(action));
-    });
+        Guid? id = null;
+        WithContainer(categoryID, folder, list =>
+        {
+            if (list.FirstOrDefault(e => Equals(e.Action, action)) is { } there) { id = there.Id; return; }
+            var entry = new Entry(action);
+            list.Add(entry);
+            id = entry.Id;
+        });
+        return id;
+    }
 
     public Guid AddFolder(string name, Guid categoryID)
     {
@@ -155,13 +201,35 @@ public sealed partial record LauncherConfig
         Categories.Insert(Math.Max(1, to), c);
     }
 
+    // MARK: Category per kind of track
+
+    /// <summary>Switches "opens on this kind of track" for a category; a kind belongs to one category at most.</summary>
+    public void SetTrackType(TrackType type, Guid id, bool on)
+    {
+        if (IndexOf(id) is null) return;
+        foreach (var c in Categories)
+        {
+            var types = (c.TrackTypes ?? new()).ToHashSet();
+            if (c.Id == id && on) types.Add(type); else if (c.Id == id || on) types.Remove(type);
+            c.TrackTypes = types.Count == 0 ? null : types.Order().ToList();
+        }
+    }
+
+    /// <summary>The category to open for the selected track; null = none is assigned, or categories are switched off.</summary>
+    public int? CategoryIndex(TrackType? type)
+    {
+        if (type is not { } t || CategoryPlacement == CategoryPlacement.Hidden) return null;
+        var i = Categories.FindIndex(c => c.TrackTypes?.Contains(t) == true);
+        return i < 0 ? null : i;
+    }
+
     // MARK: Icons & names
 
     /// <summary>Icons are per plugin: every entry with the same name and source (e.g. Pro-L 2 VST3 and AU) changes too,
     /// also inside folders. A folder's icon only changes that folder.</summary>
     public void SetIcon(string iconID, Guid entry, Guid categoryID)
     {
-        if (FindEntry(entry, categoryID) is not { } target) return;
+        if (FindEntry(entry, categoryID) is not { IsSeparator: false } target) return;
         if (target.IsFolder)
         {
             UpdateEntry(entry, categoryID, e => e.IconID = iconID);
@@ -182,8 +250,9 @@ public sealed partial record LauncherConfig
         UpdateEntry(entry, categoryID, e => e.DisplayName = string.IsNullOrEmpty(trimmed) ? null : trimmed);
     }
 
-    /// <summary>Every plugin entry, including those inside folders.</summary>
-    [JsonIgnore] public List<Entry> AllPluginEntries => Categories.SelectMany(c => c.Entries.SelectMany(e => e.Children ?? new List<Entry> { e })).ToList();
+    /// <summary>Every plugin entry, including those inside folders (separator lines left out).</summary>
+    [JsonIgnore] public List<Entry> AllPluginEntries => Categories.SelectMany(c => c.Entries.SelectMany(e => e.Children ?? new List<Entry> { e }))
+        .Where(e => !e.IsSeparator).ToList();
 
     /// <summary>The Favorites entry for this panel row, matched by the entry's resolved uri (VST3 and AU stay distinct).</summary>
     public Entry? FavoriteEntry(PanelRow row, IReadOnlyList<PluginItem> items)

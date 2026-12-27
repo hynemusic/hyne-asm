@@ -9,7 +9,7 @@ public sealed class QuickSearch
     public const int MaxResults = 30;
     public const int MaxSuggestions = 8;
 
-    sealed record Local(PanelRow Row, string Place, SearchMatcher.Prepared Prepared, int Order);
+    sealed record Local(PanelRow Row, string Place, SearchMatcher.Prepared Prepared, SearchMatcher.Prepared? Vendor, int Order);
 
     readonly List<Local> local = new();
     readonly SearchIndex index;
@@ -53,14 +53,15 @@ public sealed class QuickSearch
                     : new[] { (e, category.Name) };
                 foreach (var (entry, place) in filed)
                 {
+                    if (entry.IsSeparator) continue;
                     var r = Row(entry);
                     if (!seen.Add(r.UsageKey)) continue;
-                    local.Add(new Local(r, place, new SearchMatcher.Prepared(r.Title), local.Count));
+                    local.Add(new Local(r, place, new SearchMatcher.Prepared(r.Title), index.Vendor(r), local.Count));
                 }
             }
         }
         var favoritesCategory = config.Categories.FirstOrDefault(c => c.IsFavorites);
-        favorites = (favoritesCategory?.Entries ?? new()).Where(e => !e.IsFolder).Take(MaxSuggestions)
+        favorites = (favoritesCategory?.Entries ?? new()).Where(e => !e.IsFolder && !e.IsSeparator).Take(MaxSuggestions)
             .Select(e => new QuickResult(Row(e), favoritesCategory?.Name)).ToList();
     }
 
@@ -82,7 +83,7 @@ public sealed class QuickSearch
         var tags = SearchVocabulary.Icons(query);
         // Ranking: match quality (name > typo > kind), then the user's insert count, then how well known it is.
         var localHits = local
-            .Select(l => (L: l, Score: SearchMatcher.Score(l.Prepared, q, l.Row.IconID, tags)))
+            .Select(l => (L: l, Score: SearchMatcher.Score(l.Prepared, q, l.Row.IconID, tags, l.Vendor)))
             .Where(x => x.Score != null)
             .OrderByDescending(x => x.Score!.Value)
             .ThenByDescending(x => Uses(x.L.Row))
@@ -96,7 +97,7 @@ public sealed class QuickSearch
         {
             var r = index.GlobalRows[i];
             if (shown.Contains(r.UsageKey)) continue;
-            if (SearchMatcher.Score(index.GlobalPrepared[i], q, r.IconID, tags) is { } score)
+            if (SearchMatcher.Score(index.GlobalPrepared[i], q, r.IconID, tags, index.GlobalVendors[i]) is { } score)
                 global.Add((r, score, index.GlobalPopularity[i]));
         }
         // Stable: alphabetical after that.
@@ -137,6 +138,8 @@ public sealed class QuickSearchState
     public string Query => input.Text;
     /// <summary>Select-all selected the whole query (drawn highlighted; the next key replaces it).</summary>
     public bool IsQuerySelected => input.IsAllSelected;
+    /// <summary>Where the text cursor stands, in characters from the start.</summary>
+    public int Cursor => input.Cursor;
     public int Highlighted { get; private set; }
     public List<QuickResult> Results { get; private set; }
 
@@ -162,7 +165,7 @@ public sealed class QuickSearchState
                 if (Highlighted < 0 || Highlighted >= Results.Count || !Results[Highlighted].Row.IsAvailable) return PanelAction.None;
                 return PanelAction.Insert(Results[Highlighted].Row);
             case PanelKeyKind.Escape: return PanelAction.Close;
-            case PanelKeyKind.Left: case PanelKeyKind.Right: case PanelKeyKind.Tab: break;
+            case PanelKeyKind.Tab: break;
             default:
                 var before = Query;
                 if (input.Apply(key) && !Text.Equal(Query, before))
@@ -174,6 +177,9 @@ public sealed class QuickSearchState
         }
         return PanelAction.None;
     }
+
+    /// <summary>A click into the query text.</summary>
+    public void PlaceCursor(int position) => input.PlaceCursor(position);
 
     public void Highlight(int index)
     {

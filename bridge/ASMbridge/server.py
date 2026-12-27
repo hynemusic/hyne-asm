@@ -47,6 +47,10 @@ class LineServer(object):
         except OSError:
             self._drop(conn)
 
+    def broadcast(self, obj):
+        for conn in list(self._buffers):
+            self.send(conn, obj)
+
     def close(self):
         for conn in list(self._buffers):
             self._drop(conn)

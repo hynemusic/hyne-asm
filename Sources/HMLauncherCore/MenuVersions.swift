@@ -111,6 +111,6 @@ public final class MenuVersionStore {
 
     private static func version(_ id: String, _ s: Stored) -> MenuVersion {
         MenuVersion(id: id, name: s.document.name, date: s.document.createdAt, isAutomatic: s.isAutomatic,
-                    categoryCount: s.document.categories.count, entryCount: s.document.categories.reduce(0) { $0 + $1.entries.count })
+                    categoryCount: s.document.categories.count, entryCount: s.document.categories.reduce(0) { $0 + $1.entries.filter { !$0.isSeparator }.count })
     }
 }

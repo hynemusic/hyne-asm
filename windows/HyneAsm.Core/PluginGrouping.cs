@@ -28,8 +28,16 @@ public static class PluginGrouping
     {
         var vendors = KnownVendors(items);
         var query = new SearchMatcher.Prepared(search);
+        var prepared = new Dictionary<string, SearchMatcher.Prepared>(Text.Canonical);   // per manufacturer
+        SearchMatcher.Prepared? VendorName(PluginItem i)
+        {
+            if (i.Source != ItemSource.Plugins || Vendor(i, vendors) is not { } v) return null;
+            if (!prepared.TryGetValue(v, out var p)) prepared[v] = p = new SearchMatcher.Prepared(v);
+            return p;
+        }
+        var none = new HashSet<string>();
         var matches = search.Length == 0 ? items.ToList()
-            : items.Where(i => SearchMatcher.Score(new SearchMatcher.Prepared(i.Name), query) != null).ToList();
+            : items.Where(i => SearchMatcher.Score(new SearchMatcher.Prepared(i.Name), query, "", none, VendorName(i)) != null).ToList();
         var result = new List<PluginGroup>();
 
         // Own presets first, one group per folder they were saved in.
@@ -102,7 +110,7 @@ public static class PluginGrouping
     }
 
     /// <summary>VST3/AU: the folder below the format. VST2 has no manufacturer folder → name prefix ("FabFilter Pro-L 2").</summary>
-    static string? Vendor(PluginItem item, List<string> known)
+    internal static string? Vendor(PluginItem item, IReadOnlyList<string> known)
     {
         if (FormatRank(item) < 2 && item.Path.Count > 1) return item.Path[1];
         return known.FirstOrDefault(v => Text.HasPrefix(item.Name, v + " "));

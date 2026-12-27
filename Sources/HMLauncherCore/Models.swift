@@ -41,9 +41,17 @@ public struct Entry: Codable, Hashable, Identifiable, Sendable {
     public var chain: [PluginItem]?
     /// A Live action ("New MIDI Track", "Tempo 128") instead of a plugin.
     public var action: LiveAction?
+    /// True makes this entry a separator line in the menu; its name (may be empty) is written on the line.
+    public var separator: Bool?
 
     public var title: String { displayName ?? name }
     public var isFolder: Bool { children != nil }
+    public var isSeparator: Bool { separator == true }
+
+    public init(separatorNamed name: String = "") {
+        id = UUID(); uri = ""; self.name = name; source = .plugins; path = []
+        iconID = IconCatalog.defaultID; displayName = nil; separator = true
+    }
 
     public init(folderNamed name: String) {
         id = UUID(); uri = ""; self.name = name; source = .plugins; path = []
@@ -66,6 +74,21 @@ public struct Entry: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+/// The kinds of track Live has; a category can open by itself on some of them.
+public enum TrackType: String, Codable, CaseIterable, Sendable {
+    case audio, midi, group, `return`, master
+
+    public var label: String {
+        switch self {
+        case .audio: return Loc.t("Audio-Tracks", "Audio tracks")
+        case .midi: return Loc.t("MIDI-Tracks", "MIDI tracks")
+        case .group: return Loc.t("Gruppen-Tracks", "Group tracks")
+        case .return: return Loc.t("Return-Tracks", "Return tracks")
+        case .master: return Loc.t("Master/Main", "Master/Main")
+        }
+    }
+}
+
 public struct Category: Codable, Identifiable, Sendable {
     public var id: UUID
     public var name: String
@@ -74,6 +97,8 @@ public struct Category: Codable, Identifiable, Sendable {
     /// Own icon and colour label in the panel's category tabs / column; nil = none (Favorites shows its star).
     public var iconID: String?
     public var colorID: String?
+    /// The panel opens on this category when a track of one of these kinds is selected in Live; nil = none.
+    public var trackTypes: [TrackType]?
 
     public init(name: String, isFavorites: Bool = false, entries: [Entry] = []) {
         id = UUID(); self.name = name; self.isFavorites = isFavorites; self.entries = entries

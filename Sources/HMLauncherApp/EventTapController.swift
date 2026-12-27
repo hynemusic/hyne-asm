@@ -14,6 +14,8 @@ final class EventTapController {
     var panelKeyHandler: ((PanelKey) -> Bool)?
     var panelBindings: (() -> PanelKeyBindings)?
     var shortcutHandler: ((UInt16, ModifierSet) -> Bool)?
+    /// Cursor keys go to the text (quick search) before the panel's bindings.
+    var movesTextCursor: (() -> Bool)?
 
     private let monitor: LiveAppMonitor
     private var detector = DoubleRightClickDetector(interval: NSEvent.doubleClickInterval)
@@ -95,6 +97,9 @@ final class EventTapController {
         let mods = Self.modifiers(event.flags)
         let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
         if isPanelVisible?() == true {
+            if movesTextCursor?() == true, let key = Self.cursorKey(keyCode, mods) {
+                return panelKeyHandler?(key) ?? false
+            }
             if let key = panelBindings?().key(for: KeyCombo(keyCode: keyCode, modifiers: mods)) {
                 return panelKeyHandler?(key) ?? false
             }
@@ -105,6 +110,7 @@ final class EventTapController {
                 return panelKeyHandler?(key) ?? false
             }
         }
+        monitor.refresh(target: pid_t(event.getIntegerValueField(.eventTargetUnixProcessID)))
         guard monitor.isLiveFrontmost else { return false }
         return shortcutHandler?(keyCode, mods) ?? false
     }
@@ -130,12 +136,26 @@ final class EventTapController {
         return nil
     }
 
+    /// Moving in the quick search's text: arrows, by word with ⌥ or ⌃, Home / End (also ⌘ + arrows), forward delete.
+    static func cursorKey(_ keyCode: UInt16, _ mods: ModifierSet) -> PanelKey? {
+        switch (keyCode, mods.subtracting(.shift)) {
+        case (123, []): return .left
+        case (124, []): return .right
+        case (123, [.alt]), (123, [.ctrl]): return .wordLeft
+        case (124, [.alt]), (124, [.ctrl]): return .wordRight
+        case (123, [.cmd]), (115, []): return .home
+        case (124, [.cmd]), (119, []): return .end
+        case (117, []): return .deleteForward
+        default: return nil
+        }
+    }
+
     /// Fixed panel keys: ⌫ edits the filter, digits pick rows, everything printable filters.
     /// Navigation keys come from the rebindable PanelKeyBindings.
     static func textKey(_ keyCode: UInt16, _ event: CGEvent) -> PanelKey? {
         switch keyCode {
         case 51: return .backspace
-        case 36, 76, 48, 53, 123, 124, 125, 126: return nil // unbound navigation keys do nothing
+        case 36, 76, 48, 53, 115...117, 119, 121, 123...126: return nil // unbound navigation keys do nothing
         default:
             guard let ch = NSEvent(cgEvent: event)?.characters?.first,
                   !ch.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else { return nil }

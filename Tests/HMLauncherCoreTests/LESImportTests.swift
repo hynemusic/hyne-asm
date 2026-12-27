@@ -38,7 +38,8 @@ final class LESMenuParserTests: XCTestCase {
         """
         let cats = LESMenuParser.parse(text)
         XCTAssertEqual(cats.map(\.name), ["Effects", "RX10", "Instruments", "Sonstiges"])
-        XCTAssertEqual(cats[0].items.map(\.display), ["Valhalla Room", "Utility", "EQ EIGHT"])
+        XCTAssertEqual(cats[0].items.map(\.display), ["Valhalla Room", "", "Utility", "EQ EIGHT"])
+        XCTAssertEqual(cats[0].items.map(\.isSeparator), [false, true, false, false])
         XCTAssertEqual(cats[0].items[0].query, "ValhallaRoom vst3")
         XCTAssertEqual(cats[1].items.map(\.query), ["\"RX 10 De-ess\""])
         XCTAssertEqual(cats[3].items.map(\.display), ["Sampler"])
@@ -51,7 +52,7 @@ final class LESMenuParserTests: XCTestCase {
         XCTAssertEqual(cats.first { $0.name == "Reverb" }?.items.count, 10)
         XCTAssertEqual(cats.map(\.parent), [nil, 0, 0, 0, nil, 4, nil, nil])
         XCTAssertEqual(cats.first { $0.name == "Instruments" }?.items.first?.display, "Analog Lab")
-        XCTAssertEqual(cats.last?.items.map(\.display), ["Sampler", "Drum Rack", "Granulator III"])
+        XCTAssertEqual(cats.last?.items.filter { !$0.isSeparator }.map(\.display), ["Sampler", "Drum Rack", "Granulator III"])
         XCTAssertFalse(cats.flatMap(\.items).contains { $0.display == "End" || $0.query == "End" })
     }
 

@@ -24,11 +24,17 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Panel: typing filters all plugins, rebindable keys, digits by position | ✅ | ✅ | |
 | Panel: drag pads to reorder, right-click (favorite, category, other formats) | ✅ | ✅ | |
 | Double right-click opens the panel | ✅ | ✅ | low-level mouse hook |
+| Panel opens on the category for the selected kind of track (audio, MIDI, group, return, master) | ✅ | ✅ | needs Live script version 6; Windows UI not tried on a PC yet |
+| Separator lines in categories, Favorites and folders (named or plain), kept by the LES import | ✅ | ✅ | `PanelLayout`; Windows UI not tried on a PC yet |
 | Quick search | ✅ | ✅ | default Ctrl+Space (see below) |
+| Quick search: text cursor (arrows, click, by word, Home/End, forward delete) | ✅ | ✅ | by word: Ctrl+arrows, Mac also ⌥; Windows UI not tried on a PC yet |
+| Search by manufacturer (quick search, panel, settings browser) | ✅ | ✅ | |
+| Shortcuts look again who is in front at every key press | ✅ | ✅ | for Ctrl+Space right after switching back to Live; the reported case was not reproduced |
 | Item shortcuts | ✅ | ✅ | |
 | Close plugin windows (focused / all), never the main window | ✅ | ✅ | owned, captioned windows of Live's process |
 | Open plugin windows: all of the track (shortcut), click in the X-Y field (Shift-selected plugins open together) | ✅ | ✅ | presses Live 12's `TrackView.Device[…].TitleBar.PluginEdit` buttons: Mac through the Accessibility API (AXIdentifier), Windows through UI Automation (AutomationId; not yet confirmed on a real PC) |
 | Settings: Library (browser tree, drag & drop, multi-select, folders, colours, icon grid, chains, Live commands) | ✅ | ✅ | |
+| Settings: drops land at the marker (several, in folders, from Finder/Explorer) | ✅ | ✅ | Windows: resting a drag on a folder opens it; not tried on a PC yet |
 | Settings: Profiles, versions, LES import | ✅ | ✅ | |
 | Settings: Shortcuts, keyboard overview, conflict warnings | ✅ | ✅ | own Live 12 Windows and Windows tables |
 | Settings: Behavior (layout, size, insert target, multi-track, hints, Stream Deck) | ✅ | ✅ | |

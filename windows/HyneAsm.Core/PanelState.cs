@@ -27,10 +27,18 @@ public sealed record PanelRow
     public LiveAction? Action { get; init; }
     /// <summary>Not yet filed or inserted, first seen recently.</summary>
     public bool IsNew { get; init; }
+    /// <summary>A separator line (title = its text, may be empty): never picked, highlighted or inserted.</summary>
+    public bool IsSeparator { get; init; }
 
-    /// <summary>Row for a chain or Live action entry; null for plugins and folders.</summary>
+    /// <summary>Row for a separator, chain or Live action entry; null for plugins and folders.</summary>
     internal static PanelRow? Special(Entry e, SearchIndex index, string? colorID)
     {
+        if (e.IsSeparator)
+            return new PanelRow
+            {
+                Uri = "", Name = e.Name, Source = e.Source, IconID = e.IconID, Title = e.Title, IsAvailable = false,
+                UsageKey = "separator:" + e.Id.ToString().ToUpperInvariant(), IsSeparator = true,
+            };
         if (e.Action != null)
             return new PanelRow
             {
@@ -54,12 +62,17 @@ public sealed record PanelRow
         Path.SequenceEqual(o.Path) && IconID == o.IconID && Title == o.Title && IsAvailable == o.IsAvailable &&
         FolderID == o.FolderID && ChildCount == o.ChildCount && IsGlobal == o.IsGlobal && UsageKey == o.UsageKey &&
         ColorID == o.ColorID && (Chain is null ? o.Chain is null : o.Chain is not null && Chain.SequenceEqual(o.Chain)) &&
-        Equals(Action, o.Action) && IsNew == o.IsNew;
+        Equals(Action, o.Action) && IsNew == o.IsNew && IsSeparator == o.IsSeparator;
 
     public override int GetHashCode() => HashCode.Combine(Uri, Title, UsageKey);
 }
 
-public enum PanelKeyKind { Digit, Character, Backspace, Left, Right, Tab, Up, Down, ReturnKey, Escape, SelectAll, DeleteWord, DeleteToStart }
+public enum PanelKeyKind
+{
+    Digit, Character, Backspace, Left, Right, Tab, Up, Down, ReturnKey, Escape, SelectAll, DeleteWord, DeleteToStart,
+    /// <summary>From here on: moving the text cursor in the quick search and forward delete; the panel has none of these.</summary>
+    WordLeft, WordRight, Home, End, DeleteForward,
+}
 
 /// <summary>A key the open panel / quick search reacts to (Swift <c>PanelKey</c>). <see cref="Character"/> is one Character (text element).</summary>
 public readonly record struct PanelKey(PanelKeyKind Kind, int Digit = 0, string Character = "")
@@ -110,6 +123,12 @@ public sealed class PanelState
     /// <summary>The panel's page on show and how many pads a page has: digit keys 1–9 pick from its first nine.</summary>
     public int Page { get; set; }
     public int PageSize { get; set; } = 9;
+    /// <summary>How the pages are laid out; needed once separators break them up. Null = plain pages of <see cref="PageSize"/>.</summary>
+    public PanelPage? PageShape { get; set; }
+    /// <summary>Rows without the separator lines.</summary>
+    public int EntryCount => Rows.Count(r => !r.IsSeparator);
+    /// <summary>Where every row sits, separators included.</summary>
+    public PanelLayout Layout => new(Rows.Select(r => r.IsSeparator), PageShape ?? new PanelPage(1, PageSize, true));
 
     public int SelectedTab
     {
@@ -165,6 +184,7 @@ public sealed class PanelState
             candidates = Filter.Length == 0 ? entries.Select(Row).ToList()
                 : entries.SelectMany(e => e.IsFolder ? new[] { Row(e) }.Concat((e.Children ?? new()).Select(Row)) : new[] { Row(e) }).ToList();
         if (Filter.Length == 0) return candidates;
+        candidates.RemoveAll(r => r.IsSeparator);
         // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
         if (SearchTuning.Expand(Filter, config.SearchAliases) is not { } expanded) return SearchRows(Filter, candidates);
         var lead = SearchRows(expanded, candidates);
@@ -178,7 +198,7 @@ public sealed class PanelState
         var tags = SearchVocabulary.Icons(filter);
         var rule = SearchTuning.Rule(filter, config.SearchRules);
         var ranked = candidates
-            .Select((r, i) => (Row: r, Score: SearchMatcher.Score(new SearchMatcher.Prepared(r.Title), query, r.IconID, tags), Index: i))
+            .Select((r, i) => (Row: r, Score: SearchMatcher.Score(new SearchMatcher.Prepared(r.Title), query, r.IconID, tags, search.Vendor(r)), Index: i))
             .Where(x => x.Score != null)
             .OrderByDescending(x => x.Score!.Value)
             .ThenByDescending(x => Uses(x.Row))
@@ -207,7 +227,7 @@ public sealed class PanelState
         {
             var r = search.GlobalRows[i];
             if (shown.Contains(r.UsageKey)) continue;
-            if (SearchMatcher.Score(search.GlobalPrepared[i], query, r.IconID, tags) is { } score)
+            if (SearchMatcher.Score(search.GlobalPrepared[i], query, r.IconID, tags, search.GlobalVendors[i]) is { } score)
                 hits.Add((r, score, search.GlobalPopularity[i]));
         }
         // Stable: alphabetical last.
@@ -237,7 +257,7 @@ public sealed class PanelState
             return new PanelRow
             {
                 Uri = "", Name = e.Name, Source = e.Source, IconID = e.IconID, Title = e.Title, IsAvailable = true,
-                FolderID = e.Id, ChildCount = e.Children?.Count ?? 0, UsageKey = "folder:" + e.Id.ToString().ToUpperInvariant(),
+                FolderID = e.Id, ChildCount = e.Children?.Count(k => !k.IsSeparator) ?? 0, UsageKey = "folder:" + e.Id.ToString().ToUpperInvariant(),
                 ColorID = config.ColorID(e),
             };
         if (PanelRow.Special(e, search, config.ColorID(e)) is { } special) return special;
@@ -279,7 +299,8 @@ public sealed class PanelState
         {
             case PanelKeyKind.Digit when Filter.Length == 0:
                 if (key.Digit < 1 || key.Digit > 9 || key.Digit > PageSize) return PanelAction.None;
-                return Insert(Page * PageSize + key.Digit - 1);
+                if (!Rows.Any(r => r.IsSeparator)) return Insert(Page * PageSize + key.Digit - 1);
+                return Layout.RowOfSlot(key.Digit - 1, Page) is { } picked ? Insert(picked) : PanelAction.None;
             case PanelKeyKind.Backspace when Filter.Length == 0 && openFolderID != null:
                 CloseFolder();
                 return PanelAction.None;
@@ -292,13 +313,17 @@ public sealed class PanelState
                 break;
             case PanelKeyKind.Down:
                 input.Deselect();
-                if (Rows.Count == 0) return PanelAction.None;
-                Highlighted = Highlighted is { } d ? Math.Min(d + 1, Rows.Count - 1) : 0;
+                for (var i = Highlighted + 1 ?? 0; i < Rows.Count; i++)
+                    if (!Rows[i].IsSeparator) { Highlighted = i; break; }
                 break;
             case PanelKeyKind.Up:
                 input.Deselect();
-                if (Rows.Count == 0) return PanelAction.None;
-                Highlighted = Highlighted is { } u ? Math.Max(u - 1, 0) : 0;
+                if (Highlighted is not { } u)
+                {
+                    for (var i = 0; i < Rows.Count; i++) if (!Rows[i].IsSeparator) { Highlighted = i; break; }
+                    break;
+                }
+                for (var i = u - 1; i >= 0; i--) if (!Rows[i].IsSeparator) { Highlighted = i; break; }
                 break;
             case PanelKeyKind.ReturnKey:
                 if (Highlighted is { } h) return Insert(h);
@@ -306,6 +331,9 @@ public sealed class PanelState
             case PanelKeyKind.Escape:
                 if (openFolderID != null) { CloseFolder(); return PanelAction.None; }
                 return PanelAction.Close;
+            case PanelKeyKind.WordLeft: case PanelKeyKind.WordRight: case PanelKeyKind.Home: case PanelKeyKind.End:
+            case PanelKeyKind.DeleteForward:
+                break;   // the filter has no text cursor
             default:
                 var before = input.Text;
                 var handled = input.Apply(key);

@@ -249,7 +249,7 @@ public static class RemoteTarget
             foreach (var e in category.Entries)
                 foreach (var entry in e.IsFolder ? e.Children ?? new List<Entry>() : new List<Entry> { e })
                 {
-                    if (!Text.Equal(Text.Lower(entry.Title), wanted)) continue;
+                    if (entry.IsSeparator || !Text.Equal(Text.Lower(entry.Title), wanted)) continue;
                     if (PanelRow.Special(entry, index, null) is { } special) return special;
                     if (index.Resolver.Resolve(entry) is { } resolved &&
                         index.GlobalRow(index.UsageKey.TryGetValue(resolved.Uri, out var key) ? key : "") is { } row)

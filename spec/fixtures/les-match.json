@@ -6578,6 +6578,7 @@
                   },
                   "query": "EQ Eight"
                 },
+                "--",
                 {
                   "display": "Pro-Q 3",
                   "match": {
@@ -6923,7 +6924,8 @@
                     "status": "notFound"
                   },
                   "query": "Kontakt vst3"
-                }
+                },
+                "--"
               ]
             },
             {
@@ -8735,6 +8737,355 @@
         ]
       },
       "name": "restoreMenu: adds Favorites when missing"
+    },
+    {
+      "expected": {
+        "draft": {
+          "categories": [
+            {
+              "name": "A",
+              "parent": null,
+              "rows": [
+                {
+                  "display": "EQ",
+                  "match": {
+                    "alternatives": [],
+                    "isPreset": false,
+                    "item": "u:EQ Eight",
+                    "status": "found"
+                  },
+                  "query": "EQ Eight"
+                },
+                "--",
+                {
+                  "display": "Util",
+                  "match": {
+                    "alternatives": [],
+                    "isPreset": false,
+                    "item": "u:Utility",
+                    "status": "found"
+                  },
+                  "query": "Utility"
+                },
+                "--"
+              ]
+            },
+            {
+              "name": "Dyn",
+              "parent": 0,
+              "rows": [
+                {
+                  "display": "Lim",
+                  "match": {
+                    "alternatives": [],
+                    "isPreset": false,
+                    "item": "u:Limiter",
+                    "status": "found"
+                  },
+                  "query": "Limiter"
+                }
+              ]
+            },
+            {
+              "name": "B",
+              "parent": null,
+              "rows": [
+                {
+                  "display": "EQ",
+                  "match": {
+                    "alternatives": [],
+                    "isPreset": false,
+                    "item": "u:EQ Eight",
+                    "status": "found"
+                  },
+                  "query": "EQ Eight"
+                }
+              ]
+            }
+          ],
+          "counts": {
+            "found": 4,
+            "notFound": 0,
+            "uncertain": 0
+          }
+        },
+        "menu": [
+          {
+            "entries": [],
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [
+              {
+                "displayName": "EQ",
+                "iconID": "eq",
+                "name": "EQ Eight",
+                "title": "EQ",
+                "uri": "u:EQ Eight"
+              },
+              {
+                "iconID": "generic",
+                "name": "",
+                "separator": true,
+                "title": "",
+                "uri": ""
+              },
+              {
+                "displayName": "Util",
+                "iconID": "utility",
+                "name": "Utility",
+                "title": "Util",
+                "uri": "u:Utility"
+              },
+              {
+                "iconID": "generic",
+                "name": "",
+                "separator": true,
+                "title": "",
+                "uri": ""
+              },
+              {
+                "children": [
+                  {
+                    "displayName": "Lim",
+                    "iconID": "limiter",
+                    "name": "Limiter",
+                    "title": "Lim",
+                    "uri": "u:Limiter"
+                  }
+                ],
+                "iconID": "folder",
+                "name": "Dyn",
+                "title": "Dyn",
+                "uri": ""
+              }
+            ],
+            "isFavorites": false,
+            "name": "A"
+          },
+          {
+            "entries": [
+              {
+                "displayName": "EQ",
+                "iconID": "eq",
+                "name": "EQ Eight",
+                "title": "EQ",
+                "uri": "u:EQ Eight"
+              }
+            ],
+            "isFavorites": false,
+            "name": "B"
+          }
+        ]
+      },
+      "input": {
+        "apply": [
+          {
+            "mode": "replace"
+          }
+        ],
+        "items": [
+          {
+            "name": "EQ Eight",
+            "source": "audio_effects",
+            "uri": "u:EQ Eight"
+          },
+          {
+            "name": "Utility",
+            "source": "audio_effects",
+            "uri": "u:Utility"
+          },
+          {
+            "name": "Limiter",
+            "source": "audio_effects",
+            "uri": "u:Limiter"
+          }
+        ],
+        "text": "/A\n--\nEQ\nEQ Eight\n--\n--\nUtil\nUtility\n--\n//Dyn\nLim\nLimiter\n..\n/B\nEQ\nEQ Eight\n--\nEnd\n"
+      },
+      "name": "dividers become separators, none at the ends or doubled"
+    },
+    {
+      "expected": {
+        "draft": {
+          "categories": [
+            {
+              "name": "A",
+              "parent": null,
+              "rows": [
+                {
+                  "display": "EQ",
+                  "match": {
+                    "alternatives": [],
+                    "isPreset": false,
+                    "item": "u:EQ Eight",
+                    "status": "found"
+                  },
+                  "query": "EQ Eight"
+                },
+                "--",
+                {
+                  "display": "Util",
+                  "match": {
+                    "alternatives": [],
+                    "isPreset": false,
+                    "item": "u:Utility",
+                    "status": "found"
+                  },
+                  "query": "Utility"
+                },
+                "--"
+              ]
+            },
+            {
+              "name": "Dyn",
+              "parent": 0,
+              "rows": [
+                {
+                  "display": "Lim",
+                  "match": {
+                    "alternatives": [],
+                    "isPreset": false,
+                    "item": "u:Limiter",
+                    "status": "found"
+                  },
+                  "query": "Limiter"
+                }
+              ]
+            },
+            {
+              "name": "B",
+              "parent": null,
+              "rows": [
+                {
+                  "display": "EQ",
+                  "match": {
+                    "alternatives": [],
+                    "isPreset": false,
+                    "item": "u:EQ Eight",
+                    "status": "found"
+                  },
+                  "query": "EQ Eight"
+                }
+              ]
+            }
+          ],
+          "counts": {
+            "found": 4,
+            "notFound": 0,
+            "uncertain": 0
+          }
+        },
+        "menu": [
+          {
+            "entries": [],
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [],
+            "isFavorites": false,
+            "name": "Instruments"
+          },
+          {
+            "entries": [],
+            "isFavorites": false,
+            "name": "Effects"
+          },
+          {
+            "entries": [
+              {
+                "displayName": "EQ",
+                "iconID": "eq",
+                "name": "EQ Eight",
+                "title": "EQ",
+                "uri": "u:EQ Eight"
+              },
+              {
+                "iconID": "generic",
+                "name": "",
+                "separator": true,
+                "title": "",
+                "uri": ""
+              },
+              {
+                "displayName": "Util",
+                "iconID": "utility",
+                "name": "Utility",
+                "title": "Util",
+                "uri": "u:Utility"
+              },
+              {
+                "iconID": "generic",
+                "name": "",
+                "separator": true,
+                "title": "",
+                "uri": ""
+              },
+              {
+                "children": [
+                  {
+                    "displayName": "Lim",
+                    "iconID": "limiter",
+                    "name": "Limiter",
+                    "title": "Lim",
+                    "uri": "u:Limiter"
+                  }
+                ],
+                "iconID": "folder",
+                "name": "Dyn",
+                "title": "Dyn",
+                "uri": ""
+              }
+            ],
+            "isFavorites": false,
+            "name": "A"
+          },
+          {
+            "entries": [
+              {
+                "displayName": "EQ",
+                "iconID": "eq",
+                "name": "EQ Eight",
+                "title": "EQ",
+                "uri": "u:EQ Eight"
+              }
+            ],
+            "isFavorites": false,
+            "name": "B"
+          }
+        ]
+      },
+      "input": {
+        "apply": [
+          {
+            "mode": "add"
+          },
+          {
+            "mode": "add"
+          }
+        ],
+        "items": [
+          {
+            "name": "EQ Eight",
+            "source": "audio_effects",
+            "uri": "u:EQ Eight"
+          },
+          {
+            "name": "Utility",
+            "source": "audio_effects",
+            "uri": "u:Utility"
+          },
+          {
+            "name": "Limiter",
+            "source": "audio_effects",
+            "uri": "u:Limiter"
+          }
+        ],
+        "text": "/A\n--\nEQ\nEQ Eight\n--\n--\nUtil\nUtility\n--\n//Dyn\nLim\nLimiter\n..\n/B\nEQ\nEQ Eight\n--\nEnd\n"
+      },
+      "name": "dividers: importing twice adds none"
     }
   ]
 }

@@ -48,6 +48,20 @@ public sealed class BridgeClientTests : IAsyncLifetime
         Assert.Equal("12.4.16", hello.LiveVersion);
     }
 
+    /// <summary>Script version 6 tells the kind of the selected track by itself; other events and broken lines are skipped.</summary>
+    [Fact]
+    public async Task Track_events_reach_the_handler_between_replies()
+    {
+        var seen = new System.Collections.Concurrent.ConcurrentQueue<TrackType?>();
+        client.SetTrackHandler(seen.Enqueue);
+        server.Respond = r => FakeBridgeServer.Ok(r, new JsonObject { ["script_version"] = "6", ["live_version"] = "12.4.16", ["track_type"] = "return" });
+        Assert.Equal(TrackType.Return, (await client.Hello()).TrackType);
+        server.Push("{\"event\":\"track\",\"type\":\"midi\"}\n{\"event\":\"other\"}\nnot json\n{\"event\":\"track\",\"type\":null}\n{\"event\":\"track\",\"type\":\"master\"}\n");
+        Assert.True(await FakeBridgeServer.WaitUntil(() => seen.Count == 3));
+        Assert.Equal(new TrackType?[] { TrackType.Midi, null, TrackType.Master }, seen);
+        Assert.Equal("6", (await client.Hello()).ScriptVersion);
+    }
+
     [Fact]
     public async Task Load_success()
     {

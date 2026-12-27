@@ -28,7 +28,8 @@ final class QuickSearchWindowController {
         panel.contentView = QuickSearchHostingView(rootView: QuickSearchView(
             viewModel: viewModel,
             onInsert: { [weak self] in self?.insert($0) },
-            onHover: { [weak self] in self?.viewModel.state?.highlight($0) }))
+            onHover: { [weak self] in self?.viewModel.state?.highlight($0) },
+            onPlaceCursor: { [weak self] in self?.viewModel.state?.placeCursor(at: $0) }))
     }
 
     /// Developer aid: saves what the window shows as a PNG.
@@ -108,6 +109,7 @@ private struct QuickSearchView: View {
     @ObservedObject var viewModel: QuickSearchViewModel
     let onInsert: (PanelRow) -> Void
     let onHover: (Int) -> Void
+    let onPlaceCursor: (Int) -> Void
 
     var body: some View {
         let state = viewModel.state
@@ -117,19 +119,17 @@ private struct QuickSearchView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.themed(18, .semibold))
                     .foregroundColor(typing ? .accent : DS.textTertiary)
-                HStack(spacing: 1) {
-                    if let q = state?.query, !q.isEmpty {
-                        Text(q).font(DS.Font.field).foregroundColor(DS.textPrimary)
-                            .modifier(SelectedText(isSelected: state?.isQuerySelected ?? false))
-                        if !(state?.isQuerySelected ?? false) { TextCaret(height: 26) }
-                    } else {
-                        // Caret before the placeholder, like a real empty field.
+                if let state, typing {
+                    QueryText(text: state.query, cursor: state.cursor, isSelected: state.isQuerySelected, onPlaceCursor: onPlaceCursor)
+                } else {
+                    // Caret before the placeholder, like a real empty field.
+                    HStack(spacing: 1) {
                         TextCaret(height: 26)
                         Text(Loc.t("Plugins und Presets suchen …", "Search plugins and presets …"))
                             .font(DS.Font.field).foregroundColor(DS.textTertiary)
                     }
+                    Spacer()
                 }
-                Spacer()
                 keyHint("↩", Loc.t("einfügen", "insert"))
                 keyHint("esc", Loc.t("schließen", "close"))
             }
@@ -186,5 +186,45 @@ private struct QuickSearchView: View {
         }
         .buttonStyle(.plain)
         .onHover { if $0 { onHover(index) } }
+    }
+}
+
+/// The typed query with the text cursor in it; a click places the cursor. Text wider than the field slides so the
+/// cursor stays in view.
+private struct QueryText: View {
+    let text: String
+    let cursor: Int
+    let isSelected: Bool
+    let onPlaceCursor: (Int) -> Void
+
+    private static func width(_ s: some StringProtocol) -> CGFloat {
+        NSAttributedString(string: String(s), attributes: [.font: DS.Font.fieldNS]).size().width
+    }
+
+    /// The gap between two characters closest to `x`.
+    private func position(at x: CGFloat) -> Int {
+        (0...text.count).min { abs(Self.width(text.prefix($0)) - x) < abs(Self.width(text.prefix($1)) - x) } ?? 0
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let caret = Self.width(text.prefix(cursor))
+            let shift = max(0, caret + 4 - g.size.width)
+            ZStack(alignment: .leading) {
+                Text(text).font(DS.Font.field).foregroundColor(DS.textPrimary).lineLimit(1).fixedSize()
+                    .modifier(SelectedText(isSelected: isSelected))
+                if !isSelected {
+                    TextCaret(height: 26).id("\(cursor)|\(text)")   // starts lit after every key
+                        .offset(x: caret - 1)
+                }
+            }
+            .offset(x: -shift)
+            .frame(width: g.size.width, height: g.size.height, alignment: .leading)
+            .contentShape(Rectangle())
+            .gesture(SpatialTapGesture().onEnded { onPlaceCursor(position(at: $0.location.x + shift)) })
+        }
+        .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
     }
 }

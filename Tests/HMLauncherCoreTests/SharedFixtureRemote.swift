@@ -131,8 +131,10 @@ extension SharedFixtureTests {
                 switch call {
                 case "hello":
                     let h = try await client.hello()
-                    out["result"] = .object(["scriptVersion": .string(h.scriptVersion), "liveVersion": .string(h.liveVersion),
-                                             "capabilities": try encoded(h.capabilities)])
+                    var result: [String: JSONValue] = ["scriptVersion": .string(h.scriptVersion), "liveVersion": .string(h.liveVersion),
+                                                       "capabilities": try encoded(h.capabilities)]
+                    if let t = h.trackType { result["trackType"] = .string(t.rawValue) }
+                    out["result"] = .object(result)
                 case "list":
                     let refresh: Bool = { if case .bool(let b)? = args["refresh"] { return b } else { return false } }()
                     out["result"] = try encoded(try await client.listItems(refresh: refresh))

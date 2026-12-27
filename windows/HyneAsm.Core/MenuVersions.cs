@@ -124,5 +124,5 @@ public sealed class MenuVersionStore
     string FilePath(string id) => Path.Combine(Directory, id + ".json");
 
     static MenuVersion Version(string id, Stored s) => new(id, s.Document.Name, s.Document.CreatedAt, s.IsAutomatic,
-        s.Document.Categories.Count, s.Document.Categories.Sum(c => c.Entries.Count));
+        s.Document.Categories.Count, s.Document.Categories.Sum(c => c.Entries.Count(e => !e.IsSeparator)));
 }

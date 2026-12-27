@@ -636,6 +636,166 @@
         "query": "\tpro"
       },
       "name": "query with tab"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-Q 3",
+        "query": "fabfilter",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-Q 3 | fabfilter"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-Q 3",
+        "query": "fabfilter q",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-Q 3 | fabfilter q"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-Q 3",
+        "query": "q fabfilter",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-Q 3 | q fabfilter"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-Q 3",
+        "query": "fab filter pro",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-Q 3 | fab filter pro"
+    },
+    {
+      "expected": null,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-L 2",
+        "query": "fabfilter q",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-L 2 | fabfilter q"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-Q 3",
+        "query": "filter",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-Q 3 | filter"
+    },
+    {
+      "expected": null,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-Q 3",
+        "query": "f",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-Q 3 | f"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Kontakt 7",
+        "query": "native instr",
+        "vendor": "Native Instruments"
+      },
+      "name": "vendor Native Instruments | Kontakt 7 | native instr"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Kontakt 7",
+        "query": "nativeinstruments kontakt",
+        "vendor": "Native Instruments"
+      },
+      "name": "vendor Native Instruments | Kontakt 7 | nativeinstruments kontakt"
+    },
+    {
+      "expected": 100,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-Q 3",
+        "query": "pro",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-Q 3 | pro"
+    },
+    {
+      "expected": 100,
+      "input": {
+        "iconID": "generic",
+        "name": "Diva",
+        "query": "diva",
+        "vendor": "u-he"
+      },
+      "name": "vendor u-he | Diva | diva"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Diva",
+        "query": "uhe",
+        "vendor": "u-he"
+      },
+      "name": "vendor u-he | Diva | uhe"
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Diva",
+        "query": "u-he diva",
+        "vendor": "u-he"
+      },
+      "name": "vendor u-he | Diva | u-he diva"
+    },
+    {
+      "expected": 0,
+      "input": {
+        "iconID": "generic",
+        "name": "Diva",
+        "query": "",
+        "vendor": "u-he"
+      },
+      "name": "vendor u-he | Diva | "
+    },
+    {
+      "expected": 45,
+      "input": {
+        "iconID": "generic",
+        "name": "Fabrik",
+        "query": "fabrikk",
+        "vendor": "FabrikkoLabs"
+      },
+      "name": "vendor FabrikkoLabs | Fabrik | fabrikk"
+    },
+    {
+      "expected": null,
+      "input": {
+        "iconID": "generic",
+        "name": "Pro-Q 3",
+        "query": "xfer",
+        "vendor": "FabFilter"
+      },
+      "name": "vendor FabFilter | Pro-Q 3 | xfer"
     }
   ]
 }

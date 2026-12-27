@@ -5,6 +5,9 @@ import Foundation
 public struct LESItem: Equatable, Sendable {
     public let display: String
     public let query: String
+    /// A `--` divider (display and query empty).
+    public var isSeparator = false
+    static let separator = LESItem(display: "", query: "", isSeparator: true)
 }
 
 public struct LESCategory: Equatable, Sendable {
@@ -16,7 +19,7 @@ public struct LESCategory: Equatable, Sendable {
 
 /// Parses the Live Enhancement Suite plugin menu (`~/.les/menuconfig.ini`): `/Category`, `//Sub`, `..` back up,
 /// item pairs (display name line, search query line), `--` dividers, `;` comments, `/nocategory`, trailing `End`.
-/// Subfolders keep a link to their top-level category (they become folders on import); dividers are dropped.
+/// Subfolders keep a link to their top-level category (they become folders on import); dividers stay where they are.
 public enum LESMenuParser {
     public static let defaultURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".les/menuconfig.ini")
 
@@ -37,7 +40,11 @@ public enum LESMenuParser {
         let lines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
             .components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         for line in lines {
-            if line.isEmpty || line.hasPrefix(";") || line == "--" { continue }
+            if line.isEmpty || line.hasPrefix(";") { continue }
+            if line == "--" {
+                if pendingDisplay == nil, let current { categories[current].items.append(.separator) }
+                continue
+            }
             if line == ".." {
                 pendingDisplay = nil
                 if stack.count > 1 { stack.removeLast() }
@@ -66,10 +73,10 @@ public enum LESMenuParser {
     /// Drops empty folders (a parent with only subfolders stays), merges repeated top-level names
     /// ("/nocategory" can appear several times) and re-points `parent` to the new indices.
     private static func compact(_ categories: [LESCategory]) -> [LESCategory] {
-        let hasChildren = Set(categories.compactMap { $0.items.isEmpty ? nil : $0.parent })
+        let hasChildren = Set(categories.compactMap { $0.items.allSatisfy(\.isSeparator) ? nil : $0.parent })
         var result: [LESCategory] = []
         var newIndex: [Int: Int] = [:]
-        for (i, c) in categories.enumerated() where !c.items.isEmpty || hasChildren.contains(i) {
+        for (i, c) in categories.enumerated() where !c.items.allSatisfy(\.isSeparator) || hasChildren.contains(i) {
             var c = c
             c.parent = c.parent.flatMap { newIndex[$0] }
             if c.parent == nil, let same = result.firstIndex(where: { $0.parent == nil && $0.name == c.name }) {
@@ -228,6 +235,8 @@ public struct ImportRow: Identifiable, Equatable, Sendable {
     public var display: String
     public let query: String
     public var match: LESMatch
+    /// A divider line of the LES menu; nothing to match.
+    public var isSeparator = false
 }
 
 public struct ImportCategory: Identifiable, Equatable, Sendable {
@@ -258,18 +267,24 @@ public struct ImportDraft: Equatable, Sendable {
         let ids = parsed.map { _ in UUID() }
         return ImportDraft(categories: parsed.enumerated().map { index, les in
             var seen = Set<String>()
-            let rows: [ImportRow] = les.items.compactMap { it in
+            var rows: [ImportRow] = les.items.compactMap { it in
+                if it.isSeparator {
+                    return ImportRow(id: UUID(), display: "", query: "", match: LESMatch(status: .found, item: nil, alternatives: [], isPreset: false), isSeparator: true)
+                }
                 let match = matcher.match(display: it.display, query: it.query)
                 let key = match.item?.uri ?? "query:" + it.query.lowercased()
                 guard seen.insert(key).inserted else { return nil }
                 return ImportRow(id: UUID(), display: it.display, query: it.query, match: match)
             }
+            // A line needs something on both sides; at the end it may head the subfolders that follow.
+            rows = rows.enumerated().filter { i, r in !r.isSeparator || (i > 0 && !rows[i - 1].isSeparator) }.map(\.element)
+            if rows.last?.isSeparator == true, !parsed.contains(where: { $0.parent == index }) { rows.removeLast() }
             return ImportCategory(id: ids[index], name: les.name, rows: rows, parentID: les.parent.map { ids[$0] })
         })
     }
 
     public var counts: Counts {
-        categories.flatMap(\.rows).reduce(into: Counts()) { c, row in
+        categories.flatMap(\.rows).filter { !$0.isSeparator }.reduce(into: Counts()) { c, row in
             switch row.match.status {
             case .found: c.found += 1
             case .uncertain: c.uncertain += 1
@@ -350,28 +365,46 @@ public extension LauncherConfig {
                 target[imported.id] = addCategory(named: imported.name)
             }
         }
+        var pending: [UUID: Bool] = [:]   // config category → its rows ended with a line, waiting for a new folder
         for imported in draft.categories {
             if let categoryID = target[imported.id] {
-                addRows(imported.rows, to: categoryID, folder: nil)
+                pending[categoryID] = addRows(imported.rows, to: categoryID, folder: nil)
             } else if let parent = imported.parentID, let categoryID = target[parent] {
-                let folder = categories.first { $0.id == categoryID }?.entries.first {
+                var folder = categories.first { $0.id == categoryID }?.entries.first {
                     $0.isFolder && $0.name.localizedCaseInsensitiveCompare(imported.name) == .orderedSame
-                }?.id ?? addFolder(named: imported.name, to: categoryID)
-                addRows(imported.rows, to: categoryID, folder: folder)
+                }?.id
+                if folder == nil {
+                    if pending.removeValue(forKey: categoryID) == true { addSeparator(to: categoryID) }
+                    folder = addFolder(named: imported.name, to: categoryID)
+                }
+                _ = addRows(imported.rows, to: categoryID, folder: folder)
             }
         }
     }
 
-    private mutating func addRows(_ rows: [ImportRow], to categoryID: UUID, folder: UUID?) {
+    /// A line is added together with the next new plugin, so importing the same menu again adds none.
+    /// Returns whether one is left over at the end.
+    private mutating func addRows(_ rows: [ImportRow], to categoryID: UUID, folder: UUID?) -> Bool {
+        var line = false
+        func count(_ c: LauncherConfig) -> Int {
+            folder.flatMap { c.findEntry($0, in: categoryID)?.children }?.count ?? c.categories.first { $0.id == categoryID }?.entries.count ?? 0
+        }
         for row in rows {
+            if row.isSeparator { line = true; continue }
             guard let item = row.match.item, row.match.status != .notFound else { continue }
-            addEntry(item, to: categoryID, folder: folder)
+            let before = count(self)
+            let added = addEntry(item, to: categoryID, folder: folder)
+            if count(self) > before {
+                if line, before > 0 { addSeparator(to: categoryID, folder: folder, before: added) }
+                line = false
+            }
             guard LESMatcher.normalize(row.display) != LESMatcher.normalize(item.name) else { continue }
             let container = folder.flatMap { findEntry($0, in: categoryID)?.children }
                 ?? categories.first { $0.id == categoryID }?.entries ?? []
             guard let entry = container.last(where: { $0.uri == item.uri }), entry.displayName == nil else { continue }
             setDisplayName(row.display, entry: entry.id, in: categoryID)
         }
+        return line
     }
 
     /// Replaces the menu (categories only — shortcuts and language stay). Guarantees one Favorites category at index 0.

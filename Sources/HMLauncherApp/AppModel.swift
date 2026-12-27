@@ -19,6 +19,8 @@ final class AppModel: ObservableObject {
     /// What the running Live script supports (insert after the selected device, all selected tracks).
     @Published private(set) var capabilities: BridgeCapabilities?
     @Published private(set) var scriptVersion: String?
+    /// Kind of the track selected in Live (script version 6 and later), for the category the panel opens on.
+    private(set) var trackType: TrackType?
     /// The panel was opened at least once since launch (welcome window, "Try it").
     @Published var panelOpened = false
     /// A config file existed when the app started (new users have none: the welcome window opens).
@@ -110,6 +112,9 @@ final class AppModel: ObservableObject {
         Task {
             await client.setConnectionHandler { connected in
                 Task { @MainActor [weak self] in self?.connectionChanged(connected) }
+            }
+            await client.setTrackHandler { type in
+                Task { @MainActor [weak self] in self?.trackType = type }
             }
             await client.start()
         }
@@ -226,12 +231,13 @@ final class AppModel: ObservableObject {
 
     private func connectionChanged(_ connected: Bool) {
         isConnected = connected
-        guard connected else { liveVersion = nil; capabilities = nil; scriptVersion = nil; return }
+        guard connected else { liveVersion = nil; capabilities = nil; scriptVersion = nil; trackType = nil; return }
         Task {
             let hello = try? await client.hello()
             liveVersion = hello?.liveVersion
             capabilities = hello?.capabilities
             scriptVersion = hello?.scriptVersion
+            trackType = hello?.trackType
             try? await catalog.refresh()
         }
     }

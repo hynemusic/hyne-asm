@@ -128,6 +128,14 @@ public sealed class FakeBridgeServer : IDisposable
         catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException or InvalidOperationException) { }
     }
 
+    /// <summary>Sends text to every client without being asked (newline included).</summary>
+    public void Push(string text)
+    {
+        List<TcpClient> all;
+        lock (gate) all = connections.ToList();
+        foreach (var c in all) Send(c, Encoding.UTF8.GetBytes(text));
+    }
+
     /// <summary>A success reply to <paramref name="req"/>.</summary>
     public static JsonObject Ok(JsonObject req, JsonNode? result = null) =>
         new() { ["id"] = req["id"]?.DeepClone(), ["ok"] = true, ["result"] = result, ["error"] = null };
