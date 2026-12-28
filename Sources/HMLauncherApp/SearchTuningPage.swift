@@ -17,6 +17,8 @@ struct ItemPicker: View {
             if let score = SearchMatcher.score(SearchMatcher.Prepared(i.name), q) { hits.append((i, score)) }
         }
         hits.sort { a, b in
+            let (pa, pb) = (a.item.source == .livePresets, b.item.source == .livePresets)
+            if pa != pb { return pb } // Live's own presets last
             if a.score != b.score { return a.score > b.score }
             return a.item.name.localizedCaseInsensitiveCompare(b.item.name) == .orderedAscending
         }
@@ -39,7 +41,7 @@ struct ItemPicker: View {
                                     .font(.system(size: 12)).foregroundColor(DS.textSecondary).frame(width: 18)
                                 Text(item.name).font(DS.Font.body).foregroundColor(DS.textPrimary).lineLimit(1)
                                 Spacer()
-                                Text(UsageKind(item.source).title).font(DS.Font.caption).foregroundColor(DS.textTertiary)
+                                Text(item.source == .livePresets ? item.path.first ?? "Live" : UsageKind(item.source).title).font(DS.Font.caption).foregroundColor(DS.textTertiary)
                             }
                             .padding(.horizontal, DS.Space.s)
                             .frame(height: 28)
@@ -175,7 +177,9 @@ struct SearchTuningPage: View {
                         Image(systemName: "pin.fill").font(.system(size: 9)).foregroundColor(.accent)
                     }
                 }
-                Text([result.place ?? Loc.t("Alle Plugins", "All plugins"), uses > 0 ? Loc.t("\(uses)× eingefügt", "inserted \(uses)×") : nil]
+                Text([result.place ?? (r.source == .livePresets
+                          ? PluginGrouping.placeLabel(PluginItem(uri: r.uri, name: r.name, source: r.source, path: r.path))
+                          : Loc.t("Alle Plugins", "All plugins")), uses > 0 ? Loc.t("\(uses)× eingefügt", "inserted \(uses)×") : nil]
                         .compactMap { $0 }.joined(separator: " · "))
                     .font(DS.Font.caption).foregroundColor(DS.textTertiary).lineLimit(1)
             }

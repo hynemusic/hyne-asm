@@ -7,9 +7,15 @@ public static class EntryResolver
     {
         var exact = items.FirstOrDefault(i => Text.Equal(i.Uri, entry.Uri));
         if (exact != null) return exact;
+        if (IsUnlisted(entry) && items.All(i => i.Source != ItemSource.LivePresets)) return ItemOf(entry);
         var candidates = items.Where(i => Text.Equal(i.Name, entry.Name) && i.Source == entry.Source).ToList();
         return candidates.FirstOrDefault(i => Text.Equal(i.Path, entry.Path)) ?? candidates.FirstOrDefault();
     }
+
+    /// <summary>Live's own presets can be hidden from the list; a menu entry with one still works.</summary>
+    static bool IsUnlisted(Entry entry) => entry.Source == ItemSource.LivePresets && entry.Uri.Length > 0;
+
+    static PluginItem ItemOf(Entry entry) => new(entry.Uri, entry.Name, entry.Source, entry.Path.ToArray());
 
     /// <summary>Same rules as <see cref="Resolve(Entry, IReadOnlyList{PluginItem})"/>, with dictionary lookups — build
     /// once per plugin list, then resolve entries in O(1).</summary>
@@ -18,8 +24,11 @@ public static class EntryResolver
         readonly Dictionary<string, PluginItem> byURI = new(Text.Canonical);
         readonly Dictionary<(string Name, ItemSource Source), List<PluginItem>> byName = new(new KeyComparer());
 
+        readonly bool hasLivePresets;
+
         public Index(IReadOnlyList<PluginItem> items)
         {
+            hasLivePresets = items.Any(i => i.Source == ItemSource.LivePresets);
             foreach (var item in items)
             {
                 byURI.TryAdd(item.Uri, item);
@@ -32,6 +41,7 @@ public static class EntryResolver
         public PluginItem? Resolve(Entry entry)
         {
             if (byURI.TryGetValue(entry.Uri, out var exact)) return exact;
+            if (IsUnlisted(entry) && !hasLivePresets) return ItemOf(entry);
             if (!byName.TryGetValue((entry.Name, entry.Source), out var candidates)) return null;
             return candidates.FirstOrDefault(i => Text.Equal(i.Path, entry.Path)) ?? candidates.FirstOrDefault();
         }

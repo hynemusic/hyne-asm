@@ -65,6 +65,10 @@ class BrowserIndex(object):
             return self.build()
         return self._items
 
+    def known(self, uri):
+        """The item if the last walk found it, without another walk."""
+        return self._by_uri.get(uri)
+
     def find(self, uri):
         recent = self._built_at is not None and self._clock() - self._built_at < MIN_REBUILD_INTERVAL
         if uri not in self._by_uri and not recent:

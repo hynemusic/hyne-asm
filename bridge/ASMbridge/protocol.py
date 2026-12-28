@@ -3,14 +3,18 @@ from .track_type import track_type
 
 # 5: the plugin list skips the presets under plugins and devices (fast with big libraries).
 # 6: tells which kind of track is selected (in "hello", then as an event line without id on every change).
-SCRIPT_VERSION = "6"
+# 7: lists the presets that ship with Live ("live_presets"), read in small steps.
+SCRIPT_VERSION = "7"
+
+# Returned instead of a reply when the answer follows later.
+LATER = object()
 
 
 def _reply(req_id, ok, result=None, error=None):
     return {"id": req_id, "ok": ok, "result": result, "error": error}
 
 
-def handle_request(req, index, browser, live_version, loader=None, song=None):
+def handle_request(req, index, browser, live_version, loader=None, song=None, live_presets=None, reply_to=None):
     if not isinstance(req, dict) or "cmd" not in req:
         return _reply(req.get("id") if isinstance(req, dict) else None, False, error="bad_request")
     req_id, cmd = req.get("id"), req["cmd"]
@@ -23,8 +27,13 @@ def handle_request(req, index, browser, live_version, loader=None, song=None):
         return _reply(req_id, True, result)
     if cmd == "list":
         return _reply(req_id, True, {"items": index.items(refresh=bool(req.get("refresh")))})
+    if cmd == "live_presets":
+        if live_presets is None:
+            return _reply(req_id, False, error="unknown_cmd")
+        live_presets.request((reply_to, req_id), refresh=bool(req.get("refresh")))
+        return LATER
     if cmd == "load":
-        return _load(req, req_id, index, browser, loader)
+        return _load(req, req_id, index, browser, loader, live_presets)
     if cmd == "action":
         if song is None:
             return _reply(req_id, False, error="unknown_cmd")
@@ -43,13 +52,27 @@ def handle_request(req, index, browser, live_version, loader=None, song=None):
     return _reply(req_id, False, error="unknown_cmd")
 
 
-def _load(req, req_id, index, browser, loader):
+def poll_live_presets(live_presets):
+    """One step of reading Live's presets: (who asked, reply) pairs to send now."""
+    result = live_presets.poll()
+    if result is None:
+        return []
+    waiting, items = result
+    return [(reply_to, _reply(req_id, True, {"items": items})) for reply_to, req_id in waiting]
+
+
+def _load(req, req_id, index, browser, loader, live_presets=None):
     """`uri` (one item, the original request) or `uris` (a chain, loaded in order). Every item is looked up first,
     so a chain with a missing item loads nothing."""
     uris = req.get("uris") or ([req.get("uri")] if req.get("uri") else [])
     items = []
     for uri in uris:
-        item = index.find(uri)
+        # Live's presets before `index.find`, which walks the whole browser for a URI it doesn't know.
+        item = index.known(uri)
+        if item is None and live_presets is not None:
+            item = live_presets.find(uri)
+        if item is None:
+            item = index.find(uri)
         if item is None:
             return _reply(req_id, False, error="not_found" if len(uris) == 1 else "not_found: %s" % uri)
         items.append(item)

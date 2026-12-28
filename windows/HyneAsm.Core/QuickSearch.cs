@@ -39,7 +39,7 @@ public sealed class QuickSearch
             {
                 Uri = uri, Name = e.Name, Source = e.Source, Path = resolved?.Path ?? e.Path.ToArray(), IconID = e.IconID,
                 Title = e.Title, IsAvailable = resolved != null,
-                UsageKey = index.UsageKey.TryGetValue(uri, out var k) ? k : uri, ColorID = config.ColorID(e),
+                UsageKey = index.UsageKeyOf(uri, e.Source), ColorID = config.ColorID(e),
             };
         }
 
@@ -92,18 +92,7 @@ public sealed class QuickSearch
             .Select(x => new QuickResult(x.L.Row, x.L.Place))
             .ToList();
         var shown = new HashSet<string>(localHits.Select(h => h.Row.UsageKey), Text.Canonical);
-        var global = new List<(PanelRow Row, int Score, int Popularity)>();
-        for (var i = 0; i < index.GlobalRows.Count; i++)
-        {
-            var r = index.GlobalRows[i];
-            if (shown.Contains(r.UsageKey)) continue;
-            if (SearchMatcher.Score(index.GlobalPrepared[i], q, r.IconID, tags, index.GlobalVendors[i]) is { } score)
-                global.Add((r, score, index.GlobalPopularity[i]));
-        }
-        // Stable: alphabetical after that.
-        var globalHits = global
-            .OrderByDescending(g => g.Score).ThenByDescending(g => Uses(g.Row)).ThenByDescending(g => g.Popularity)
-            .Select(g => new QuickResult(g.Row, null));
+        var globalHits = index.GlobalHits(q, tags, shown, Uses).Select(r => new QuickResult(r, null));
         // The user's search rules: hidden results go, pinned ones lead (even if their name doesn't match).
         var shaped = SearchTuning.Apply(localHits.Concat(globalHits).ToList(), r => r.Row.UsageKey, SearchTuning.Rule(query, rules), key =>
         {

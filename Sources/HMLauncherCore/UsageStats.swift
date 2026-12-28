@@ -25,7 +25,7 @@ public enum UsageKind: String, CaseIterable, Sendable {
         case .plugins: self = .plugins
         case .instruments, .audioEffects, .midiEffects: self = .live
         case .maxForLive: self = .maxForLive
-        case .userLibrary, .userFolders: self = .presets
+        case .userLibrary, .userFolders, .livePresets: self = .presets
         }
     }
 
@@ -42,7 +42,7 @@ public enum UsageKind: String, CaseIterable, Sendable {
         case .plugins: return "Plugins"
         case .live: return Loc.t("Live-Devices", "Live Devices")
         case .maxForLive: return "Max for Live"
-        case .presets: return Loc.t("Eigene Presets", "Your Presets")
+        case .presets: return "Presets"
         case .custom: return Loc.t("Ketten & Aktionen", "Chains & Actions")
         }
     }

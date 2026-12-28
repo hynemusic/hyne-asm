@@ -6,6 +6,7 @@ import HMLauncherCore
 /// (How the panel looks lives on "Customize".)
 struct BehaviorPage: View {
     @ObservedObject var model: AppModel
+    @ObservedObject var catalog: PluginCatalog
     @ObservedObject var server: StreamDeckServer
     @State private var copied: String?
 
@@ -17,6 +18,7 @@ struct BehaviorPage: View {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
                 pluginWindowsCard
                 insertCard
+                livePresetsCard
                 hintsCard
                 streamDeckCard
             }
@@ -83,6 +85,33 @@ struct BehaviorPage: View {
     private var scriptOutdated: Bool {
         guard model.isConnected, let v = model.scriptVersion else { return false }
         return (Int(v) ?? 0) < 4
+    }
+
+    // MARK: Live's own presets
+
+    private var livePresetsCard: some View {
+        card(Loc.t("Live-Presets", "Live Presets"), symbol: "slider.horizontal.3") {
+            Toggle(isOn: $model.config.showLivePresets) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Loc.t("Presets zeigen, die mit Live kommen", "Show the presets that come with Live")).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
+                    caption(Loc.t("In der Suche stehen sie unter deinen Plugins und Presets, in der Bibliothek ganz unten nach Device sortiert.",
+                                  "The search lists them below your plugins and presets, the Library at the very bottom, sorted by device."))
+                    if let status = livePresetsStatus { caption(status) }
+                }
+            }
+            .toggleStyle(.switch)
+        }
+    }
+
+    private var livePresetsStatus: String? {
+        guard model.config.showLivePresets else { return nil }
+        if model.isConnected, (model.scriptVersion.flatMap { Int($0) } ?? 0) < 7 {
+            return Loc.t("Braucht das neue Live-Script: im Menü „Live-Script installieren …“ wählen und Live neu starten.",
+                         "Needs the new Live script: choose “Install Live Script …” in the menu, then restart Live.")
+        }
+        if model.isReadingLivePresets { return Loc.t("Live liest sie gerade ein …", "Live is reading them …") }
+        let count = catalog.items.lazy.filter { $0.source == .livePresets }.count
+        return count == 0 ? nil : Loc.t("\(count) Presets", "\(count) presets")
     }
 
     // MARK: Hints

@@ -186,13 +186,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let items = model.catalog.items
         let target = items.first { $0.uri == shortcut.uri }
             ?? PluginVariants.collapse(items.filter { $0.name == shortcut.name && $0.source == shortcut.source }).first?.preferred
+            ?? model.catalog.index.resolve(Entry(item: PluginItem(uri: shortcut.uri, name: shortcut.name, source: shortcut.source, path: [])))
         guard let target else {
             model.showMessage(Loc.t("„\(shortcut.name)“ nicht gefunden", "“\(shortcut.name)” not found"))
             return
         }
         panel.hide()
         quickSearch.hide()
-        model.insert(uri: target.uri, usageKey: model.searchIndex.usageKey[target.uri] ?? target.uri)
+        model.insert(uri: target.uri, usageKey: model.searchIndex.usageKey(uri: target.uri, source: target.source))
     }
 
     /// Without the Accessibility permission the tap cannot be created; retry until it is granted.

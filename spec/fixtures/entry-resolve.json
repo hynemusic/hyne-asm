@@ -448,6 +448,73 @@
         ]
       },
       "name": "first candidate when no path matches"
+    },
+    {
+      "expected": [
+        {
+          "index": "s1",
+          "linear": "s1"
+        }
+      ],
+      "input": {
+        "installed": [
+          {
+            "name": "Operator",
+            "path": [],
+            "source": "instruments",
+            "uri": "x"
+          }
+        ],
+        "probes": [
+          {
+            "name": "Warm Up Highs",
+            "path": [
+              "Saturator"
+            ],
+            "source": "live_presets",
+            "uri": "s1"
+          }
+        ]
+      },
+      "name": "live preset hidden from the list"
+    },
+    {
+      "expected": [
+        {
+          "index": null,
+          "linear": null
+        }
+      ],
+      "input": {
+        "installed": [
+          {
+            "name": "Operator",
+            "path": [],
+            "source": "instruments",
+            "uri": "x"
+          },
+          {
+            "format": "adv",
+            "name": "Other",
+            "path": [
+              "Saturator"
+            ],
+            "source": "live_presets",
+            "uri": "s2"
+          }
+        ],
+        "probes": [
+          {
+            "name": "Warm Up Highs",
+            "path": [
+              "Saturator"
+            ],
+            "source": "live_presets",
+            "uri": "s1"
+          }
+        ]
+      },
+      "name": "live preset gone from the list"
     }
   ]
 }

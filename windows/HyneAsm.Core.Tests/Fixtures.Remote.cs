@@ -115,6 +115,9 @@ public static partial class Fixtures
                     };
                     if (h.TrackType is { } kind) output["result"]!["trackType"] = SwiftJson.RawValue(kind);
                     break;
+                case "live_presets":
+                    output["result"] = SwiftNode(await client.ListLivePresets(args["refresh"]?.GetValue<bool>() ?? false));
+                    break;
                 case "list":
                     output["result"] = SwiftNode(await client.ListItems(args["refresh"]?.GetValue<bool>() ?? false));
                     break;

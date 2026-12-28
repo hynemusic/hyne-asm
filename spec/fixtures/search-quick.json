@@ -2904,6 +2904,469 @@
         "usage": []
       },
       "name": "manufacturer, separators left out"
+    },
+    {
+      "expected": [
+        {
+          "query": "warm",
+          "results": [
+            {
+              "iconID": "bitcrush",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "A Bit Warm",
+              "path": [
+                "VST3",
+                "Acme"
+              ],
+              "title": "A Bit Warm",
+              "uri": "warm",
+              "usageKey": "plugins|a bit warm"
+            },
+            {
+              "iconID": "console",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "My Warm Bus",
+              "path": [
+                "Presets"
+              ],
+              "title": "My Warm Bus",
+              "uri": "own",
+              "usageKey": "preset|own"
+            },
+            {
+              "iconID": "saturation",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Warm Up Highs",
+              "path": [
+                "Saturator"
+              ],
+              "title": "Warm Up Highs",
+              "uri": "s1",
+              "usageKey": "preset|s1"
+            },
+            {
+              "iconID": "pad",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Warm Pad",
+              "path": [
+                "Drift",
+                "Pad"
+              ],
+              "title": "Warm Pad",
+              "uri": "d1",
+              "usageKey": "preset|d1"
+            }
+          ]
+        },
+        {
+          "query": "warm up highs",
+          "results": [
+            {
+              "iconID": "saturation",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Warm Up Highs",
+              "path": [
+                "Saturator"
+              ],
+              "title": "Warm Up Highs",
+              "uri": "s1",
+              "usageKey": "preset|s1"
+            }
+          ]
+        },
+        {
+          "query": "saturator",
+          "results": [
+            {
+              "colorID": "green",
+              "iconID": "saturation",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Saturator",
+              "path": [],
+              "title": "Saturator",
+              "uri": "sat",
+              "usageKey": "audio_effects|saturator"
+            },
+            {
+              "iconID": "saturation",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Warm Up Highs",
+              "path": [
+                "Saturator"
+              ],
+              "title": "Warm Up Highs",
+              "uri": "s1",
+              "usageKey": "preset|s1"
+            }
+          ]
+        },
+        {
+          "query": "saturator warm",
+          "results": [
+            {
+              "iconID": "saturation",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Warm Up Highs",
+              "path": [
+                "Saturator"
+              ],
+              "title": "Warm Up Highs",
+              "uri": "s1",
+              "usageKey": "preset|s1"
+            }
+          ]
+        },
+        {
+          "query": "comp",
+          "results": [
+            {
+              "iconID": "compressor",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "OTT Comp",
+              "path": [
+                "VST3",
+                "Xfer"
+              ],
+              "title": "OTT Comp",
+              "uri": "ott",
+              "usageKey": "plugins|ott comp"
+            },
+            {
+              "iconID": "compressor",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Wide Comp",
+              "path": [
+                "Audio Effect Rack"
+              ],
+              "title": "Wide Comp",
+              "uri": "r1",
+              "usageKey": "preset|r1"
+            }
+          ]
+        },
+        {
+          "query": "drift",
+          "results": [
+            {
+              "iconID": "pad",
+              "isAvailable": true,
+              "isGlobal": true,
+              "isNew": false,
+              "name": "Warm Pad",
+              "path": [
+                "Drift",
+                "Pad"
+              ],
+              "title": "Warm Pad",
+              "uri": "d1",
+              "usageKey": "preset|d1"
+            }
+          ]
+        }
+      ],
+      "input": {
+        "config": {
+          "categories": [
+            {
+              "entries": [],
+              "id": "00000000-0000-0000-0000-0000000000C1",
+              "isFavorites": true,
+              "name": "Favorites"
+            },
+            {
+              "entries": [],
+              "id": "00000000-0000-0000-0000-0000000000C2",
+              "isFavorites": false,
+              "name": "Mixing"
+            }
+          ],
+          "colorRules": {
+            "live": "green",
+            "vendor:FabFilter": "blue"
+          },
+          "searchRules": [
+            {
+              "hidden": [
+                "plugins|serato sample"
+              ],
+              "id": "00000000-0000-0000-0000-000000000051",
+              "pinned": [
+                "plugins|sermon delay",
+                "plugins|not installed"
+              ],
+              "query": "ser"
+            },
+            {
+              "hidden": [],
+              "id": "00000000-0000-0000-0000-000000000052",
+              "pinned": [
+                "plugins|valhallaroom",
+                "plugins|ott"
+              ],
+              "query": "verb"
+            },
+            {
+              "hidden": [
+                "plugins|pro-l 2"
+              ],
+              "id": "00000000-0000-0000-0000-000000000053",
+              "pinned": [],
+              "query": "pro l"
+            }
+          ],
+          "version": 4
+        },
+        "items": [
+          {
+            "format": "adv",
+            "name": "Warm Up Highs",
+            "path": [
+              "Saturator"
+            ],
+            "source": "live_presets",
+            "uri": "s1"
+          },
+          {
+            "format": "adv",
+            "name": "Warm Pad",
+            "path": [
+              "Drift",
+              "Pad"
+            ],
+            "source": "live_presets",
+            "uri": "d1"
+          },
+          {
+            "format": "adg",
+            "name": "Wide Comp",
+            "path": [
+              "Audio Effect Rack"
+            ],
+            "source": "live_presets",
+            "uri": "r1"
+          },
+          {
+            "name": "Saturator",
+            "path": [],
+            "source": "audio_effects",
+            "uri": "sat"
+          },
+          {
+            "name": "A Bit Warm",
+            "path": [
+              "VST3",
+              "Acme"
+            ],
+            "source": "plugins",
+            "uri": "warm"
+          },
+          {
+            "name": "OTT Comp",
+            "path": [
+              "VST3",
+              "Xfer"
+            ],
+            "source": "plugins",
+            "uri": "ott"
+          },
+          {
+            "format": "adg",
+            "name": "My Warm Bus",
+            "path": [
+              "Presets"
+            ],
+            "source": "user_library",
+            "uri": "own"
+          }
+        ],
+        "queries": [
+          "warm",
+          "warm up highs",
+          "saturator",
+          "saturator warm",
+          "comp",
+          "drift"
+        ],
+        "usage": [
+          [
+            "preset|s1",
+            9
+          ]
+        ]
+      },
+      "name": "live presets come last, by name or device"
+    },
+    {
+      "expected": [
+        {
+          "query": "",
+          "results": [
+            {
+              "iconID": "saturation",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Warm Up Highs",
+              "path": [
+                "Saturator"
+              ],
+              "place": "Favorites",
+              "title": "Warm Up Highs",
+              "uri": "s1",
+              "usageKey": "preset|s1"
+            }
+          ]
+        },
+        {
+          "query": "warm up",
+          "results": [
+            {
+              "iconID": "saturation",
+              "isAvailable": true,
+              "isGlobal": false,
+              "isNew": false,
+              "name": "Warm Up Highs",
+              "path": [
+                "Saturator"
+              ],
+              "place": "Favorites",
+              "title": "Warm Up Highs",
+              "uri": "s1",
+              "usageKey": "preset|s1"
+            }
+          ]
+        }
+      ],
+      "input": {
+        "config": {
+          "categories": [
+            {
+              "entries": [
+                {
+                  "iconID": "saturation",
+                  "id": "00000000-0000-0000-0000-0000000000AA",
+                  "name": "Warm Up Highs",
+                  "path": [
+                    "Saturator"
+                  ],
+                  "source": "live_presets",
+                  "uri": "s1"
+                }
+              ],
+              "id": "00000000-0000-0000-0000-0000000000C1",
+              "isFavorites": true,
+              "name": "Favorites"
+            },
+            {
+              "entries": [],
+              "id": "00000000-0000-0000-0000-0000000000C2",
+              "isFavorites": false,
+              "name": "Mixing"
+            }
+          ],
+          "colorRules": {
+            "live": "green",
+            "vendor:FabFilter": "blue"
+          },
+          "searchRules": [
+            {
+              "hidden": [
+                "plugins|serato sample"
+              ],
+              "id": "00000000-0000-0000-0000-000000000051",
+              "pinned": [
+                "plugins|sermon delay",
+                "plugins|not installed"
+              ],
+              "query": "ser"
+            },
+            {
+              "hidden": [],
+              "id": "00000000-0000-0000-0000-000000000052",
+              "pinned": [
+                "plugins|valhallaroom",
+                "plugins|ott"
+              ],
+              "query": "verb"
+            },
+            {
+              "hidden": [
+                "plugins|pro-l 2"
+              ],
+              "id": "00000000-0000-0000-0000-000000000053",
+              "pinned": [],
+              "query": "pro l"
+            }
+          ],
+          "version": 4
+        },
+        "items": [
+          {
+            "name": "Saturator",
+            "path": [],
+            "source": "audio_effects",
+            "uri": "sat"
+          },
+          {
+            "name": "A Bit Warm",
+            "path": [
+              "VST3",
+              "Acme"
+            ],
+            "source": "plugins",
+            "uri": "warm"
+          },
+          {
+            "name": "OTT Comp",
+            "path": [
+              "VST3",
+              "Xfer"
+            ],
+            "source": "plugins",
+            "uri": "ott"
+          },
+          {
+            "format": "adg",
+            "name": "My Warm Bus",
+            "path": [
+              "Presets"
+            ],
+            "source": "user_library",
+            "uri": "own"
+          }
+        ],
+        "queries": [
+          "",
+          "warm up"
+        ],
+        "usage": [
+          [
+            "preset|s1",
+            2
+          ]
+        ]
+      },
+      "name": "a filed live preset works while they are hidden"
     }
   ]
 }

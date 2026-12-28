@@ -57,6 +57,8 @@ public sealed class BridgeClient : IDisposable
     public static readonly TimeSpan DefaultLoadTimeout = TimeSpan.FromSeconds(30);
     /// <summary>The plugin list: Live walks its whole browser first, which takes many seconds with big libraries.</summary>
     public static readonly TimeSpan DefaultListTimeout = TimeSpan.FromSeconds(90);
+    /// <summary>Live's own presets: read in small steps while Live keeps running.</summary>
+    public static readonly TimeSpan DefaultLivePresetsTimeout = TimeSpan.FromSeconds(600);
     public static readonly TimeSpan DefaultReconnectInterval = TimeSpan.FromSeconds(2);
 
     public string Host { get; }
@@ -123,6 +125,14 @@ public sealed class BridgeClient : IDisposable
     public async Task<List<PluginItem>> ListItems(bool refresh = false)
     {
         var line = await Request(w => { w.WriteString("cmd", "list"); w.WriteBoolean("refresh", refresh); }, ListTimeout).ConfigureAwait(false);
+        return BridgeProtocol.Decode(line, BridgeProtocol.Items);
+    }
+
+    /// <summary>The presets that ship with Live (script version 7 and later). Live reads them in small steps while it keeps
+    /// running, so the first answer can take a while; later ones come from the last walk unless <paramref name="refresh"/> is set.</summary>
+    public async Task<List<PluginItem>> ListLivePresets(bool refresh = false)
+    {
+        var line = await Request(w => { w.WriteString("cmd", "live_presets"); w.WriteBoolean("refresh", refresh); }, DefaultLivePresetsTimeout).ConfigureAwait(false);
         return BridgeProtocol.Decode(line, BridgeProtocol.Items);
     }
 

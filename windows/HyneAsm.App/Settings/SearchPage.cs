@@ -107,7 +107,9 @@ sealed class SearchPage : Page
             buttons.Children.Add(UI.IconButton("", () => { Model.Config.HideSearchResult(key, q); Changed(); }, Loc.T("Ausblenden", "Hide")));
             var lead = UI.Text($"{i + 1}", 12.5, pinned ? Theme.Accent : Theme.TextTertiary);
             lead.Width = 22;
-            return (UIElement)UI.Row(row.Title, h.Place ?? PluginGrouping.FormatLabel(new PluginItem(row.Uri, row.Name, row.Source, row.Path)), buttons, lead, 52);
+            return (UIElement)UI.Row(row.Title, h.Place ?? (row.Source == ItemSource.LivePresets
+                ? PluginGrouping.PlaceLabel(new PluginItem(row.Uri, row.Name, row.Source, row.Path))
+                : PluginGrouping.FormatLabel(new PluginItem(row.Uri, row.Name, row.Source, row.Path))), buttons, lead, 52);
         }).ToList();
         if (rows.Count == 0) rows.Add(UI.Row(Loc.T("Keine Treffer", "No results"), null, null));
         if (rule is { Hidden.Count: > 0 })

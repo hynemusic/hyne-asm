@@ -195,7 +195,8 @@ public sealed partial class LESMatcher
 
     public LESMatcher(IEnumerable<PluginItem> items)
     {
-        this.items = items.Select(i => (i, Normalize(i.Name))).ToList();
+        // Live's own presets are left out: LES menus name plugins and devices.
+        this.items = items.Where(i => i.Source != ItemSource.LivePresets).Select(i => (i, Normalize(i.Name))).ToList();
     }
 
     /// <summary>Lowercase, single spaces (keeps the normalization form, as Swift does).</summary>

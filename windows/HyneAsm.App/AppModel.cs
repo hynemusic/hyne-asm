@@ -47,7 +47,7 @@ sealed class AppModel
         ColorPalette.Active = Config.ColorLabels;
         Theme.Apply(Config.Theme, Config.ThemeColors);
         lastState = HyneAsm.Core.Json.SwiftJson.Serialize(Config, pretty: false);
-        Catalog = new PluginCatalog(PluginCatalog.DefaultCachePath, Client);
+        Catalog = new PluginCatalog(PluginCatalog.DefaultCachePath, Client) { ShowsLivePresets = Config.ShowLivePresets };
         Catalog.ItemsChanged += (_, _) => ui.BeginInvoke(() => { InvalidateSearchIndex(); Changed?.Invoke(); });
         Save();   // persists migrations right away
     }
@@ -98,6 +98,11 @@ sealed class AppModel
         Loc.Language = LanguageExtensions.Resolve(Config.Language);
         ColorPalette.Active = Config.ColorLabels;
         Theme.Apply(Config.Theme, Config.ThemeColors);
+        if (Catalog.ShowsLivePresets != Config.ShowLivePresets)
+        {
+            Catalog.ShowsLivePresets = Config.ShowLivePresets;
+            RefreshLivePresets();
+        }
         InvalidateSearchIndex();
         Save();
         Changed?.Invoke();
@@ -187,15 +192,30 @@ sealed class AppModel
     {
         var items = Catalog.Items;
         var target = items.FirstOrDefault(i => i.Uri == shortcut.Uri)
-            ?? PluginVariants.Collapse(items.Where(i => i.Name == shortcut.Name && i.Source == shortcut.Source).ToList()).FirstOrDefault()?.Preferred;
+            ?? PluginVariants.Collapse(items.Where(i => i.Name == shortcut.Name && i.Source == shortcut.Source).ToList()).FirstOrDefault()?.Preferred
+            ?? Catalog.Index.Resolve(new Entry(new PluginItem(shortcut.Uri, shortcut.Name, shortcut.Source, Array.Empty<string>())));
         if (target == null) { Hud.Show(Loc.T($"„{shortcut.Name}“ nicht gefunden", $"“{shortcut.Name}” not found")); return; }
-        InsertUris(new[] { target.Uri }, SearchIndex.UsageKey.TryGetValue(target.Uri, out var k) ? k : target.Uri);
+        InsertUris(new[] { target.Uri }, SearchIndex.UsageKeyOf(target.Uri, target.Source));
     }
 
     public async void RefreshCatalog()
     {
         try { await Catalog.Refresh(rescan: true); Hud.Show(Loc.T("Plugin-Liste neu geladen", "Plugin list reloaded")); }
-        catch (Exception) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }
+        catch (Exception) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); return; }
+        RefreshLivePresets(rescan: true);
+    }
+
+    /// <summary>Live is reading its own presets for the list (runs beside everything else).</summary>
+    public bool IsReadingLivePresets { get; private set; }
+
+    async void RefreshLivePresets(bool rescan = false)
+    {
+        if (!Config.ShowLivePresets || !IsConnected || IsReadingLivePresets) return;
+        IsReadingLivePresets = true;
+        try { await Catalog.RefreshLivePresets(rescan); }
+        catch (Exception) { /* the current ones stay */ }
+        IsReadingLivePresets = false;
+        Changed?.Invoke();
     }
 
     async void ConnectionChanged(bool connected)
@@ -210,7 +230,8 @@ sealed class AppModel
             Changed?.Invoke();
             await Catalog.Refresh();
         }
-        catch (Exception) { /* the next reconnect tries again */ }
+        catch (Exception) { return; /* the next reconnect tries again */ }
+        RefreshLivePresets();
     }
 
     // MARK: Menus: versions, import, export

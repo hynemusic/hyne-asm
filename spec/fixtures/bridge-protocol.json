@@ -1137,6 +1137,67 @@
         }
       },
       "name": "hello: selected track new-kind"
+    },
+    {
+      "expected": {
+        "request": {
+          "cmd": "live_presets",
+          "refresh": false
+        },
+        "result": [
+          {
+            "format": "adv",
+            "name": "Warm Up Highs",
+            "path": [
+              "Saturator"
+            ],
+            "source": "live_presets",
+            "uri": "s1"
+          }
+        ]
+      },
+      "input": {
+        "call": "live_presets",
+        "reply": {
+          "error": null,
+          "ok": true,
+          "result": {
+            "items": [
+              {
+                "format": "adv",
+                "name": "Warm Up Highs",
+                "path": [
+                  "Saturator"
+                ],
+                "source": "live_presets",
+                "uri": "s1"
+              }
+            ]
+          }
+        }
+      },
+      "name": "live presets"
+    },
+    {
+      "expected": {
+        "error": "remote: unknown_cmd",
+        "request": {
+          "cmd": "live_presets",
+          "refresh": true
+        }
+      },
+      "input": {
+        "args": {
+          "refresh": true
+        },
+        "call": "live_presets",
+        "reply": {
+          "error": "unknown_cmd",
+          "ok": false,
+          "result": null
+        }
+      },
+      "name": "live presets, refresh, older script"
     }
   ]
 }

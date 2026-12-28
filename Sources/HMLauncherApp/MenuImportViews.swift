@@ -329,7 +329,7 @@ private struct ImportRowView: View {
                 .buttonStyle(.borderless)
                 .help(Loc.t("Plugin wählen", "Choose plugin"))
                 .popover(isPresented: $picking, arrowEdge: .trailing) {
-                    PluginPicker(items: catalog.items, initialSearch: row.match.item?.name ?? row.display,
+                    PluginPicker(items: catalog.items.filter { $0.source != .livePresets }, initialSearch: row.match.item?.name ?? row.display,
                                  suggestions: row.match.alternatives) { onPick($0); picking = false }
                 }
         }

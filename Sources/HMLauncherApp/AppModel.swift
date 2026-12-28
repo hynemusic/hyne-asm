@@ -10,6 +10,10 @@ final class AppModel: ObservableObject {
             Loc.language = Language.resolve(config.language)
             if oldValue.colorLabels != config.colorLabels { ColorPalette.active = config.colorLabels }
             if oldValue.theme != config.theme || oldValue.themeColors != config.themeColors { Self.applyTheme(config.theme, colors: config.themeColors) }
+            if oldValue.showLivePresets != config.showLivePresets {
+                catalog.showsLivePresets = config.showLivePresets
+                refreshLivePresets()
+            }
             invalidateSearchIndex()
             saveConfig()
         }
@@ -90,6 +94,7 @@ final class AppModel: ObservableObject {
         Self.applyTheme(loaded.theme, colors: loaded.themeColors)
         ColorPalette.active = loaded.colorLabels
         catalog = PluginCatalog(cacheURL: PluginCatalog.defaultCacheURL, client: client)
+        catalog.showsLivePresets = loaded.showLivePresets
         saveConfig() // persists migrations right away
         catalogWatch = catalog.$items.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.invalidateSearchIndex() }
@@ -226,7 +231,22 @@ final class AppModel: ObservableObject {
 
     /// The ↻ button: Live rescans its browser.
     func refreshCatalog() {
-        Task { try? await catalog.refresh(rescan: true) }
+        Task {
+            try? await catalog.refresh(rescan: true)
+            refreshLivePresets(rescan: true)
+        }
+    }
+
+    /// Live is reading its own presets for the list (runs beside everything else).
+    @Published private(set) var isReadingLivePresets = false
+
+    private func refreshLivePresets(rescan: Bool = false) {
+        guard config.showLivePresets, isConnected, !isReadingLivePresets else { return }
+        isReadingLivePresets = true
+        Task {
+            try? await catalog.refreshLivePresets(rescan: rescan)
+            isReadingLivePresets = false
+        }
     }
 
     private func connectionChanged(_ connected: Bool) {
@@ -239,6 +259,7 @@ final class AppModel: ObservableObject {
             scriptVersion = hello?.scriptVersion
             trackType = hello?.trackType
             try? await catalog.refresh()
+            refreshLivePresets()
         }
     }
 }

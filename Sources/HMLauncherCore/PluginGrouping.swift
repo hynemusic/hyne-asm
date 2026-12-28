@@ -21,7 +21,7 @@ public enum PluginGrouping {
         let query = SearchMatcher.Prepared(search)
         var prepared: [String: SearchMatcher.Prepared] = [:]   // per manufacturer
         func vendorName(_ i: PluginItem) -> SearchMatcher.Prepared? {
-            guard i.source == .plugins, let v = vendor(of: i, known: vendors) else { return nil }
+            guard let v = searchVendor(of: i, known: vendors) else { return nil }
             if let p = prepared[v] { return p }
             let p = SearchMatcher.Prepared(v)
             prepared[v] = p
@@ -32,12 +32,15 @@ public enum PluginGrouping {
         }
         var result: [PluginGroup] = []
 
-        // Own presets first, one group per folder they were saved in.
-        let presets = matches.filter { $0.source.isPreset }
-        let byFolder = Dictionary(grouping: presets, by: PresetFormat.groupTitle)
-        for title in byFolder.keys.sorted(by: { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }) {
-            result.append(PluginGroup(title: title, items: byFolder[title]!.sorted(by: byName)))
+        func appendPresets(_ presets: [PluginItem]) {
+            let byTitle = Dictionary(grouping: presets, by: PresetFormat.groupTitle)
+            for title in byTitle.keys.sorted(by: { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }) {
+                result.append(PluginGroup(title: title, items: byTitle[title]!.sorted(by: byName)))
+            }
         }
+
+        // Own presets first, one group per folder they were saved in.
+        appendPresets(matches.filter { $0.source.isPreset && $0.source != .livePresets })
 
         for (source, title) in liveGroups {
             let group = matches.filter { $0.source == source }.sorted(by: byName)
@@ -55,6 +58,9 @@ public enum PluginGrouping {
             }
             result.append(PluginGroup(title: title, items: sorted))
         }
+
+        // Live's own presets last, one group per device: there are thousands.
+        appendPresets(matches.filter { $0.source == .livePresets })
         return result
     }
 
@@ -87,6 +93,23 @@ public enum PluginGrouping {
     static func vendor(of item: PluginItem, known: [String]) -> String? {
         if formatRank(item) < 2, item.path.count > 1 { return item.path[1] }
         return known.first { item.name.hasPrefix($0 + " ") }
+    }
+
+    /// What a search finds an item by besides its name: a plugin's manufacturer, the device of one of Live's presets.
+    static func searchVendor(of item: PluginItem, known: [String]) -> String? {
+        switch item.source {
+        case .plugins: return vendor(of: item, known: known)
+        case .livePresets: return item.path.first
+        default: return nil
+        }
+    }
+
+    /// Where a hit from the whole list comes from: "All plugins · VST3", "Live preset · Saturator".
+    public static func placeLabel(_ item: PluginItem) -> String {
+        if item.source == .livePresets {
+            return ([Loc.t("Live-Preset", "Live preset")] + item.path.prefix(1)).joined(separator: " · ")
+        }
+        return Loc.t("Alle Plugins", "All plugins") + " · " + formatLabel(item)
     }
 
     private static func byName(_ a: PluginItem, _ b: PluginItem) -> Bool {

@@ -172,7 +172,7 @@ private struct QuickSearchView: View {
             LauncherListRow(number: nil, symbol: IconCatalog.symbolName(for: r.iconID), title: r.title,
                             height: PanelView.rowHeight - 4,
                             active: highlighted, available: r.isAvailable, color: Color(label: r.colorID),
-                            subtitle: result.place ?? Loc.t("Alle Plugins", "All plugins") + " · " + PluginGrouping.formatLabel(
+                            subtitle: result.place ?? PluginGrouping.placeLabel(
                                 PluginItem(uri: r.uri, name: r.name, source: r.source, path: r.path)),
                             showsNumber: false) {
                 if r.isNew { NewBadge() }

@@ -379,6 +379,77 @@
         "updates": []
       },
       "name": "filed or inserted items are not new"
+    },
+    {
+      "expected": {
+        "file": {
+          "json": {
+            "alpha": "0001-01-01T00:00:00Z",
+            "beta": "0001-01-01T00:00:00Z",
+            "gamma": "2027-01-15T08:01:40Z"
+          }
+        },
+        "new": [
+          "gamma"
+        ],
+        "newAfterReload": [
+          "gamma"
+        ]
+      },
+      "input": {
+        "probe": {
+          "items": [
+            {
+              "format": "adv",
+              "name": "Warm Up Highs",
+              "path": [
+                "Saturator"
+              ],
+              "source": "live_presets",
+              "uri": "s1"
+            },
+            {
+              "name": "Gamma",
+              "uri": "gamma"
+            }
+          ],
+          "now": 1800000200
+        },
+        "updates": [
+          {
+            "items": [
+              {
+                "name": "Alpha",
+                "uri": "alpha"
+              },
+              {
+                "name": "Beta",
+                "uri": "beta"
+              }
+            ],
+            "now": 1800000000
+          },
+          {
+            "items": [
+              {
+                "format": "adv",
+                "name": "Warm Up Highs",
+                "path": [
+                  "Saturator"
+                ],
+                "source": "live_presets",
+                "uri": "s1"
+              },
+              {
+                "name": "Gamma",
+                "uri": "gamma"
+              }
+            ],
+            "now": 1800000100
+          }
+        ]
+      },
+      "name": "live presets never count as new"
     }
   ]
 }

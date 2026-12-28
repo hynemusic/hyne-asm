@@ -102,6 +102,7 @@ struct ShortcutsPage: View {
     private func itemRow(_ item: PluginItem, combo: KeyCombo?, id: UUID?, pending: Bool) -> some View {
         let owner = combo.map { KeyboardLayout.conflicts($0, config: model.config, ignoring: id) }.flatMap { $0.isEmpty ? nil : $0.joined(separator: " · ") }
         let resolved = catalog.items.first { $0.uri == item.uri } ?? catalog.items.first { $0.name == item.name && $0.source == item.source }
+            ?? catalog.index.resolve(Entry(item: PluginItem(uri: item.uri, name: item.name, source: item.source, path: [])))
         return HStack(spacing: DS.Space.s) {
             Image(systemName: IconCatalog.symbolName(for: IconGuesser.guess(resolved ?? item)))
                 .font(.system(size: 12)).foregroundColor(DS.textSecondary)

@@ -138,6 +138,9 @@ extension SharedFixtureTests {
                 case "list":
                     let refresh: Bool = { if case .bool(let b)? = args["refresh"] { return b } else { return false } }()
                     out["result"] = try encoded(try await client.listItems(refresh: refresh))
+                case "live_presets":
+                    let refresh: Bool = { if case .bool(let b)? = args["refresh"] { return b } else { return false } }()
+                    out["result"] = try encoded(try await client.listLivePresets(refresh: refresh))
                 case "load":
                     let options = try decode(InsertOptions.self, args["options"])
                     try await client.load(uris: try strings(args["uris"]), options: options)

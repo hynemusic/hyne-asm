@@ -164,6 +164,45 @@ public class FilesTests : IDisposable
     }
 
     [Fact]
+    public async Task LivePresetsJoinTheListAndLeaveWhenSwitchedOff()
+    {
+        var dir = Directory.CreateTempSubdirectory("hyne-presets");
+        try
+        {
+            var cache = Path.Combine(dir.FullName, "catalog-cache.json");
+            var eq = new PluginItem("u:eq", "EQ Eight", ItemSource.AudioEffects, Array.Empty<string>());
+            var warm = new PluginItem("s1", "Warm Up Highs", ItemSource.LivePresets, new[] { "Saturator" });
+            var asked = 0;
+            var oldScript = false;
+            var catalog = new PluginCatalog(cache, _ => Task.FromResult(new List<PluginItem> { eq }), _ =>
+            {
+                asked++;
+                return oldScript ? throw BridgeError.FromRemote("unknown_cmd") : Task.FromResult(new List<PluginItem> { warm });
+            });
+            await catalog.Refresh();
+            await catalog.RefreshLivePresets();
+            await catalog.Refresh(rescan: true);   // keeps them
+            Assert.Equal(new[] { eq, warm }, catalog.Items);
+
+            catalog.ShowsLivePresets = false;
+            Assert.Equal(new[] { eq }, catalog.Items);
+            await catalog.RefreshLivePresets();
+            Assert.Equal(1, asked);
+            var restored = new PluginCatalog(cache, _ => throw new IOException("offline"));
+            restored.LoadCache();
+            Assert.Equal(new[] { eq }, restored.Items);
+
+            catalog.ShowsLivePresets = true;
+            await catalog.RefreshLivePresets();
+            Assert.Equal(2, catalog.Items.Count);
+            oldScript = true;   // a script that can't list them can't insert them either
+            await catalog.RefreshLivePresets();
+            Assert.Equal(new[] { eq }, catalog.Items);
+        }
+        finally { dir.Delete(recursive: true); }
+    }
+
+    [Fact]
     public async Task PluginCatalog_refresh_writes_cache_and_load_cache_restores()
     {
         var cache = Path.Combine(dir, "catalog-cache.json");

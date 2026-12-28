@@ -118,14 +118,17 @@ sealed class LibraryPage : Page
         var presets = new List<BrowserGroup>();
         var devices = new List<BrowserGroup>();
         var plugins = new List<BrowserGroup>();
+        var livePresets = new List<BrowserGroup>();
         foreach (var g in PluginGrouping.Groups(Model.Catalog.Items, search))
         {
             var items = g.Items.Cast<object>().ToList();
             if (g.Title.StartsWith(PresetFormat.GroupPrefix)) presets.Add(new BrowserGroup(g.Title, g.Title[PresetFormat.GroupPrefix.Length..], "", items));
+            else if (g.Title.StartsWith(PresetFormat.LivePrefix)) livePresets.Add(new BrowserGroup(g.Title, g.Title[PresetFormat.LivePrefix.Length..], "", items));
             else if (g.Title.StartsWith("Live · ")) devices.Add(new BrowserGroup(g.Title, g.Title["Live · ".Length..], "", items));
             else plugins.Add(new BrowserGroup(g.Title, g.Title, "", items));
         }
-        return new() { ("Live", live), (Loc.T("Eigene Presets", "Your Presets"), presets), (Loc.T("Live-Devices", "Live Devices"), devices), ("Plugins", plugins) };
+        return new() { ("Live", live), (Loc.T("Eigene Presets", "Your Presets"), presets), (Loc.T("Live-Devices", "Live Devices"), devices), ("Plugins", plugins),
+            (Loc.T("Live-Presets nach Device", "Live Presets by Device"), livePresets) };
     }
 
     FrameworkElement Browser()
@@ -146,10 +149,10 @@ sealed class LibraryPage : Page
             UI.IconButton("", Model.RefreshCatalog, Loc.T("Live-Liste neu laden", "Reload Live's list"))));
         head.Children.Add(field);
         field.Margin = new Thickness(0, 0, 0, 12);
-        if (Model.Hello is { } hello && (int.TryParse(hello.ScriptVersion, out var scriptVersion) ? scriptVersion : 0) < 6)
+        if (Model.Hello is { } hello && (int.TryParse(hello.ScriptVersion, out var scriptVersion) ? scriptVersion : 0) < 7)
         {
-            var outdated = UI.Caption(Loc.T("Neues Live-Script verfügbar: meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Tray-Menü → „Live-Script installieren …“, dann Live neu starten.",
-                                            "A newer Live script is available: it reports the kind of track, so the panel opens the matching category. Tray menu → “Install Live Script …”, then restart Live."));
+            var outdated = UI.Caption(Loc.T("Neues Live-Script verfügbar: listet Lives eigene Presets und meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Tray-Menü → „Live-Script installieren …“, dann Live neu starten.",
+                                            "A newer Live script is available: it lists Live's own presets and reports the kind of track, so the panel opens the matching category. Tray menu → “Install Live Script …”, then restart Live."));
             outdated.Margin = new Thickness(0, -4, 0, 12);
             head.Children.Add(outdated);
         }

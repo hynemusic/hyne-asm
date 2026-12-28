@@ -1223,6 +1223,224 @@
         "search": "fabfilter q"
       },
       "name": "search by manufacturer and name"
+    },
+    {
+      "expected": {
+        "formatLabels": [
+          "Preset",
+          "Preset",
+          "Rack",
+          "Live",
+          "VST3",
+          "VST3",
+          "Rack"
+        ],
+        "groups": [
+          {
+            "items": [
+              "own"
+            ],
+            "title": "Presets · User Library"
+          },
+          {
+            "items": [
+              "sat"
+            ],
+            "title": "Live · Audio Effects"
+          },
+          {
+            "items": [
+              "warm"
+            ],
+            "title": "Acme"
+          },
+          {
+            "items": [
+              "ott"
+            ],
+            "title": "Xfer"
+          },
+          {
+            "items": [
+              "r1"
+            ],
+            "title": "Live Presets · Audio Effect Rack"
+          },
+          {
+            "items": [
+              "d1"
+            ],
+            "title": "Live Presets · Drift"
+          },
+          {
+            "items": [
+              "s1"
+            ],
+            "title": "Live Presets · Saturator"
+          }
+        ]
+      },
+      "input": {
+        "items": [
+          {
+            "format": "adv",
+            "name": "Warm Up Highs",
+            "path": [
+              "Saturator"
+            ],
+            "source": "live_presets",
+            "uri": "s1"
+          },
+          {
+            "format": "adv",
+            "name": "Warm Pad",
+            "path": [
+              "Drift",
+              "Pad"
+            ],
+            "source": "live_presets",
+            "uri": "d1"
+          },
+          {
+            "format": "adg",
+            "name": "Wide Comp",
+            "path": [
+              "Audio Effect Rack"
+            ],
+            "source": "live_presets",
+            "uri": "r1"
+          },
+          {
+            "name": "Saturator",
+            "path": [],
+            "source": "audio_effects",
+            "uri": "sat"
+          },
+          {
+            "name": "A Bit Warm",
+            "path": [
+              "VST3",
+              "Acme"
+            ],
+            "source": "plugins",
+            "uri": "warm"
+          },
+          {
+            "name": "OTT Comp",
+            "path": [
+              "VST3",
+              "Xfer"
+            ],
+            "source": "plugins",
+            "uri": "ott"
+          },
+          {
+            "format": "adg",
+            "name": "My Warm Bus",
+            "path": [
+              "Presets"
+            ],
+            "source": "user_library",
+            "uri": "own"
+          }
+        ],
+        "search": ""
+      },
+      "name": "live presets by device, last"
+    },
+    {
+      "expected": {
+        "formatLabels": [
+          "Preset",
+          "Preset",
+          "Rack",
+          "Live",
+          "VST3",
+          "VST3",
+          "Rack"
+        ],
+        "groups": [
+          {
+            "items": [
+              "sat"
+            ],
+            "title": "Live · Audio Effects"
+          },
+          {
+            "items": [
+              "s1"
+            ],
+            "title": "Live Presets · Saturator"
+          }
+        ]
+      },
+      "input": {
+        "items": [
+          {
+            "format": "adv",
+            "name": "Warm Up Highs",
+            "path": [
+              "Saturator"
+            ],
+            "source": "live_presets",
+            "uri": "s1"
+          },
+          {
+            "format": "adv",
+            "name": "Warm Pad",
+            "path": [
+              "Drift",
+              "Pad"
+            ],
+            "source": "live_presets",
+            "uri": "d1"
+          },
+          {
+            "format": "adg",
+            "name": "Wide Comp",
+            "path": [
+              "Audio Effect Rack"
+            ],
+            "source": "live_presets",
+            "uri": "r1"
+          },
+          {
+            "name": "Saturator",
+            "path": [],
+            "source": "audio_effects",
+            "uri": "sat"
+          },
+          {
+            "name": "A Bit Warm",
+            "path": [
+              "VST3",
+              "Acme"
+            ],
+            "source": "plugins",
+            "uri": "warm"
+          },
+          {
+            "name": "OTT Comp",
+            "path": [
+              "VST3",
+              "Xfer"
+            ],
+            "source": "plugins",
+            "uri": "ott"
+          },
+          {
+            "format": "adg",
+            "name": "My Warm Bus",
+            "path": [
+              "Presets"
+            ],
+            "source": "user_library",
+            "uri": "own"
+          }
+        ],
+        "search": "saturator"
+      },
+      "name": "live presets found by device"
     }
   ]
 }

@@ -19,15 +19,20 @@ public sealed class PluginCatalog
 
     readonly string cachePath;
     readonly Func<bool, Task<List<PluginItem>>> listItems;
+    readonly Func<bool, Task<List<PluginItem>>>? listLivePresets;
+    readonly object gate = new();
+    volatile bool showsLivePresets = true;
 
     /// <summary>The list from Live, through the bridge client (as in Swift).</summary>
-    public PluginCatalog(string cachePath, BridgeClient client) : this(cachePath, rescan => client.ListItems(rescan)) { }
+    public PluginCatalog(string cachePath, BridgeClient client) : this(cachePath, rescan => client.ListItems(rescan), rescan => client.ListLivePresets(rescan)) { }
 
     /// <summary><paramref name="listItems"/>(rescan) returns the current list or throws.</summary>
-    public PluginCatalog(string cachePath, Func<bool, Task<List<PluginItem>>> listItems)
+    public PluginCatalog(string cachePath, Func<bool, Task<List<PluginItem>>> listItems,
+                         Func<bool, Task<List<PluginItem>>>? listLivePresets = null)
     {
         this.cachePath = cachePath;
         this.listItems = listItems;
+        this.listLivePresets = listLivePresets;
     }
 
     public static string DefaultCachePath => Path.Combine(Path.GetDirectoryName(ConfigStore.DefaultPath)!, "catalog-cache.json");
@@ -38,22 +43,58 @@ public sealed class PluginCatalog
         List<PluginItem> cached;
         try { cached = SwiftJson.Deserialize<List<PluginItem>>(SwiftJson.DecodeUtf8(File.ReadAllBytes(cachePath))); }
         catch (Exception e) when (e is not OutOfMemoryException) { return; }
-        SetItems(cached);
+        SetItems(showsLivePresets ? cached : cached.Where(i => i.Source != ItemSource.LivePresets).ToList());
     }
 
-    /// <summary>On failure the current items are kept (the error is passed on). <paramref name="rescan"/>: Live walks its
+    /// <summary>Whether Live's own presets belong in the list. Switched off, they go at once and Live isn't asked for them.</summary>
+    public bool ShowsLivePresets
+    {
+        get => showsLivePresets;
+        set
+        {
+            showsLivePresets = value;
+            if (!value) Store(items => items.Where(i => i.Source != ItemSource.LivePresets));
+        }
+    }
+
+    /// <summary>Reads Live's own presets, which takes Live a while; the rest of the list is untouched. On failure the current
+    /// ones are kept, except with a script that doesn't know them: it couldn't insert them either.</summary>
+    public async Task RefreshLivePresets(bool rescan = false)
+    {
+        if (!showsLivePresets || listLivePresets == null) return;
+        var fresh = new List<PluginItem>();
+        try { fresh = (await listLivePresets(rescan).ConfigureAwait(false)).Where(i => i.Source == ItemSource.LivePresets).ToList(); }
+        catch (BridgeError e) when (e.Kind == BridgeErrorKind.Remote && e.Message.Contains("unknown_cmd")) { }
+        // Switched off meanwhile: Store runs, but adds nothing.
+        Store(items => items.Where(i => i.Source != ItemSource.LivePresets).Concat(showsLivePresets ? fresh : new List<PluginItem>()));
+    }
+
+    /// <summary>Everything but Live's own presets. On failure the current items are kept (the error is passed on). <paramref name="rescan"/>: Live walks its
     /// browser again (new plugins, new presets). An unchanged list causes no change event and no cache write.</summary>
     public async Task Refresh(bool rescan = false)
     {
-        var fresh = await listItems(rescan).ConfigureAwait(false);
-        if (fresh.SequenceEqual(Items)) return;
-        SetItems(fresh);
-        try
+        var own = await listItems(rescan).ConfigureAwait(false);
+        Store(items => own.Concat(items.Where(i => i.Source == ItemSource.LivePresets)));
+    }
+
+    /// <summary>Replaces the list with what <paramref name="change"/> makes of the current one. Locked: the two lists arrive
+    /// on different threads. The change event is raised outside the lock.</summary>
+    void Store(Func<IReadOnlyList<PluginItem>, IEnumerable<PluginItem>> change)
+    {
+        lock (gate)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(cachePath))!);
-            AtomicFile.WriteText(cachePath, SwiftJson.Serialize(Items));
+            var fresh = change(Items).ToList();
+            if (fresh.SequenceEqual(Items)) return;
+            Items = fresh;
+            Index = new EntryResolver.Index(fresh);
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(cachePath))!);
+                AtomicFile.WriteText(cachePath, SwiftJson.Serialize(Items));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        ItemsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     void SetItems(List<PluginItem> items)

@@ -154,20 +154,8 @@ public struct PanelState {
 
     /// Hits from every installed plugin (one row per plugin), plugins already shown left out.
     private func globalMatches(_ filter: String, excluding shown: Set<String>, limit: Int?, markGlobal: Bool) -> [PanelRow] {
-        let query = SearchMatcher.Prepared(filter)
-        let tags = SearchVocabulary.icons(for: filter)
-        var hits: [(row: PanelRow, score: Int, popularity: Int)] = []
-        for (i, r) in search.globalRows.enumerated() where !shown.contains(r.usageKey) {
-            if let score = SearchMatcher.score(search.globalPrepared[i], query, vendor: search.globalVendors[i], iconID: r.iconID, tagIcons: tags) {
-                hits.append((r, score, search.globalPopularity[i]))
-            }
-        }
-        hits.sort { a, b in  // stable: alphabetical last
-            if a.score != b.score { return a.score > b.score }
-            if uses(a.row) != uses(b.row) { return uses(a.row) > uses(b.row) }
-            return a.popularity > b.popularity
-        }
-        return hits.prefix(limit ?? hits.count).map(\.row)
+        let hits = search.globalHits(SearchMatcher.Prepared(filter), tags: SearchVocabulary.icons(for: filter), excluding: shown, uses: uses)
+        return Array(hits.prefix(limit ?? hits.count))
     }
 
     /// The plugins of a folder in the current category, for the side list that opens on hover.
@@ -195,7 +183,7 @@ public struct PanelState {
         let resolved = search.resolver.resolve(e)
         let uri = resolved?.uri ?? e.uri
         return PanelRow(uri: uri, name: e.name, source: e.source, path: resolved?.path ?? e.path,
-                        iconID: e.iconID, title: e.title, isAvailable: resolved != nil, usageKey: search.usageKey[uri] ?? uri,
+                        iconID: e.iconID, title: e.title, isAvailable: resolved != nil, usageKey: search.usageKey(uri: uri, source: e.source),
                         colorID: config.colorID(for: e))
     }
 

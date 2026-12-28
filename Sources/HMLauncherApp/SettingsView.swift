@@ -76,7 +76,7 @@ struct SettingsView: View {
                 case 3: VersionsPage(model: model, onOpenLESImport: { page = 2 })
                 case 4: StatsPage(model: model, catalog: catalog)
                 case 5: SearchTuningPage(model: model, catalog: catalog)
-                case 6: BehaviorPage(model: model, server: model.streamDeck)
+                case 6: BehaviorPage(model: model, catalog: catalog, server: model.streamDeck)
                 case 7: CustomizePage(model: model)
                 default: ShortcutsPage(model: model, catalog: catalog, request: $shortcutRequest)
                 }
@@ -217,9 +217,9 @@ struct SettingsView: View {
             }
             .frame(height: 28)
             SearchField(placeholder: Loc.t("Plugins und Presets suchen", "Search plugins and presets"), text: $search)
-            if model.isConnected, let v = model.scriptVersion, (Int(v) ?? 0) < 6 {
-                HintText(text: Loc.t("Neues Live-Script verfügbar: meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Wähl im Menü „Live-Script installieren …“ und starte Live neu.",
-                                     "A newer Live script is available: it reports the kind of track, so the panel opens the matching category. Choose “Install Live Script …” in the menu, then restart Live."),
+            if model.isConnected, let v = model.scriptVersion, (Int(v) ?? 0) < 7 {
+                HintText(text: Loc.t("Neues Live-Script verfügbar: listet Lives eigene Presets und meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Wähl im Menü „Live-Script installieren …“ und starte Live neu.",
+                                     "A newer Live script is available: it lists Live's own presets and reports the kind of track, so the panel opens the matching category. Choose “Install Live Script …” in the menu, then restart Live."),
                          icon: "exclamationmark.triangle")
             }
             if catalog.items.isEmpty {
@@ -1416,10 +1416,11 @@ struct SettingsView: View {
 }
 
 private enum BrowserSection: Equatable {
-    case presets, live, vendors
+    case presets, live, vendors, livePresets
 
     init(_ group: PluginGroup) {
         if group.title.hasPrefix(PresetFormat.groupPrefix) { self = .presets }
+        else if group.title.hasPrefix(PresetFormat.livePrefix) { self = .livePresets }
         else if group.title.hasPrefix("Live · ") { self = .live }
         else { self = .vendors }
     }
@@ -1429,6 +1430,7 @@ private enum BrowserSection: Equatable {
         case .presets: return Loc.t("Eigene Presets", "Your Presets")
         case .live: return Loc.t("Live-Devices", "Live Devices")
         case .vendors: return Loc.t("Plugins nach Hersteller", "Plugins by Manufacturer")
+        case .livePresets: return Loc.t("Live-Presets nach Device", "Live Presets by Device")
         }
     }
 
@@ -1437,12 +1439,13 @@ private enum BrowserSection: Equatable {
         case .presets: return "doc.on.doc"
         case .live: return "square.stack.3d.up"
         case .vendors: return "folder"
+        case .livePresets: return "slider.horizontal.3"
         }
     }
 
     /// The group title without the section prefix the label already says.
     static func displayTitle(_ group: PluginGroup) -> String {
-        for prefix in [PresetFormat.groupPrefix, "Live · "] where group.title.hasPrefix(prefix) {
+        for prefix in [PresetFormat.groupPrefix, PresetFormat.livePrefix, "Live · "] where group.title.hasPrefix(prefix) {
             return String(group.title.dropFirst(prefix.count))
         }
         return group.title

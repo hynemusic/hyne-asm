@@ -7,10 +7,10 @@ public final class SearchIndex: @unchecked Sendable {
     public let resolver: EntryResolver.Index
     /// uri → usage key (all formats of a plugin share one key).
     public let usageKey: [String: String]
-    /// One row per plugin in its best format, alphabetical, icon guessed, colour resolved, marked as a global hit.
+    /// One row per plugin in its best format, alphabetical (Live's own presets after everything else), icon guessed, colour resolved, marked as a global hit.
     public let globalRows: [PanelRow]
     public let globalPrepared: [SearchMatcher.Prepared]
-    /// Manufacturer per global row; nil for Live's own devices, presets and VST2 plugins that don't name theirs.
+    /// Manufacturer per global row (the device for Live's own presets); nil for Live's devices, own presets and VST2 plugins that don't name theirs.
     public let globalVendors: [SearchMatcher.Prepared?]
     private let vendors: [String]
     private let vendorPrepared: [String: SearchMatcher.Prepared]
@@ -33,7 +33,10 @@ public final class SearchIndex: @unchecked Sendable {
         // Merged Mono/Stereo versions show the plain name ("REDD17"); a single version keeps its full name.
         let titled = groups.map { g in (item: g.preferred, title: g.channels.isEmpty ? g.preferred.name : PluginVariants.channel(g.preferred.name).base) }
         let rows = titled
-            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+            .sorted { a, b in
+                let (pa, pb) = (a.item.source == .livePresets, b.item.source == .livePresets)
+                return pa != pb ? pb : a.title.localizedCaseInsensitiveCompare(b.title) == .orderedAscending
+            }
             .map { entry -> PanelRow in
                 let item = entry.item
                 return PanelRow(uri: item.uri, name: item.name, source: item.source, path: item.path,
@@ -58,9 +61,33 @@ public final class SearchIndex: @unchecked Sendable {
     public func vendor(of row: PanelRow) -> SearchMatcher.Prepared? { Self.vendor(of: row, vendors, vendorPrepared) }
 
     private static func vendor(of row: PanelRow, _ known: [String], _ prepared: [String: SearchMatcher.Prepared]) -> SearchMatcher.Prepared? {
-        guard row.source == .plugins, !row.uri.isEmpty else { return nil }
+        guard !row.uri.isEmpty else { return nil }
         let item = PluginItem(uri: row.uri, name: row.name, source: row.source, path: row.path)
-        return PluginGrouping.vendor(of: item, known: known).map { prepared[$0] ?? SearchMatcher.Prepared($0) }
+        return PluginGrouping.searchVendor(of: item, known: known).map { prepared[$0] ?? SearchMatcher.Prepared($0) }
+    }
+
+    /// The whole list's hits for a search, best first: match quality, then `uses`, then how well known it is, then
+    /// alphabetical. Live's own presets come after all others and are found by name or device, not by kind ("comp").
+    func globalHits(_ query: SearchMatcher.Prepared, tags: Set<String>, excluding shown: Set<String>, uses: (PanelRow) -> Int) -> [PanelRow] {
+        var hits: [(row: PanelRow, score: Int, uses: Int, popularity: Int)] = []
+        for (i, r) in globalRows.enumerated() where !shown.contains(r.usageKey) {
+            let tagIcons = r.source == .livePresets ? [] : tags
+            if let score = SearchMatcher.score(globalPrepared[i], query, vendor: globalVendors[i], iconID: r.iconID, tagIcons: tagIcons) {
+                hits.append((r, score, uses(r), globalPopularity[i]))
+            }
+        }
+        hits.sort { a, b in  // stable: the rows' own order last
+            let (pa, pb) = (a.row.source == .livePresets, b.row.source == .livePresets)
+            if pa != pb { return pb }
+            if a.score != b.score { return a.score > b.score }
+            return a.uses != b.uses ? a.uses > b.uses : a.popularity > b.popularity
+        }
+        return hits.map(\.row)
+    }
+
+    /// The usage key of a menu entry's item; Live's presets have one even while they are hidden from the list.
+    public func usageKey(uri: String, source: ItemSource) -> String {
+        usageKey[uri] ?? (source == .livePresets && !uri.isEmpty ? "preset|" + uri : uri)
     }
 
     public func alternatives(forKey key: String) -> [PluginItem] { alternativesByKey[key] ?? [] }

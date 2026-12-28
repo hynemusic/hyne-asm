@@ -145,8 +145,9 @@ public struct LESMatch: Equatable, Sendable {
 public struct LESMatcher {
     private let items: [(item: PluginItem, name: String)]
 
+    /// Live's own presets are left out: LES menus name plugins and devices.
     public init(items: [PluginItem]) {
-        self.items = items.map { ($0, Self.normalize($0.name)) }
+        self.items = items.filter { $0.source != .livePresets }.map { ($0, Self.normalize($0.name)) }
     }
 
     static func normalize(_ s: String) -> String {

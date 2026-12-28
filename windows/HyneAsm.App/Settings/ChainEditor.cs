@@ -149,10 +149,11 @@ sealed class ChainEditor : Window
         var items = model.Catalog.Items;
         IEnumerable<PluginItem> hits = q.Length == 0
             ? model.Usage.Counts.OrderByDescending(p => p.Value).Select(p => items.FirstOrDefault(i => model.SearchIndex.UsageKey.TryGetValue(i.Uri, out var k) && k == p.Key)).OfType<PluginItem>()
-            : items.Select(i => (Item: i, Score: SearchMatcher.Score(i.Name, q))).Where(x => x.Score != null).OrderByDescending(x => x.Score).Select(x => x.Item);
+            : items.Select(i => (Item: i, Score: SearchMatcher.Score(i.Name, q))).Where(x => x.Score != null)
+                .OrderBy(x => x.Item.Source == ItemSource.LivePresets).ThenByDescending(x => x.Score).Select(x => x.Item);
         foreach (var item in hits.Take(12))
         {
-            var row = UI.Row(item.Name, PluginGrouping.FormatLabel(item), null, Theme.Icon(IconGuesser.Guess(item), 15, Theme.TextTertiary), 40);
+            var row = UI.Row(item.Name, item.Source == ItemSource.LivePresets ? PluginGrouping.PlaceLabel(item) : PluginGrouping.FormatLabel(item), null, Theme.Icon(IconGuesser.Guess(item), 15, Theme.TextTertiary), 40);
             var b = new Border { Child = row, Padding = new Thickness(10, 0, 10, 0), CornerRadius = new CornerRadius(Theme.Radius(7)), Background = Brushes.Transparent, Cursor = Cursors.Hand, Tag = item };
             b.MouseEnter += (_, _) => b.Background = UI.Hover;
             b.MouseLeave += (_, _) => b.Background = Brushes.Transparent;

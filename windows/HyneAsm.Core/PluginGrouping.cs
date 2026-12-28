@@ -31,7 +31,7 @@ public static class PluginGrouping
         var prepared = new Dictionary<string, SearchMatcher.Prepared>(Text.Canonical);   // per manufacturer
         SearchMatcher.Prepared? VendorName(PluginItem i)
         {
-            if (i.Source != ItemSource.Plugins || Vendor(i, vendors) is not { } v) return null;
+            if (SearchVendor(i, vendors) is not { } v) return null;
             if (!prepared.TryGetValue(v, out var p)) prepared[v] = p = new SearchMatcher.Prepared(v);
             return p;
         }
@@ -40,10 +40,15 @@ public static class PluginGrouping
             : items.Where(i => SearchMatcher.Score(new SearchMatcher.Prepared(i.Name), query, "", none, VendorName(i)) != null).ToList();
         var result = new List<PluginGroup>();
 
+        void AppendPresets(IEnumerable<PluginItem> presets)
+        {
+            var byTitle = GroupBy(presets, PresetFormat.GroupTitle);
+            foreach (var title in byTitle.Keys.OrderBy(t => t, Localized))
+                result.Add(new PluginGroup(title, byTitle[title].OrderBy(i => i, ByName).ToList()));
+        }
+
         // Own presets first, one group per folder they were saved in.
-        var byFolder = GroupBy(matches.Where(i => i.Source.IsPreset()), PresetFormat.GroupTitle);
-        foreach (var title in byFolder.Keys.OrderBy(t => t, Localized))
-            result.Add(new PluginGroup(title, byFolder[title].OrderBy(i => i, ByName).ToList()));
+        AppendPresets(matches.Where(i => i.Source.IsPreset() && i.Source != ItemSource.LivePresets));
 
         foreach (var (source, title) in LiveGroups)
         {
@@ -60,6 +65,9 @@ public static class PluginGrouping
             var sorted = byVendor[title].OrderBy(FormatRank).ThenBy(i => i, ByName).ToList();
             result.Add(new PluginGroup(title, sorted));
         }
+
+        // Live's own presets last, one group per device: there are thousands.
+        AppendPresets(matches.Where(i => i.Source == ItemSource.LivePresets));
         return result;
     }
 
@@ -89,6 +97,19 @@ public static class PluginGrouping
             _ => item.Path.FirstOrDefault() ?? "",
         };
     }
+
+    /// <summary>What a search finds an item by besides its name: a plugin's manufacturer, the device of one of Live's presets.</summary>
+    internal static string? SearchVendor(PluginItem item, IReadOnlyList<string> known) => item.Source switch
+    {
+        ItemSource.Plugins => Vendor(item, known),
+        ItemSource.LivePresets => item.Path.FirstOrDefault(),
+        _ => null,
+    };
+
+    /// <summary>Where a hit from the whole list comes from: "All plugins · VST3", "Live preset · Saturator".</summary>
+    public static string PlaceLabel(PluginItem item) => item.Source == ItemSource.LivePresets
+        ? string.Join(" · ", item.Path.Take(1).Prepend(Loc.T("Live-Preset", "Live preset")))
+        : Loc.T("Alle Plugins", "All plugins") + " · " + FormatLabel(item);
 
     static int FormatRank(PluginItem item)
     {

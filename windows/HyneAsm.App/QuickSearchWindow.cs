@@ -185,7 +185,7 @@ sealed class QuickSearchWindow : Overlay
             Text = r.Title, FontSize = 12, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = active ? Theme.B(onLit) : r.IsAvailable ? Theme.TextPrimary : Theme.TextTertiary,
         });
-        var place = result.Place ?? Loc.T("Alle Plugins", "All plugins") + " · " + PluginGrouping.FormatLabel(new PluginItem(r.Uri, r.Name, r.Source, r.Path));
+        var place = result.Place ?? PluginGrouping.PlaceLabel(new PluginItem(r.Uri, r.Name, r.Source, r.Path));
         text.Children.Add(new TextBlock
         {
             Text = place, FontSize = 11, FontFamily = Theme.Font, TextTrimming = TextTrimming.CharacterEllipsis,

@@ -17,12 +17,12 @@ public final class SeenStore: @unchecked Sendable {
         ConfigStore.defaultURL.deletingLastPathComponent().appendingPathComponent("seen.json")
     }
 
-    /// Records items not seen before. On the very first run everything counts as known (no flood of NEW badges).
+    /// Records items not seen before (Live's own presets never count as new). On the very first run everything counts as known (no flood of NEW badges).
     public func update(with items: [PluginItem], now: Date = Date()) {
         lock.lock(); defer { lock.unlock() }
         let firstRun = firstSeen.isEmpty
         var changed = false
-        for item in items where firstSeen[item.uri] == nil {
+        for item in items where item.source != .livePresets && firstSeen[item.uri] == nil {
             firstSeen[item.uri] = firstRun ? .distantPast : now
             changed = true
         }
@@ -94,7 +94,7 @@ public enum RarelyUsed {
         if e.action != nil { return "action|" + e.title.lowercased() }
         if e.chain != nil { return "chain|" + e.title.lowercased() }
         let uri = index.resolver.resolve(e)?.uri ?? e.uri
-        return index.usageKey[uri] ?? uri
+        return index.usageKey(uri: uri, source: e.source)
     }
 }
 

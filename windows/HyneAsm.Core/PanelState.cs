@@ -220,20 +220,8 @@ public sealed class PanelState
     /// <summary>Hits from every installed plugin (one row per plugin), plugins already shown left out.</summary>
     List<PanelRow> GlobalMatches(string filter, HashSet<string> shown, int? limit)
     {
-        var query = new SearchMatcher.Prepared(filter);
-        var tags = SearchVocabulary.Icons(filter);
-        var hits = new List<(PanelRow Row, int Score, int Popularity)>();
-        for (var i = 0; i < search.GlobalRows.Count; i++)
-        {
-            var r = search.GlobalRows[i];
-            if (shown.Contains(r.UsageKey)) continue;
-            if (SearchMatcher.Score(search.GlobalPrepared[i], query, r.IconID, tags, search.GlobalVendors[i]) is { } score)
-                hits.Add((r, score, search.GlobalPopularity[i]));
-        }
-        // Stable: alphabetical last.
-        var sorted = hits.OrderByDescending(h => h.Score).ThenByDescending(h => Uses(h.Row)).ThenByDescending(h => h.Popularity)
-            .Select(h => h.Row);
-        return (limit is { } n ? sorted.Take(n) : sorted).ToList();
+        var hits = search.GlobalHits(new SearchMatcher.Prepared(filter), SearchVocabulary.Icons(filter), shown, Uses);
+        return (limit is { } n ? hits.Take(n) : hits).ToList();
     }
 
     /// <summary>The plugins of a folder in the current category, for the side list that opens on hover.</summary>
@@ -266,7 +254,7 @@ public sealed class PanelState
         return new PanelRow
         {
             Uri = uri, Name = e.Name, Source = e.Source, Path = resolved?.Path ?? e.Path.ToArray(), IconID = e.IconID, Title = e.Title,
-            IsAvailable = resolved != null, UsageKey = search.UsageKey.TryGetValue(uri, out var k) ? k : uri,
+            IsAvailable = resolved != null, UsageKey = search.UsageKeyOf(uri, e.Source),
             ColorID = config.ColorID(e),
         };
     }

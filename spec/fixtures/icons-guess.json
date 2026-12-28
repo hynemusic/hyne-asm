@@ -1937,6 +1937,62 @@
         }
       ],
       "name": "unicode and rule order"
+    },
+    {
+      "expected": [
+        "saturation",
+        "synth",
+        "reverb",
+        "drums",
+        "generic"
+      ],
+      "input": [
+        {
+          "format": "adv",
+          "name": "Warm Up Highs",
+          "path": [
+            "Saturator"
+          ],
+          "source": "live_presets",
+          "uri": "s1"
+        },
+        {
+          "format": "adv",
+          "name": "Mystery",
+          "path": [
+            "Drift",
+            "Pad"
+          ],
+          "source": "live_presets",
+          "uri": "s1"
+        },
+        {
+          "format": "adv",
+          "name": "Big Reverb",
+          "path": [
+            "Saturator"
+          ],
+          "source": "live_presets",
+          "uri": "s1"
+        },
+        {
+          "format": "adg",
+          "name": "Kit X",
+          "path": [
+            "Drum Rack"
+          ],
+          "source": "live_presets",
+          "uri": "s1"
+        },
+        {
+          "format": "adv",
+          "name": "Y",
+          "path": [],
+          "source": "live_presets",
+          "uri": "s1"
+        }
+      ],
+      "name": "live presets take their device's icon"
     }
   ]
 }

@@ -182,8 +182,12 @@ Einstellungen bleiben erhalten.
 
 ### Next version (not released yet)
 
-Update the Live script once for the category per kind of track: menu → **Install Live Script …**, then restart Live.
+Update the Live script once for Live's own presets and the category per kind of track: menu → **Install Live Script …**, then restart Live.
 
+- **Live's own presets:** the ones that ship with Live and its Packs (“Warm Up Highs” for Saturator) are now in the search,
+  listed below your own plugins and presets. Add the device to narrow it down (“saturator warm”). The Library has them at the very bottom, sorted by
+  device, to drag into categories. Live reads them in small steps, so it keeps running. Settings → Behavior → **Live
+  Presets** hides them; the ones in your categories keep working. Presets inside plugins stay out.
 - **A category per kind of track:** right-click a category in Settings → Library → **Open automatically for** → Audio,
   MIDI, Group, Return or Master. The double right-click then opens the panel on that category. Nothing assigned: the
   last used category, as before. No effect in LES mode.
@@ -197,7 +201,7 @@ Update the Live script once for the category per kind of track: menu → **Insta
 - Shortcuts check at every key press whether Live is in front, so the quick search should also open right after
   switching back to Live.
 
-*Neu: Kategorie je Track-Art (Rechtsklick auf eine Kategorie → „Automatisch öffnen bei“; dafür einmal das Live-Script neu
+*Neu: Lives eigene Presets in Suche und Bibliothek (abschaltbar unter Verhalten → Live-Presets), Kategorie je Track-Art (Rechtsklick auf eine Kategorie → „Automatisch öffnen bei“; dafür einmal das Live-Script neu
 installieren und Live neu starten), Trennlinien mit oder ohne Text (auch aus dem LES-Import), Suche nach Hersteller,
 Textcursor in der Schnellsuche, Plugins landen in den Einstellungen genau dort, wo du sie ablegst. Die Tastenkürzel prüfen
 bei jedem Tastendruck, ob Live vorne ist.*

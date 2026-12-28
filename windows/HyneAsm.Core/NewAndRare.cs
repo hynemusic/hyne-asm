@@ -56,7 +56,7 @@ public sealed class SeenStore
             var changed = false;
             foreach (var item in items)
             {
-                if (firstSeen.ContainsKey(item.Uri)) continue;
+                if (item.Source == ItemSource.LivePresets || firstSeen.ContainsKey(item.Uri)) continue;   // Live's own never count as new
                 firstSeen[item.Uri] = firstRun ? DistantPast : when;
                 changed = true;
             }
@@ -138,7 +138,7 @@ public static class RarelyUsed
         if (e.Action != null) return "action|" + Text.Lower(e.Title);
         if (e.Chain != null) return "chain|" + Text.Lower(e.Title);
         var uri = index.Resolver.Resolve(e)?.Uri ?? e.Uri;
-        return index.UsageKey.TryGetValue(uri, out var key) ? key : uri;
+        return index.UsageKeyOf(uri, e.Source);
     }
 }
 

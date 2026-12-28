@@ -8,6 +8,8 @@ public static class PresetFormat
         new HashSet<string>(StringComparer.Ordinal) { "adg", "adv", "vstpreset", "aupreset", "fxp", "fxb", "amxd" };
 
     public const string GroupPrefix = "Presets · ";
+    /// <summary>Groups of the presets that ship with Live, one per device.</summary>
+    public const string LivePrefix = "Live Presets · ";
 
     public static bool IsPresetFile(string path) => Extensions.Contains(Text.Lower(SwiftPath.Extension(path)));
 
@@ -27,15 +29,22 @@ public static class PresetFormat
     /// so "Presets/Audio Effects/…" becomes "Presets · Audio Effects". Places folders use their own name.</summary>
     public static string GroupTitle(PluginItem item)
     {
+        if (item.Source == ItemSource.LivePresets) return LivePrefix + (item.Path.FirstOrDefault() ?? "Live");
         IEnumerable<string> path = item.Path;
         if (item.Source == ItemSource.UserLibrary && item.Path.Count > 0 && Text.Equal(item.Path[0], "Presets")) path = path.Skip(1);
         var first = path.FirstOrDefault();
         return first != null ? GroupPrefix + first : GroupPrefix + "User Library";
     }
 
-    /// <summary>Icon when the name gives no hint: drum racks get drums, instrument racks a synth, other racks the rack icon.</summary>
+    /// <summary>Icon when the name gives no hint: drum racks get drums, instrument racks a synth, other racks the rack icon.
+    /// Live's own presets get their device's icon.</summary>
     internal static string FallbackIcon(PluginItem item)
     {
+        if (item.Source == ItemSource.LivePresets && item.Path.Count > 0)
+        {
+            var icon = IconGuesser.Guess(new PluginItem("", item.Path[0], ItemSource.AudioEffects, Array.Empty<string>()));
+            if (icon != IconCatalog.DefaultID) return icon;
+        }
         var path = Text.Normalize(string.Join("/", item.Path));
         if (Text.Contains(path, "drum")) return "drums";
         if (Text.Contains(path, "instrument")) return "synth";

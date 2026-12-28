@@ -36,7 +36,7 @@ public struct QuickSearch {
             let uri = resolved?.uri ?? e.uri
             return PanelRow(uri: uri, name: e.name, source: e.source, path: resolved?.path ?? e.path, iconID: e.iconID,
                             title: e.title, isAvailable: resolved != nil,
-                            usageKey: index.usageKey[uri] ?? uri, colorID: config.colorID(for: e))
+                            usageKey: index.usageKey(uri: uri, source: e.source), colorID: config.colorID(for: e))
         }
 
         var seen = Set<String>()
@@ -83,18 +83,7 @@ public struct QuickSearch {
             }
             .map { QuickResult(row: $0.0.row, place: $0.0.place) }
         let shown = Set(localHits.map(\.row.usageKey))
-        var global: [(row: PanelRow, score: Int, popularity: Int)] = []
-        for (i, r) in index.globalRows.enumerated() where !shown.contains(r.usageKey) {
-            if let score = SearchMatcher.score(index.globalPrepared[i], q, vendor: index.globalVendors[i], iconID: r.iconID, tagIcons: tags) {
-                global.append((r, score, index.globalPopularity[i]))
-            }
-        }
-        global.sort { a, b in
-            if a.score != b.score { return a.score > b.score }
-            if uses(a.row) != uses(b.row) { return uses(a.row) > uses(b.row) }
-            return a.popularity > b.popularity  // stable: alphabetical after that
-        }
-        let globalHits = global.map { QuickResult(row: $0.row, place: nil) }
+        let globalHits = index.globalHits(q, tags: tags, excluding: shown, uses: uses).map { QuickResult(row: $0, place: nil) }
         // The user's search rules: hidden results go, pinned ones lead (even if their name doesn't match).
         let shaped = SearchTuning.apply(localHits + globalHits, key: \.row.usageKey, rule: SearchTuning.rule(for: query, in: rules)) { key in
             if let l = local.first(where: { $0.row.usageKey == key }) { return QuickResult(row: l.row, place: l.place) }

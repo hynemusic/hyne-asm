@@ -62,6 +62,7 @@ public actor BridgeClient {
     private let loadTimeout: TimeInterval
     /// The plugin list: Live walks its whole browser first, which takes many seconds with big libraries.
     private let listTimeout: TimeInterval
+    private let livePresetsTimeout: TimeInterval
     private let reconnectInterval: TimeInterval
     private let queue = DispatchQueue(label: "hm.bridge.client")
 
@@ -74,12 +75,13 @@ public actor BridgeClient {
     private var trackHandler: (@Sendable (TrackType?) -> Void)?
     public private(set) var isConnected = false
 
-    public init(host: String = "127.0.0.1", port: UInt16 = 47820, requestTimeout: TimeInterval = 3, loadTimeout: TimeInterval = 30, listTimeout: TimeInterval = 90, reconnectInterval: TimeInterval = 2) {
+    public init(host: String = "127.0.0.1", port: UInt16 = 47820, requestTimeout: TimeInterval = 3, loadTimeout: TimeInterval = 30, listTimeout: TimeInterval = 90, livePresetsTimeout: TimeInterval = 600, reconnectInterval: TimeInterval = 2) {
         self.host = host
         self.port = port
         self.requestTimeout = requestTimeout
         self.loadTimeout = loadTimeout
         self.listTimeout = listTimeout
+        self.livePresetsTimeout = livePresetsTimeout
         self.reconnectInterval = reconnectInterval
     }
 
@@ -106,6 +108,12 @@ public actor BridgeClient {
     /// answers from its last walk; the first list after Live starts always walks.
     public func listItems(refresh: Bool = false) async throws -> [PluginItem] {
         try decode(ItemsResult.self, try await request(["cmd": "list", "refresh": refresh], timeout: listTimeout)).items
+    }
+
+    /// The presets that ship with Live (script version 7 and later). Live reads them in small steps while it keeps
+    /// running, so the first answer can take a while; later ones come from the last walk unless `refresh` is set.
+    public func listLivePresets(refresh: Bool = false) async throws -> [PluginItem] {
+        try decode(ItemsResult.self, try await request(["cmd": "live_presets", "refresh": refresh], timeout: livePresetsTimeout)).items
     }
 
     /// One item or a chain, loaded in order where the options say.

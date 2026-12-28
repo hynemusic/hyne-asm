@@ -8,8 +8,10 @@ public enum ItemSource: String, Codable, CaseIterable, Sendable {
     /// The user's own presets (.adg, .vstpreset …) from Live's User Library and from the folders under "Places".
     case userLibrary = "user_library"
     case userFolders = "user_folders"
+    /// Presets that ship with Live and its Packs; the path starts with their device ("Saturator").
+    case livePresets = "live_presets"
 
-    public var isPreset: Bool { self == .userLibrary || self == .userFolders }
+    public var isPreset: Bool { self == .userLibrary || self == .userFolders || self == .livePresets }
 }
 
 public struct PluginItem: Codable, Hashable, Sendable {
@@ -198,6 +200,8 @@ public struct LauncherConfig: Codable, Sendable {
     public var themeColors: ThemeColors?
     /// Short forms for the search ("c1" → "console 1").
     public var searchAliases: [SearchAlias] = []
+    /// List the presets that ship with Live (search and Library).
+    public var showLivePresets = true
     /// The welcome window was finished or skipped.
     public var onboardingDone = false
     /// Secret part of every Stream Deck link, so a web page can't trigger commands on the local endpoint.
@@ -249,6 +253,7 @@ public struct LauncherConfig: Codable, Sendable {
         savedPalettes = (try? c.decodeIfPresent([SavedPalette].self, forKey: .savedPalettes)) ?? []
         themeColors = try? c.decodeIfPresent(ThemeColors.self, forKey: .themeColors)
         searchAliases = (try? c.decodeIfPresent([SearchAlias].self, forKey: .searchAliases)) ?? []
+        showLivePresets = (try? c.decodeIfPresent(Bool.self, forKey: .showLivePresets)) ?? true
         onboardingDone = try c.decodeIfPresent(Bool.self, forKey: .onboardingDone) ?? false
         streamDeckToken = try c.decodeIfPresent(String.self, forKey: .streamDeckToken) ?? LauncherConfig.newToken()
         profiles = try c.decodeIfPresent([Profile].self, forKey: .profiles) ?? []

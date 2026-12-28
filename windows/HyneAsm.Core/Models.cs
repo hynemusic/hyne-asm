@@ -15,11 +15,13 @@ public enum ItemSource
     /// <summary>The user's own presets (.adg, .vstpreset …) from Live's User Library and from the folders under "Places".</summary>
     [EnumMember(Value = "user_library")] UserLibrary,
     [EnumMember(Value = "user_folders")] UserFolders,
+    /// <summary>Presets that ship with Live and its Packs; the path starts with their device ("Saturator").</summary>
+    [EnumMember(Value = "live_presets")] LivePresets,
 }
 
 public static class ItemSourceExtensions
 {
-    public static bool IsPreset(this ItemSource source) => source is ItemSource.UserLibrary or ItemSource.UserFolders;
+    public static bool IsPreset(this ItemSource source) => source is ItemSource.UserLibrary or ItemSource.UserFolders or ItemSource.LivePresets;
 }
 
 /// <summary>A plugin, device or preset from Live's browser. Immutable (a Swift value): one instance is shared by the
@@ -291,6 +293,8 @@ public sealed partial record LauncherConfig
     public ThemeColors? ThemeColors { get; set; }
     /// <summary>Short forms for the search ("c1" → "console 1").</summary>
     public List<SearchAlias> SearchAliases { get; set; } = new();
+    /// <summary>List the presets that ship with Live (search and Library).</summary>
+    public bool ShowLivePresets { get; set; } = true;
     /// <summary>The welcome window was finished or skipped.</summary>
     public bool OnboardingDone { get; set; }
     /// <summary>Secret part of every Stream Deck link, so a web page can't trigger commands on the local endpoint.</summary>
@@ -363,6 +367,7 @@ public sealed partial record LauncherConfig
                 SavedPalettes = SwiftJson.Lenient(c, "savedPalettes", o, () => new List<SavedPalette>()),
                 ThemeColors = SwiftJson.Lenient<ThemeColors?>(c, "themeColors", o, () => null),
                 SearchAliases = SwiftJson.Lenient(c, "searchAliases", o, () => new List<SearchAlias>()),
+                ShowLivePresets = SwiftJson.Lenient(c, "showLivePresets", o, () => true),
                 OnboardingDone = SwiftJson.IfPresent(c, "onboardingDone", o, () => false),
                 StreamDeckToken = SwiftJson.IfPresent(c, "streamDeckToken", o, NewToken),
                 Profiles = SwiftJson.IfPresent(c, "profiles", o, () => new List<Profile>()),

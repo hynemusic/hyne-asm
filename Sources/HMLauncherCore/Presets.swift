@@ -5,6 +5,8 @@ public enum PresetFormat {
     /// Extensions Live can load from the browser, without the dot.
     public static let extensions: Set<String> = ["adg", "adv", "vstpreset", "aupreset", "fxp", "fxb", "amxd"]
     public static let groupPrefix = "Presets · "
+    /// Groups of the presets that ship with Live, one per device.
+    public static let livePrefix = "Live Presets · "
 
     public static func isPresetFile(_ url: URL) -> Bool { extensions.contains(url.pathExtension.lowercased()) }
 
@@ -24,6 +26,7 @@ public enum PresetFormat {
     /// Settings browser group: "Presets · <folder>". User Library presets drop Live's own "Presets" level,
     /// so "Presets/Audio Effects/…" becomes "Presets · Audio Effects". Places folders use their own name.
     public static func groupTitle(_ item: PluginItem) -> String {
+        if item.source == .livePresets { return livePrefix + (item.path.first ?? "Live") }
         var path = item.path
         if item.source == .userLibrary, path.first == "Presets" { path.removeFirst() }
         if let first = path.first { return groupPrefix + first }
@@ -31,7 +34,12 @@ public enum PresetFormat {
     }
 
     /// Icon when the name gives no hint: drum racks get drums, instrument racks a synth, other racks the rack icon.
+    /// Live's own presets get their device's icon.
     static func fallbackIcon(_ item: PluginItem) -> String {
+        if item.source == .livePresets, let device = item.path.first {
+            let icon = IconGuesser.guess(PluginItem(uri: "", name: device, source: .audioEffects, path: []))
+            if icon != IconCatalog.defaultID { return icon }
+        }
         let path = item.path.joined(separator: "/").lowercased()
         if path.contains("drum") { return "drums" }
         if path.contains("instrument") { return "synth" }

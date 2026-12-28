@@ -9086,6 +9086,46 @@
         "text": "/A\n--\nEQ\nEQ Eight\n--\n--\nUtil\nUtility\n--\n//Dyn\nLim\nLimiter\n..\n/B\nEQ\nEQ Eight\n--\nEnd\n"
       },
       "name": "dividers: importing twice adds none"
+    },
+    {
+      "expected": {
+        "alternatives": [],
+        "isPreset": false,
+        "item": null,
+        "status": "notFound"
+      },
+      "input": {
+        "display": "Warm Up Highs",
+        "items": [
+          {
+            "name": "ValhallaRoom",
+            "path": [
+              "AUv2",
+              "Valhalla DSP, LLC"
+            ],
+            "uri": "vr-au"
+          },
+          {
+            "name": "ValhallaRoom",
+            "path": [
+              "VST",
+              "Local"
+            ],
+            "uri": "vr-vst"
+          },
+          {
+            "format": "adv",
+            "name": "Warm Up Highs",
+            "path": [
+              "Saturator"
+            ],
+            "source": "live_presets",
+            "uri": "s1"
+          }
+        ],
+        "query": "Warm Up Highs"
+      },
+      "name": "live presets are left out"
     }
   ]
 }

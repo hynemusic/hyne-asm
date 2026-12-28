@@ -41,7 +41,7 @@ public static class UsageKindExtensions
         UsageKind.Plugins => "Plugins",
         UsageKind.Live => Loc.T("Live-Devices", "Live Devices"),
         UsageKind.MaxForLive => "Max for Live",
-        UsageKind.Presets => Loc.T("Eigene Presets", "Your Presets"),
+        UsageKind.Presets => "Presets",
         _ => Loc.T("Ketten & Aktionen", "Chains & Actions"),
     };
 }

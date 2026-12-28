@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -11,6 +12,17 @@ namespace HyneAsm.App.Settings;
 sealed class BehaviorPage : Page
 {
     public BehaviorPage(AppModel model, SettingsWindow window) : base(model, window) { }
+
+    string? LivePresetsStatus()
+    {
+        if (!Model.Config.ShowLivePresets) return null;
+        if (Model.IsConnected && (int.TryParse(Model.Hello?.ScriptVersion, out var v) ? v : 0) < 7)
+            return Loc.T("Braucht das neue Live-Script: Tray-Menü → „Live-Script installieren …“, dann Live neu starten.",
+                         "Needs the new Live script: tray menu → “Install Live Script …”, then restart Live.");
+        if (Model.IsReadingLivePresets) return Loc.T("Live liest sie gerade ein …", "Live is reading them …");
+        var count = Model.Catalog.Items.Count(i => i.Source == ItemSource.LivePresets);
+        return count == 0 ? null : Loc.T($"{Loc.Number(count)} Presets", $"{Loc.Number(count)} presets");
+    }
 
     public override UIElement Build()
     {
@@ -42,6 +54,14 @@ sealed class BehaviorPage : Page
             UI.Row(Loc.T("Auf alle ausgewählten Spuren einfügen", "Insert on all selected tracks"),
                 Loc.T("Sind in Live mehrere Spuren ausgewählt, bekommt jede ihr eigenes.", "With several tracks selected in Live, each one gets its own instance."),
                 UI.Toggle(c.Insert.AllSelectedTracks, v => { c.Insert = new InsertOptions(c.Insert.Position, v); Changed(); }))));
+
+        // Live's own presets
+        panel.Children.Add(UI.GroupHeader("\uE8F1", Loc.T("Live-Presets", "Live Presets")));
+        var about = Loc.T("In der Suche stehen sie unter deinen Plugins und Presets, in der Bibliothek ganz unten nach Device sortiert.",
+                          "The search lists them below your plugins and presets, the Library at the very bottom, sorted by device.");
+        panel.Children.Add(UI.Card(UI.Row(Loc.T("Presets zeigen, die mit Live kommen", "Show the presets that come with Live"),
+            LivePresetsStatus() is { } presetStatus ? about + "\n" + presetStatus : about,
+            UI.Toggle(c.ShowLivePresets, v => { c.ShowLivePresets = v; Changed(); }), minHeight: 80)));
 
         // Hints
         panel.Children.Add(UI.GroupHeader("", Loc.T("Hinweise", "Hints")));
