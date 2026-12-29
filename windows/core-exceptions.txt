@@ -4,4 +4,5 @@
 # starting with "#" are ignored. Every entry needs a reason on the line above it, and the same
 # exception must also be explained in docs/parity.md.
 #
-# Currently empty: every Sources/HMLauncherCore/*.swift file has a same-named windows/HyneAsm.Core/*.cs file.
+# macOS's own permission for noticing clicks; Windows has none.
+ClickPermission

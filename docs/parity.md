@@ -40,6 +40,8 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Settings: Behavior (layout, size, insert target, multi-track, hints, Stream Deck) | ✅ | ✅ | |
 | Settings: Shape Search | ✅ | ✅ | |
 | Settings: version number at the bottom of the sidebar | ✅ | ✅ | |
+| Settings: Install (Live script state, reinstall, copy by hand, folder, help) | ✅ | ✅ | script goes into the User Library named in Live's `Library.cfg` |
+| Settings: Install → permission for clicks, live click check, info for a report | ✅ | – | macOS only (`ClickPermission`): Windows needs no permission. Since macOS 27.3 it is “System & App Protection Override” |
 | Settings: Stats | ✅ | ✅ | |
 | Undo in the settings | ✅ | ✅ | Ctrl+Z / Win+Z |
 | Live's own presets in search and Library, with a switch to hide them | ✅ | ✅ | needs Live script version 7; Windows UI not tried on a PC yet |

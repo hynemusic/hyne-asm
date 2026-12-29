@@ -249,6 +249,30 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The Live script in Live's User Library, as of the last `refreshScript`.
+    @Published private(set) var scriptState = LiveScript.State.installed
+    @Published private(set) var scriptLibrary = PresetImport.userLibraryURL
+
+    /// Looks up where Live keeps its User Library and whether the script there is this app's.
+    func refreshScript() {
+        let library = ScriptInstaller.userLibrary
+        let state = ScriptInstaller.state(in: library)
+        if library != scriptLibrary { scriptLibrary = library }
+        if state != scriptState { scriptState = state }
+    }
+
+    /// Whether macOS lets the app notice clicks and keys, and whether it is listening.
+    @Published var hasPermission = Permissions.isTrusted
+    @Published var isListening = false
+    /// Right-clicks since the app started (all, and those in Live). Shown until the panel has opened once.
+    @Published var rightClicks = (all: 0, inLive: 0)
+
+    func installScript() throws {
+        refreshScript()
+        defer { refreshScript() }
+        try ScriptInstaller.install(into: scriptLibrary)
+    }
+
     private func connectionChanged(_ connected: Bool) {
         isConnected = connected
         guard connected else { liveVersion = nil; capabilities = nil; scriptVersion = nil; trackType = nil; return }

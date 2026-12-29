@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var settings: SettingsWindowController!
     private(set) var quickSearch: QuickSearchWindowController!
     private(set) var onboarding: OnboardingWindowController!
-    private var tapRetry: Timer?
+    private var tapCheck: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         model = AppModel()
@@ -39,6 +39,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
 
         eventTap.onDoubleRightClick = { [weak self] point in self?.quickSearch.hide(); self?.panel.show(at: point) }
+        eventTap.onRightClick = { [weak self] inLive in
+            DispatchQueue.main.async { // outside the tap callback
+                guard let model = self?.model, !model.panelOpened else { return }
+                model.rightClicks = (model.rightClicks.all + 1, model.rightClicks.inLive + (inLive ? 1 : 0))
+            }
+        }
         eventTap.onClick = { [weak self] point, shift in self?.click(at: point, shift: shift) ?? false }
         // While the panel or the quick search is open, keys go to whichever is open.
         eventTap.isPanelVisible = { [weak self] in (self?.panel.isVisible ?? false) || (self?.quickSearch.isVisible ?? false) }
@@ -199,14 +205,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.insert(uri: target.uri, usageKey: model.searchIndex.usageKey(uri: target.uri, source: target.source))
     }
 
-    /// Without the Accessibility permission the tap cannot be created; retry until it is granted.
+    /// Listens once macOS allows it and keeps following the permission: it can be given or taken away at any time.
     private func startEventTap() {
-        if eventTap.start() { return }
-        Permissions.prompt()
-        tapRetry = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
-            MainActor.assumeIsolated {
-                if self?.eventTap.start() == true { timer.invalidate() }
-            }
+        followPermission()
+        if !model.isListening {
+            Permissions.prompt()
+            // Since macOS 27.3 that shows nothing: say what to do instead of silently not working.
+            if Permissions.pane == .protectionOverride, !onboarding.isVisible { onboarding.show(step: .permission) }
         }
+        let timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.followPermission() }
+        }
+        timer.tolerance = 0.5
+        tapCheck = timer
+    }
+
+    #if DEBUG
+    func checkPermission() -> (Bool, Bool) { followPermission(); return (model.isListening, eventTap.isListening) }
+    #endif
+
+    private func followPermission() {
+        let listening = eventTap.check(), trusted = Permissions.isTrusted
+        if model.isListening != listening { model.isListening = listening }
+        if model.hasPermission != trusted { model.hasPermission = trusted }
     }
 }

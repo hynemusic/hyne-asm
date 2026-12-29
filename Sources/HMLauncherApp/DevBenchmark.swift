@@ -92,6 +92,16 @@ extension AppDelegate {
                 print("reopened:", await caretOpacities())
                 exit(0)
             }
+            if Dev.env("HM_BENCH_WAIT") == "permission" {
+                // Taken away and given back: listening has to follow, every time.
+                for denied in [false, true, false, true, false] {
+                    Permissions.denied = denied
+                    let started = checkPermission()
+                    print("allowed:", !denied, "listening:", started.0, "tap enabled:", started.1)
+                    await settle(0.3)
+                }
+                exit(0)
+            }
             print(String(format: "launch: %.0f ms CPU", Self.cpuSeconds() * 1000))
             await settle(2.5)
             print(String(format: "launch incl. index: %.0f ms CPU, %.0f MB", Self.cpuSeconds() * 1000, Self.footprintMB()))

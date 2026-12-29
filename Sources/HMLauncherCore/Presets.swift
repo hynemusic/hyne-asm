@@ -53,7 +53,7 @@ public enum PresetFormat {
 
 /// Dropping preset files from Finder into the settings: find them in Live's list, or copy them into the User Library.
 public enum PresetImport {
-    /// Live's default User Library location (the same one the Live script is installed into).
+    /// Live's default User Library location. The one in use comes from `LibraryLocations.userLibrary`.
     public static var userLibraryURL: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Ableton/User Library")
     }

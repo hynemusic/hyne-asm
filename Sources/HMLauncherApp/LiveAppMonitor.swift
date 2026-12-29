@@ -7,7 +7,7 @@ final class LiveAppMonitor {
     private(set) var livePID: pid_t?
     var onChange: ((Bool) -> Void)?
 
-    static func isLive(_ app: NSRunningApplication?) -> Bool {
+    nonisolated static func isLive(_ app: NSRunningApplication?) -> Bool {
         app?.bundleIdentifier?.hasPrefix("com.ableton.live") ?? false
     }
 

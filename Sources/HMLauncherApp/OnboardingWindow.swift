@@ -8,6 +8,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
     private let onOpenSettings: (Int?) -> Void
     private var window: NSWindow?
+    var isVisible: Bool { window?.isVisible ?? false }
 
     /// `onOpenSettings(page)` opens Settings, on that page if given (2 = LES Import).
     init(model: AppModel, onOpenSettings: @escaping (Int?) -> Void) {
@@ -52,6 +53,21 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     }
 }
 
+/// The numbered way through System Settings for this macOS.
+struct PermissionSteps: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(Permissions.pane.steps.enumerated()), id: \.offset) { i, text in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(i + 1).").font(DS.Font.secondary.monospacedDigit()).foregroundColor(DS.textTertiary)
+                    Text(text).font(DS.Font.secondary).foregroundColor(DS.textSecondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 struct OnboardingView: View {
     @ObservedObject var model: AppModel
     @State var step: OnboardingStep
@@ -63,13 +79,12 @@ struct OnboardingView: View {
     @State private var menuNote: String?
     @State private var finished = false
     @State private var installError: String?
-    @State private var scriptInstalled = FileManager.default.fileExists(atPath: ScriptInstaller.targetURL.path)
     private let poll = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var status: OnboardingStatus {
         var s = OnboardingStatus()
         s.permission = permission
-        s.scriptInstalled = scriptInstalled
+        s.scriptInstalled = model.scriptState == .installed
         s.connected = model.isConnected
         s.panelOpened = model.panelOpened
         s.menuChosen = menuChosen || model.config.categories.contains { !$0.entries.isEmpty }
@@ -100,7 +115,7 @@ struct OnboardingView: View {
         .foregroundColor(DS.textPrimary)
         .onReceive(poll) { _ in
             if step == .permission { permission = Permissions.isTrusted }
-            if step == .connect { scriptInstalled = FileManager.default.fileExists(atPath: ScriptInstaller.targetURL.path) }
+            if step == .connect { model.refreshScript() }
         }
     }
 
@@ -147,6 +162,7 @@ struct OnboardingView: View {
         guard let next = OnboardingStep(rawValue: step.rawValue + delta) else { return }
         withAnimation(.easeOut(duration: 0.18)) { step = next }
         if next == .permission { permission = Permissions.isTrusted }
+        if next == .connect { model.refreshScript() }
     }
 
     private func title(_ text: String, _ sub: String) -> some View {
@@ -201,24 +217,18 @@ struct OnboardingView: View {
 
     private var permissionStep: some View {
         VStack(spacing: 24) {
-            title(Loc.t("Bedienungshilfen erlauben", "Allow Accessibility"),
-                  Loc.t("Damit HYNE ASM den doppelten Rechtsklick und deine Tastenkürzel in Live bemerkt. Es liest nichts anderes mit.",
-                        "So HYNE ASM notices the double right-click and your shortcuts in Live. It reads nothing else."))
+            title(Loc.t("Klicks in Live erlauben", "Allow clicks in Live"),
+                  Loc.t("Damit HYNE ASM den doppelten Rechtsklick und deine Tastenkürzel in Live bemerkt. In anderen Apps macht es damit nichts.",
+                        "So HYNE ASM notices the double right-click and your shortcuts in Live. In other apps it does nothing with them."))
             Image(systemName: permission ? "checkmark.shield.fill" : "hand.raised.fill")
                 .font(.system(size: 44)).foregroundColor(permission ? DS.success : .accent)
                 .animation(.easeOut, value: permission)
             if permission {
                 Text(Loc.t("Erlaubt – weiter geht's.", "Allowed – on we go.")).font(DS.Font.bodyStrong).foregroundColor(DS.success)
             } else {
-                Button(Loc.t("Systemeinstellungen öffnen", "Open System Settings")) {
-                    Permissions.prompt()
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
-                .buttonStyle(.borderedProminent).tint(.brandBlue)
-                HintText(text: Loc.t("Schalte dort „HYNE Ableton Shortcuts Manager“ ein. Dieser Schritt hakt sich dann selbst ab.",
-                                     "Switch on “HYNE Ableton Shortcuts Manager” there. This step ticks itself off."))
+                Button(Loc.t("Systemeinstellungen öffnen", "Open System Settings")) { Permissions.openSettings() }
+                    .buttonStyle(.borderedProminent).tint(.brandBlue)
+                PermissionSteps()
             }
         }
     }
@@ -236,11 +246,14 @@ struct OnboardingView: View {
                     Button(status.scriptInstalled ? Loc.t("Neu installieren", "Reinstall") : Loc.t("Installieren", "Install")) { install() }
                         .controlSize(.small)
                 }
+                Text(LiveScript.folder(in: model.scriptLibrary).path)
+                    .font(DS.Font.caption).foregroundColor(DS.textTertiary).lineLimit(1).truncationMode(.middle).padding(.leading, 26)
                 tick(status.connected, Loc.t("Live neu starten", "Restart Live"))
                 tick(status.connected, Loc.t("In Live: Einstellungen → Link, Tempo & MIDI → Control Surface: ASMbridge",
                                              "In Live: Settings → Link, Tempo & MIDI → Control Surface: ASMbridge"))
                 if let installError {
                     Text(installError).font(DS.Font.caption).foregroundColor(DS.warning)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(DS.Space.l)
@@ -255,9 +268,8 @@ struct OnboardingView: View {
 
     private func install() {
         do {
-            try ScriptInstaller.install()
+            try model.installScript()
             installError = nil
-            scriptInstalled = true
         } catch {
             installError = Loc.t("Installation fehlgeschlagen: \(error.localizedDescription)", "Installation failed: \(error.localizedDescription)")
         }

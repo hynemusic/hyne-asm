@@ -47,8 +47,13 @@ computer, also between Mac and Windows (Settings → Profiles).
 2. Open the app. macOS blocks it the first time, so allow it once:
    - **macOS 15 or later:** System Settings → Privacy & Security → scroll down → **Open Anyway**.
    - **macOS 13 or 14:** right-click the app → **Open** → **Open**.
-3. Follow the welcome window. It helps you allow Accessibility (needed for the double right-click and the shortcuts)
-   and connect Live.
+3. Follow the welcome window. It helps you connect Live and allow the clicks (needed for the double right-click and the
+   shortcuts):
+   - **macOS 27.3 or later:** System Settings → Privacy & Security → **System & App Protection Override** → **+** → choose
+     HYNE Ableton Shortcuts Manager → the grey button **Override System Protections**. With “Choose Apps” the clicks don't
+     arrive. macOS shows a strong warning here, because the permission is a broad one. HYNE ASM only uses it for your clicks
+     and shortcuts and to open and close plugin windows in Live. The code is open, so you can check.
+   - **Before 27.3:** System Settings → Privacy & Security → **Accessibility** → switch on HYNE Ableton Shortcuts Manager.
 
 ### Windows
 
@@ -69,9 +74,23 @@ The welcome window guides you through this:
 
 <img width="2000" height="400" alt="Choosing ASMbridge as the Control Surface in Live" src="https://github.com/user-attachments/assets/cc9a51f0-1898-481a-88d7-b1cc7ff7cd3c" />
 
+**ASMbridge isn't in the list?**
+
+- Quit Live completely and open it again. Live only looks for new scripts when it starts.
+- Open HYNE ASM's settings → **Install**. It shows the folder ASMbridge goes into. That folder has to be inside your User
+  Library (Live → Settings → Library). Click **Reinstall**, then restart Live.
+- Or copy it by hand: click **Show ASMbridge to copy** and put the folder into `Remote Scripts` in your User Library.
+
+**The double right-click does nothing?** (Mac)
+
+- Open HYNE ASM's settings → **Install** → **Double right-click**. It shows whether your clicks arrive.
+- No clicks? Remove HYNE ASM from the permission list with **−**, add it again as described above, and reopen the app.
+- On a trackpad, try switching off **Smart zoom** (System Settings → Trackpad → Scroll & Zoom).
+
 ### Update
 
-Download the new version and install it over the old one. Your settings stay.
+Download the new version and install it over the old one. Your settings stay. If the settings then say **Update the Live
+script**, click it and restart Live.
 
 ## Feedback
 
@@ -89,6 +108,16 @@ I want to shape the app further with you <3
 `Remote Scripts`.
 
 ## Changelog
+
+### 1.3.7
+
+- **Fix:** if you moved Live's User Library, the Mac app put the Live script in the wrong folder, so ASMbridge never showed
+  up in Live. It now goes where your library really is.
+- **macOS 27.3:** Apple moved the permission the double right-click needs. The app now shows the right steps and tells you
+  when no clicks arrive.
+- **Fix:** the double right-click works right after you switch to Live, and comes back when you allow the app again.
+- **New Install page** in the settings: install, update or reinstall the Live script, see its folder or copy it by
+  hand, and get help when something doesn't work.
 
 ### 1.3.6
 

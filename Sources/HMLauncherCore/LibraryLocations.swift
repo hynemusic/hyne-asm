@@ -59,6 +59,13 @@ public enum LibraryLocations {
         return [LibraryLocation(kind: .userLibrary, name: "User Library", path: library)] + reader.places
     }
 
+    /// The User Library the given Live version uses. People move it (Live → Settings → Library), often to another drive.
+    public static func userLibrary(liveVersion: String?, root: URL = preferencesRoot()) -> URL {
+        guard let config = libraryConfig(liveVersion: liveVersion, root: root), let data = try? Data(contentsOf: config),
+              let library = parse(libraryConfig: data).first(where: { $0.kind == .userLibrary }) else { return PresetImport.userLibraryURL }
+        return library.path == PresetImport.userLibraryURL.path ? PresetImport.userLibraryURL : URL(fileURLWithPath: library.path)
+    }
+
     /// Everything to show: plugin folders, then User Library and Places of the given Live version.
     public static func all(liveVersion: String?) -> [LibraryLocation] {
         let presets = libraryConfig(liveVersion: liveVersion)

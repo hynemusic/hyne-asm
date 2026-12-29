@@ -12,6 +12,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     init(model: AppModel) { self.model = model }
 
     func show() {
+        model.refreshScript()
         if window == nil {
             let host = NSHostingController(rootView: SettingsView(model: model, catalog: model.catalog))
             // The window keeps its own size; otherwise it grows/shrinks with each page's preferred size.

@@ -29,7 +29,7 @@ struct SettingsSidebar: View {
         func pick(_ ids: [Int]) -> [Item] { ids.compactMap { byID[$0] } }
         return [
             Group(id: "menu", title: Loc.t("Menü", "Menu"), items: pick([0, 3, 5])),
-            Group(id: "setup", title: Loc.t("Einrichtung", "Setup"), items: pick([7, 1, 6])),
+            Group(id: "setup", title: Loc.t("Einrichtung", "Setup"), items: pick([7, 1, 6, 8])),
             Group(id: "insights", title: Loc.t("Einblicke", "Insights"), items: pick([4])),
         ]
     }
@@ -46,6 +46,8 @@ struct SettingsSidebar: View {
                  subtitle: Loc.t("Layout, Listen, Farben", "Layout, lists, colours")),
             Item(id: 6, symbol: "slider.horizontal.3", title: Loc.t("Verhalten", "Behavior"),
                  subtitle: Loc.t("Einfügen, Geräte", "Inserting, devices")),
+            Item(id: 8, symbol: "square.and.arrow.down", title: Loc.t("Installation", "Install"),
+                 subtitle: Loc.t("Live-Script & Hilfe", "Live script & help")),
             Item(id: 5, symbol: "text.magnifyingglass", title: Loc.t("Suche formen", "Shape Search"),
                  subtitle: Loc.t("Anpinnen & ausblenden", "Pin & hide results")),
             Item(id: 4, symbol: "chart.bar.xaxis", title: Loc.t("Statistik", "Stats"),
@@ -115,20 +117,8 @@ struct SettingsSidebar: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(model.isConnected ? DS.success : DS.textTertiary)
-                    .frame(width: 7, height: 7)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(model.isConnected ? Loc.t("Mit Live verbunden", "Connected to Live") : Loc.t("Live nicht verbunden", "Live not connected"))
-                        .font(DS.Font.caption.weight(.medium)).foregroundColor(DS.textSecondary)
-                    Text(model.isConnected
-                         ? "Live \(model.liveVersion ?? "") · \(Loc.number(pluginCount)) " + Loc.t("Einträge", "items")
-                         : Loc.t("In Live ASMbridge wählen", "Select ASMbridge in Live"))
-                        .font(DS.Font.caption).foregroundColor(DS.textTertiary).lineLimit(1)
-                }
-            }
-            .accessibilityElement(children: .combine)
+            Button { page = 8 } label: { status }.buttonStyle(.plain)
+                .tooltip(Loc.t("Installation und Hilfe", "Install and help"))
             ThemeButton(theme: $model.config.theme)
             Picker(selection: $model.config.language) {
                 Text(Loc.t("Automatisch", "Automatic")).tag(Language?.none)
@@ -145,6 +135,28 @@ struct SettingsSidebar: View {
                     .textSelection(.enabled)   // to copy into a bug report
             }
         }
+    }
+
+    private var scriptProblem: Bool { model.scriptState != .installed }
+
+    private var status: some View {
+        HStack(spacing: 8) {
+            Circle()
+                .fill(!model.hasPermission ? DS.warning : model.isConnected ? DS.success : scriptProblem ? DS.warning : DS.textTertiary)
+                .frame(width: 7, height: 7)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.isConnected ? Loc.t("Mit Live verbunden", "Connected to Live") : Loc.t("Live nicht verbunden", "Live not connected"))
+                    .font(DS.Font.caption.weight(.medium)).foregroundColor(DS.textSecondary)
+                Text(!model.hasPermission ? Loc.t("Klicks in Live erlauben", "Allow clicks in Live") : model.isConnected
+                     ? "Live \(model.liveVersion ?? "") · \(Loc.number(pluginCount)) " + Loc.t("Einträge", "items")
+                     : model.scriptState == .missing ? Loc.t("Live-Script installieren", "Install the Live script")
+                     : model.scriptState == .outdated ? Loc.t("Live-Script aktualisieren", "Update the Live script")
+                     : Loc.t("In Live ASMbridge wählen", "Select ASMbridge in Live"))
+                    .font(DS.Font.caption).foregroundColor(DS.textTertiary).lineLimit(1)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     /// Nil when the app runs outside its bundle (development).

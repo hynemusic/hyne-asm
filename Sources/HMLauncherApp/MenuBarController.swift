@@ -70,7 +70,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             i.state = profile.id == model.config.activeProfileID ? .on : .off
             profilesItem.submenu?.addItem(i)
         }
-        if model.isConnected {
+        if !model.hasPermission {
+            statusLine.title = Loc.t("Klicks in Live nicht erlaubt: Einstellungen → Installation", "Clicks in Live not allowed: Settings → Install")
+        } else if model.isConnected {
             statusLine.title = Loc.t("Verbunden mit Live", "Connected to Live") + " \(model.liveVersion ?? "") · \(model.catalog.items.count) Plugins"
         } else {
             statusLine.title = Loc.t("Nicht mit Live verbunden", "Not connected to Live")
@@ -97,16 +99,20 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func installScript() {
         let alert = NSAlert()
         do {
-            try ScriptInstaller.install()
+            try model.installScript()
             alert.messageText = Loc.t("Live-Script installiert", "Live script installed")
             alert.informativeText = Loc.t("""
             1. Live neu starten.
             2. Live → Einstellungen → Link/Tempo/MIDI.
             3. In einer freien Zeile unter „Control Surface“ „ASMbridge“ wählen, Input und Output auf „None“.
+
+            Installiert in: \(model.scriptLibrary.path)
             """, """
             1. Restart Live.
             2. Live → Settings → Link/Tempo/MIDI.
             3. In a free row under “Control Surface” choose “ASMbridge”, Input and Output “None”.
+
+            Installed in: \(model.scriptLibrary.path)
             """)
         } catch {
             alert.messageText = Loc.t("Installation fehlgeschlagen", "Installation failed")

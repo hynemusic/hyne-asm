@@ -81,6 +81,7 @@ struct SettingsView: View {
                 case 5: SearchTuningPage(model: model, catalog: catalog)
                 case 6: BehaviorPage(model: model, catalog: catalog, server: model.streamDeck)
                 case 7: CustomizePage(model: model)
+                case 8: InstallPage(model: model)
                 default: ShortcutsPage(model: model, catalog: catalog, request: $shortcutRequest)
                 }
             }
@@ -1362,7 +1363,7 @@ struct SettingsView: View {
             missing = addMatches(missing, into: categoryID, folder: folder, before: anchor)
             if missing.isEmpty { return }
 
-            let library = PresetImport.userLibraryURL
+            let library = ScriptInstaller.userLibrary
             let names = missing.map(\.lastPathComponent).joined(separator: "\n")
             guard confirm(Loc.t("In die User Library kopieren?", "Copy into the User Library?"),
                           Loc.t("Live kennt diese Presets noch nicht:\n\(names)\n\nHYNE ASM kopiert sie nach „User Library/Presets/HYNE ASM“, damit Live sie laden kann. Die Originale bleiben, wo sie sind.",
@@ -1370,7 +1371,7 @@ struct SettingsView: View {
                           ok: Loc.t("Kopieren", "Copy")) else { return }
             var copies: [URL] = []
             for file in missing {
-                let target = PresetImport.isInside(file, library) ? file : PresetImport.copyDestination(for: file)
+                let target = PresetImport.isInside(file, library) ? file : PresetImport.copyDestination(for: file, library: library)
                 if target != file {
                     do {
                         try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -1398,7 +1399,8 @@ struct SettingsView: View {
 
     /// Adds every file Live lists and returns the ones it doesn't (yet).
     private func addMatches(_ files: [URL], into categoryID: UUID, folder: UUID?, before anchor: UUID?) -> [URL] {
-        let matches = files.map { ($0, PresetImport.match($0, in: catalog.items)) }
+        let library = ScriptInstaller.userLibrary
+        let matches = files.map { ($0, PresetImport.match($0, in: catalog.items, library: library)) }
         let items = matches.compactMap(\.1)
         if !items.isEmpty { model.config.insertEntries(items, to: categoryID, folder: folder, before: anchor) }
         return matches.filter { $0.1 == nil }.map(\.0)

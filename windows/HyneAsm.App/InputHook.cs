@@ -68,7 +68,9 @@ sealed class InputHook : IDisposable
             swallowingLeftClick = OnLeftClick(info.pt, Native.IsDown(Native.VK_SHIFT));
             return swallowingLeftClick;
         }
-        if (msg != Native.WM_RBUTTONDOWN || !monitor.IsLiveFrontmost || inOverlay) return false;
+        if (msg != Native.WM_RBUTTONDOWN || inOverlay) return false;
+        monitor.Refresh();   // like key presses: Windows can announce the switch back to Live late or not at all
+        if (!monitor.IsLiveFrontmost) return false;
         if (detector.RightMouseDown(DateTime.UtcNow) != ClickVerdict.OpenPanel) return false;
         swallowNextRightUp = true;
         // The first right-click already opened Live's context menu; Escape closes it.

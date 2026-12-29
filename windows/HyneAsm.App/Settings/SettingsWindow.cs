@@ -49,6 +49,7 @@ sealed class SettingsWindow : Window
             (1, "\uE790", Loc.T("Anpassen", "Customize"), () => new CustomizePage(model, this)),
             (1, "", Loc.T("Tastenkürzel", "Shortcuts"), () => new ShortcutsPage(model, this)),
             (1, "", Loc.T("Verhalten", "Behavior"), () => new BehaviorPage(model, this)),
+            (1, "\uE896", Loc.T("Installation", "Install"), () => new InstallPage(model, this)),
             (2, "", Loc.T("Statistik", "Stats"), () => new StatsPage(model, this)),
         };
         current = Math.Clamp(startPage, 0, pages.Count - 1);
@@ -113,6 +114,7 @@ sealed class SettingsWindow : Window
         finally { redrawing = false; }
     }
 
+    const int InstallIndex = 6;
     int drawnPage = -1;
 
     /// <summary>Vertical positions of the scroll areas under <paramref name="element"/>, outermost first.</summary>
@@ -166,14 +168,20 @@ sealed class SettingsWindow : Window
         var status = new Grid { Margin = new Thickness(0, 0, 0, 12) };
         status.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
         status.ColumnDefinitions.Add(new ColumnDefinition());
-        status.Children.Add(UI.Dot(model.IsConnected ? Color.FromRgb(0x4C, 0xCC, 0x80) : Color.FromRgb(0x88, 0x84, 0x7E), 8));
+        var script = model.IsConnected ? ScriptState.Installed : ScriptInstaller.State;
+        status.Children.Add(UI.Dot(model.IsConnected ? Color.FromRgb(0x4C, 0xCC, 0x80) : script != ScriptState.Installed ? Color.FromRgb(0xF5, 0x9E, 0x3A) : Color.FromRgb(0x88, 0x84, 0x7E), 8));
         var lines = new StackPanel();
         lines.Children.Add(UI.Text(model.IsConnected ? Loc.T("Mit Live verbunden", "Connected to Live") : Loc.T("Live nicht verbunden", "Live not connected"), 13, weight: FontWeights.SemiBold));
         lines.Children.Add(UI.Text(model.IsConnected
             ? $"Live {model.Hello?.LiveVersion} · {Loc.Number(model.Catalog.Items.Count)} " + Loc.T("Einträge", "items")
+            : script == ScriptState.Missing ? Loc.T("Live-Script installieren", "Install the Live script")
+            : script == ScriptState.Outdated ? Loc.T("Live-Script aktualisieren", "Update the Live script")
             : Loc.T("In Live ASMbridge wählen", "Select ASMbridge in Live"), 12.5, Theme.TextSecondary));
         Grid.SetColumn(lines, 1);
         status.Children.Add(lines);
+        status.Background = Brushes.Transparent;   // clickable between the words too
+        status.Cursor = Cursors.Hand;
+        status.MouseLeftButtonUp += (_, _) => Select(InstallIndex);
         bottom.Children.Add(status);
         bottom.Children.Add(ThemePicker());
         bottom.Children.Add(LanguagePicker());

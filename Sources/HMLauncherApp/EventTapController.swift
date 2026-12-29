@@ -17,16 +17,41 @@ final class EventTapController {
     /// Cursor keys go to the text (quick search) before the panel's bindings.
     var movesTextCursor: (() -> Bool)?
 
+    /// Every right-click that arrives, and whether it was in Live: tells a missing permission from a slow double-click.
+    var onRightClick: ((Bool) -> Void)?
+
     private let monitor: LiveAppMonitor
     private var detector = DoubleRightClickDetector(interval: NSEvent.doubleClickInterval)
     private var swallowNextRightUp = false
     private var swallowingLeftClick = false
     private var tap: CFMachPort?
+    private var source: CFRunLoopSource?
 
     init(monitor: LiveAppMonitor) { self.monitor = monitor }
 
-    /// Fails while the Accessibility permission is missing.
-    func start() -> Bool {
+    /// Follows the permission: starts listening once it is there, stops when it is taken away (a tap left behind can
+    /// freeze the mouse, and stays deaf when the permission comes back). Returns whether it listens.
+    @discardableResult
+    func check() -> Bool {
+        guard Permissions.isTrusted else { stop(); return false }
+        if let tap, !CGEvent.tapIsEnabled(tap: tap) { stop() }
+        return start()
+    }
+
+    var isListening: Bool { tap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false }
+
+    private func stop() {
+        guard let tap else { return }
+        CGEvent.tapEnable(tap: tap, enable: false)
+        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        CFMachPortInvalidate(tap)
+        self.tap = nil
+        source = nil
+        swallowNextRightUp = false
+        swallowingLeftClick = false
+    }
+
+    private func start() -> Bool {
         guard tap == nil else { return true }
         let types: [CGEventType] = [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .rightMouseUp, .keyDown]
         let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
@@ -37,6 +62,7 @@ final class EventTapController {
         ) else { return false }
         self.tap = tap
         let source = CFMachPortCreateRunLoopSource(nil, tap, 0)
+        self.source = source
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         return true
@@ -45,7 +71,7 @@ final class EventTapController {
     fileprivate func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            if !Permissions.isTrusted { stop() } else if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return false
         case .leftMouseDown:
             swallowingLeftClick = leftMouseDown(event)
@@ -76,6 +102,9 @@ final class EventTapController {
     }
 
     private func rightMouseDown(_ event: CGEvent) -> Bool {
+        // Like key presses: the notification that Live is in front can be late or missing.
+        monitor.refresh(target: pid_t(event.getIntegerValueField(.eventTargetUnixProcessID)))
+        onRightClick?(monitor.isLiveFrontmost)
         guard monitor.isLiveFrontmost, !(isPointInPanel?(NSEvent.mouseLocation) ?? false) else { return false }
         let time = Double(event.timestamp) / 1_000_000_000
         guard detector.rightMouseDown(at: time) == .openPanel else { return false }

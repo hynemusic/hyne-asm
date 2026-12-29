@@ -41,6 +41,23 @@ public class LibraryLocationsTests
         Assert.Equal(expected, LibraryLocations.Parse("not xml"));
     }
 
+    /// <summary>The Live script has to land in the User Library Live really uses, or Live never lists it.</summary>
+    [Fact]
+    public void User_library_follows_Lives_settings()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        try
+        {
+            Assert.Equal(PresetImport.UserLibraryPath, LibraryLocations.UserLibrary(null, root, "Preferences"));
+            var dir = Path.Combine(root, "Live 12.4", "Preferences");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "Library.cfg"),
+                "<Ableton><UserLibrary><LibraryProject Id=\"0\"><ProjectName Value=\"My Library\" /><ProjectPath Value=\"/Audio &amp; More\" /></LibraryProject></UserLibrary></Ableton>");
+            Assert.Equal(Path.Combine("/Audio & More", "My Library"), LibraryLocations.UserLibrary("12.4", root, "Preferences"));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
+    }
+
     [Fact]
     public void Picks_running_version_then_newest_config()
     {

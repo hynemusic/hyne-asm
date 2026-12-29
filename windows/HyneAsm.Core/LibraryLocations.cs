@@ -76,6 +76,19 @@ public static class LibraryLocations
         return new[] { library }.Concat(places).ToList();
     }
 
+    /// <summary>The User Library the given Live version uses. People move it (Live → Settings → Library), often to another drive.</summary>
+    public static string UserLibrary(string? liveVersion, string? root = null, string? subfolder = null)
+    {
+        try
+        {
+            if (LibraryConfig(liveVersion, root, subfolder) is { } cfg)
+                return Parse(File.ReadAllText(cfg)).First(l => l.Kind == LibraryLocationKind.UserLibrary).Path;
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return PresetImport.UserLibraryPath;
+    }
+
     /// <summary>Everything to show: plugin folders, then User Library and Places of the given Live version.</summary>
     public static IReadOnlyList<LibraryLocation> All(string? liveVersion)
     {
