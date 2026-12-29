@@ -111,6 +111,12 @@ I want to shape the app further with you <3
 
 ## Changelog
 
+### 1.3.8
+
+- **Instrument already there?** If a category opens by itself on MIDI tracks, a MIDI track that already has an instrument now
+  opens **Favorites** instead. Prefer another category? Right-click it in the settings → **Open Automatically For** → **MIDI
+  tracks with an instrument**. After updating, click **Update** on the Install page and restart Live.
+
 ### 1.3.7
 
 - **Fix:** if you moved Live's User Library, the Mac app put the Live script in the wrong folder, so ASMbridge never showed

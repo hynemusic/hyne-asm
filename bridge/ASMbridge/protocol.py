@@ -1,10 +1,11 @@
 from .actions import ActionError, run_action
-from .track_type import track_type
+from .track_type import has_instrument, track_type
 
 # 5: the plugin list skips the presets under plugins and devices (fast with big libraries).
 # 6: tells which kind of track is selected (in "hello", then as an event line without id on every change).
 # 7: lists the presets that ship with Live ("live_presets"), read in small steps.
-SCRIPT_VERSION = "7"
+# 8: also tells whether the selected MIDI track has an instrument ("instrument" next to the kind of track).
+SCRIPT_VERSION = "8"
 
 # Returned instead of a reply when the answer follows later.
 LATER = object()
@@ -24,6 +25,7 @@ def handle_request(req, index, browser, live_version, loader=None, song=None, li
             result["capabilities"] = loader.capabilities()
         if song is not None:
             result["track_type"] = track_type(song)
+            result["track_instrument"] = has_instrument(song)
         return _reply(req_id, True, result)
     if cmd == "list":
         return _reply(req_id, True, {"items": index.items(refresh=bool(req.get("refresh")))})

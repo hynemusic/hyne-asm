@@ -41,10 +41,24 @@ class TrackTypeTests(unittest.TestCase):
     def test_watcher_reports_changes_only(self):
         song = make_song()
         watcher = TrackWatcher(song)
-        self.assertEqual(watcher.poll(), {"event": "track", "type": "midi"})
+        self.assertEqual(watcher.poll(), {"event": "track", "type": "midi", "instrument": False})
         self.assertIsNone(watcher.poll())
         song.view.selected_track = song.master_track
-        self.assertEqual(watcher.poll(), {"event": "track", "type": "master"})
+        self.assertEqual(watcher.poll(), {"event": "track", "type": "master", "instrument": False})
+
+    def test_instrument_on_a_midi_track(self):
+        song = make_song()
+        midi, audio = song.tracks[:2]
+        midi.has_audio_output = False
+        audio.has_audio_output = True
+        watcher = TrackWatcher(song)
+        self.assertEqual(watcher.poll(), {"event": "track", "type": "midi", "instrument": False})
+        midi.has_audio_output = True  # an instrument was put on the track, the selection stayed
+        self.assertEqual(watcher.poll(), {"event": "track", "type": "midi", "instrument": True})
+        self.assertIsNone(watcher.poll())
+        self.assertIs(handle_request({"id": 1, "cmd": "hello"}, None, None, "12", song=song)["result"]["track_instrument"], True)
+        song.view.selected_track = audio  # audio tracks always put out audio
+        self.assertEqual(watcher.poll(), {"event": "track", "type": "audio", "instrument": False})
 
     def test_hello_tells_the_kind(self):
         r = handle_request({"id": 1, "cmd": "hello"}, None, None, "12", song=make_song())

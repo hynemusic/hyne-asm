@@ -221,7 +221,7 @@ struct SettingsView: View {
             }
             .frame(height: 28)
             SearchField(placeholder: Loc.t("Plugins und Presets suchen", "Search plugins and presets"), text: $search)
-            if model.isConnected, let v = model.scriptVersion, (Int(v) ?? 0) < 7 {
+            if model.isConnected, let v = model.scriptVersion, (Int(v) ?? 0) < 8 {
                 HintText(text: Loc.t("Neues Live-Script verfügbar: listet Lives eigene Presets und meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Wähl im Menü „Live-Script installieren …“ und starte Live neu.",
                                      "A newer Live script is available: it lists Live's own presets and reports the kind of track, so the panel opens the matching category. Choose “Install Live Script …” in the menu, then restart Live."),
                          icon: "exclamationmark.triangle")
@@ -614,7 +614,8 @@ struct SettingsView: View {
                     .foregroundColor(selected ? DS.textPrimary : DS.textSecondary).lineLimit(1)
             }
             Spacer()
-            if let types = c.trackTypes, !types.isEmpty {
+            let types = model.config.trackTypes(of: c.id)
+            if !types.isEmpty {
                 Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundColor(DS.textTertiary)
                     .help(Loc.t("Öffnet automatisch bei: ", "Opens automatically for: ") + types.map(\.label).joined(separator: ", "))
             }
@@ -656,7 +657,7 @@ struct SettingsView: View {
             Menu(Loc.t("Automatisch öffnen bei", "Open Automatically For")) {
                 ForEach(TrackType.allCases, id: \.self) { type in
                     Toggle(trackTypeLabel(type, for: c), isOn: Binding(
-                        get: { c.trackTypes?.contains(type) == true },
+                        get: { model.config.category(for: type)?.id == c.id },
                         set: { model.config.setTrackType(type, category: c.id, on: $0) }))
                 }
                 if model.config.categoryPlacement == .hidden {
@@ -676,7 +677,7 @@ struct SettingsView: View {
 
     /// The track type, and which other category has it now (choosing it here takes it over).
     private func trackTypeLabel(_ type: TrackType, for c: HMLauncherCore.Category) -> String {
-        guard let owner = model.config.categories.first(where: { $0.id != c.id && $0.trackTypes?.contains(type) == true }) else { return type.label }
+        guard let owner = model.config.category(for: type), owner.id != c.id else { return type.label }
         return Loc.t("\(type.label) (jetzt „\(owner.name)“)", "\(type.label) (now “\(owner.name)”)")
     }
 

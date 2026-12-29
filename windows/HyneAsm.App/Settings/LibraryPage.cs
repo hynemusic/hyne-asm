@@ -149,7 +149,7 @@ sealed class LibraryPage : Page
             UI.IconButton("", Model.RefreshCatalog, Loc.T("Live-Liste neu laden", "Reload Live's list"))));
         head.Children.Add(field);
         field.Margin = new Thickness(0, 0, 0, 12);
-        if (Model.Hello is { } hello && (int.TryParse(hello.ScriptVersion, out var scriptVersion) ? scriptVersion : 0) < 7)
+        if (Model.Hello is { } hello && (int.TryParse(hello.ScriptVersion, out var scriptVersion) ? scriptVersion : 0) < 8)
         {
             var outdated = UI.Caption(Loc.T("Neues Live-Script verfügbar: listet Lives eigene Presets und meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Tray-Menü → „Live-Script installieren …“, dann Live neu starten.",
                                             "A newer Live script is available: it lists Live's own presets and reports the kind of track, so the panel opens the matching category. Tray menu → “Install Live Script …”, then restart Live."));
@@ -357,7 +357,7 @@ sealed class LibraryPage : Page
         var n = UI.Text(EntryCount(c).ToString(), 12.5, Theme.TextTertiary);
         DockPanel.SetDock(n, Dock.Right);
         line.Children.Add(n);
-        if (c.TrackTypes is { Count: > 0 } types)
+        if (Model.Config.TrackTypesOf(c.Id) is { Count: > 0 } types)
         {
             var bolt = UI.Icon("\uE945", 10, Theme.TextTertiary);
             bolt.Margin = new Thickness(0, 0, 7, 0);
@@ -457,9 +457,9 @@ sealed class LibraryPage : Page
     {
         var items = Enum.GetValues<TrackType>().Select(type =>
         {
-            var on = c.TrackTypes?.Contains(type) == true;
-            var owner = Model.Config.Categories.FirstOrDefault(x => x.Id != c.Id && x.TrackTypes?.Contains(type) == true);
-            var title = type.Label() + (owner == null ? "" : Loc.T($" (jetzt „{owner.Name}“)", $" (now “{owner.Name}”)"));
+            var owner = Model.Config.CategoryFor(type);
+            var on = owner?.Id == c.Id;
+            var title = type.Label() + (owner == null || on ? "" : Loc.T($" (jetzt „{owner.Name}“)", $" (now “{owner.Name}”)"));
             return new UI.MenuItem(title, () => { Model.Config.SetTrackType(type, c.Id, !on); Changed(); }, Checked: on);
         }).ToList();
         if (Model.Config.CategoryPlacement == CategoryPlacement.Hidden)

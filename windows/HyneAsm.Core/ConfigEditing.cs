@@ -215,12 +215,21 @@ public sealed partial record LauncherConfig
         }
     }
 
+    /// <summary>The category that opens on this kind of track; null = none. With a category for MIDI tracks, those that already
+    /// have an instrument open Favorites unless another category was chosen for them.</summary>
+    public Category? CategoryFor(TrackType type)
+    {
+        if (Categories.Find(c => c.TrackTypes?.Contains(type) == true) is { } own) return own;
+        return type == TrackType.MidiInstrument && CategoryFor(TrackType.Midi) != null ? Categories.Find(c => c.IsFavorites) : null;
+    }
+
+    public List<TrackType> TrackTypesOf(Guid id) => Enum.GetValues<TrackType>().Where(t => CategoryFor(t)?.Id == id).ToList();
+
     /// <summary>The category to open for the selected track; null = none is assigned, or categories are switched off.</summary>
     public int? CategoryIndex(TrackType? type)
     {
         if (type is not { } t || CategoryPlacement == CategoryPlacement.Hidden) return null;
-        var i = Categories.FindIndex(c => c.TrackTypes?.Contains(t) == true);
-        return i < 0 ? null : i;
+        return CategoryFor(t) is { } c ? IndexOf(c.Id) : null;
     }
 
     // MARK: Icons & names

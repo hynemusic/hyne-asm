@@ -78,12 +78,20 @@ public struct Entry: Codable, Hashable, Identifiable, Sendable {
 
 /// The kinds of track Live has; a category can open by itself on some of them.
 public enum TrackType: String, Codable, CaseIterable, Sendable {
-    case audio, midi, group, `return`, master
+    /// `midiInstrument`: a MIDI track that already has an instrument (`midi` = one without).
+    case audio, midi, midiInstrument, group, `return`, master
+
+    /// As the Live script tells it: the kind, and whether an instrument is on it.
+    init?(script kind: String?, instrument: Bool?) {
+        guard let type = kind.flatMap(TrackType.init) else { return nil }
+        self = type == .midi && instrument == true ? .midiInstrument : type
+    }
 
     public var label: String {
         switch self {
         case .audio: return Loc.t("Audio-Tracks", "Audio tracks")
         case .midi: return Loc.t("MIDI-Tracks", "MIDI tracks")
+        case .midiInstrument: return Loc.t("MIDI-Tracks mit Instrument", "MIDI tracks with an instrument")
         case .group: return Loc.t("Gruppen-Tracks", "Group tracks")
         case .return: return Loc.t("Return-Tracks", "Return tracks")
         case .master: return Loc.t("Master/Main", "Master/Main")

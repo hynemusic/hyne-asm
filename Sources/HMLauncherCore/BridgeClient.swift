@@ -9,7 +9,7 @@ public struct HelloResult: Decodable, Sendable {
     /// Kind of the track selected in Live; nil on scripts before version 6 or when Live couldn't tell.
     public let trackType: TrackType?
 
-    enum CodingKeys: String, CodingKey { case scriptVersion, liveVersion, capabilities, trackType }
+    enum CodingKeys: String, CodingKey { case scriptVersion, liveVersion, capabilities, trackType, trackInstrument }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -17,7 +17,8 @@ public struct HelloResult: Decodable, Sendable {
         liveVersion = try c.decode(String.self, forKey: .liveVersion)
         capabilities = try c.decodeIfPresent(BridgeCapabilities.self, forKey: .capabilities)
             ?? BridgeCapabilities(moveDevice: false, multiSelect: false)
-        trackType = (try? c.decodeIfPresent(String.self, forKey: .trackType)).flatMap { $0 }.flatMap(TrackType.init)
+        trackType = TrackType(script: (try? c.decodeIfPresent(String.self, forKey: .trackType)).flatMap { $0 },
+                              instrument: (try? c.decodeIfPresent(Bool.self, forKey: .trackInstrument)).flatMap { $0 })
     }
 }
 
@@ -50,7 +51,7 @@ private struct ItemsResult: Decodable {
 }
 private struct IDOnly: Decodable { let id: Int? }
 /// A line the script sends by itself (no id): `{"event": "track", "type": "midi"}`; type null = Live couldn't tell.
-private struct EventLine: Decodable { let event: String; let type: String? }
+private struct EventLine: Decodable { let event: String; let type: String?; let instrument: Bool? }
 
 /// TCP client for the ASMbridge remote script (newline-delimited JSON on 127.0.0.1:47820).
 /// Reconnects automatically while started.
@@ -215,7 +216,7 @@ public actor BridgeClient {
             if let id = (try? JSONDecoder().decode(IDOnly.self, from: line))?.id {
                 pending.removeValue(forKey: id)?.resume(returning: line)
             } else if let e = try? JSONDecoder().decode(EventLine.self, from: line), e.event == "track" {
-                trackHandler?(e.type.flatMap(TrackType.init))
+                trackHandler?(TrackType(script: e.type, instrument: e.instrument))
             }
         }
         if complete {

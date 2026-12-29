@@ -21,7 +21,7 @@ public sealed record HelloResult(string ScriptVersion, string LiveVersion, Bridg
             ? SwiftJson.Deserialize<BridgeCapabilities>(c.GetRawText())
             : new BridgeCapabilities(moveDevice: false, multiSelect: false);
         return new HelloResult(BridgeProtocol.RequiredString(e, "scriptVersion"), BridgeProtocol.RequiredString(e, "liveVersion"), caps,
-            e.TryGetProperty("trackType", out var t) ? BridgeProtocol.TrackTypeOf(t) : null);
+            BridgeProtocol.TrackTypeOf(e, "trackType", "trackInstrument"));
     }
 }
 
@@ -386,13 +386,20 @@ internal static class BridgeProtocol
             if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("event", out var name) ||
                 name.ValueKind != JsonValueKind.String || name.GetString() != "track") return false;
             if (!e.TryGetProperty("type", out var t)) return true;
-            type = TrackTypeOf(t);
+            type = TrackTypeOf(e, "type", "instrument");
             return t.ValueKind is JsonValueKind.String or JsonValueKind.Null;
         }
         catch (JsonException) { return false; }
     }
 
-    public static TrackType? TrackTypeOf(JsonElement e) => e.ValueKind == JsonValueKind.String ? e.GetString() switch
+    /// <summary>As the Live script tells it: the kind, and whether an instrument is on it.</summary>
+    public static TrackType? TrackTypeOf(JsonElement e, string kind, string instrument)
+    {
+        var type = e.TryGetProperty(kind, out var k) ? TrackTypeOf(k) : null;
+        return type == TrackType.Midi && e.TryGetProperty(instrument, out var i) && i.ValueKind == JsonValueKind.True ? TrackType.MidiInstrument : type;
+    }
+
+    static TrackType? TrackTypeOf(JsonElement e) => e.ValueKind == JsonValueKind.String ? e.GetString() switch
     {
         "audio" => TrackType.Audio, "midi" => TrackType.Midi, "group" => TrackType.Group, "return" => TrackType.Return,
         "master" => TrackType.Master, _ => null,

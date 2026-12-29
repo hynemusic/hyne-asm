@@ -196,10 +196,19 @@ public extension LauncherConfig {
         }
     }
 
+    /// The category that opens on this kind of track; nil = none. With a category for MIDI tracks, those that already have an
+    /// instrument open Favorites unless another category was chosen for them.
+    func category(for type: TrackType) -> Category? {
+        if let own = categories.first(where: { $0.trackTypes?.contains(type) == true }) { return own }
+        return type == .midiInstrument && category(for: .midi) != nil ? categories.first(where: \.isFavorites) : nil
+    }
+
+    func trackTypes(of id: UUID) -> [TrackType] { TrackType.allCases.filter { category(for: $0)?.id == id } }
+
     /// The category to open for the selected track; nil = none is assigned, or categories are switched off.
     func categoryIndex(for type: TrackType?) -> Int? {
-        guard let type, categoryPlacement != .hidden else { return nil }
-        return categories.firstIndex { $0.trackTypes?.contains(type) == true }
+        guard let type, categoryPlacement != .hidden, let id = category(for: type)?.id else { return nil }
+        return index(of: id)
     }
 
     // MARK: Icons & names

@@ -31,16 +31,16 @@ final class BridgeClientTests: XCTestCase {
         let lock = NSLock()
         var seen: [TrackType?] = []
         await client.setTrackHandler { t in lock.withLock { seen.append(t) } }
-        server.respond = { ok($0, ["script_version": "6", "live_version": "12.4.16", "track_type": "return"]) }
+        server.respond = { ok($0, ["script_version": "8", "live_version": "12.4.16", "track_type": "midi", "track_instrument": true]) }
         let hello = try await client.hello()
-        XCTAssertEqual(hello.trackType, .return)
+        XCTAssertEqual(hello.trackType, .midiInstrument)
         server.push(#"{"event":"track","type":"midi"}"# + "\n" + #"{"event":"other"}"# + "\nnot json\n"
-            + #"{"event":"track","type":null}"# + "\n" + #"{"event":"track","type":"master"}"# + "\n")
-        let all = await waitUntil { lock.withLock { seen.count == 3 } }
+            + #"{"event":"track","type":null}"# + "\n" + #"{"event":"track","type":"midi","instrument":true}"# + "\n" + #"{"event":"track","type":"master","instrument":false}"# + "\n")
+        let all = await waitUntil { lock.withLock { seen.count == 4 } }
         XCTAssertTrue(all)
-        XCTAssertEqual(lock.withLock { seen }, [.midi, nil, .master])
+        XCTAssertEqual(lock.withLock { seen }, [.midi, nil, .midiInstrument, .master])
         let again = try await client.hello()
-        XCTAssertEqual(again.scriptVersion, "6")
+        XCTAssertEqual(again.scriptVersion, "8")
     }
 
     func testLoadSuccess() async throws {

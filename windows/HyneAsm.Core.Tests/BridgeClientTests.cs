@@ -54,12 +54,12 @@ public sealed class BridgeClientTests : IAsyncLifetime
     {
         var seen = new System.Collections.Concurrent.ConcurrentQueue<TrackType?>();
         client.SetTrackHandler(seen.Enqueue);
-        server.Respond = r => FakeBridgeServer.Ok(r, new JsonObject { ["script_version"] = "6", ["live_version"] = "12.4.16", ["track_type"] = "return" });
-        Assert.Equal(TrackType.Return, (await client.Hello()).TrackType);
-        server.Push("{\"event\":\"track\",\"type\":\"midi\"}\n{\"event\":\"other\"}\nnot json\n{\"event\":\"track\",\"type\":null}\n{\"event\":\"track\",\"type\":\"master\"}\n");
-        Assert.True(await FakeBridgeServer.WaitUntil(() => seen.Count == 3));
-        Assert.Equal(new TrackType?[] { TrackType.Midi, null, TrackType.Master }, seen);
-        Assert.Equal("6", (await client.Hello()).ScriptVersion);
+        server.Respond = r => FakeBridgeServer.Ok(r, new JsonObject { ["script_version"] = "8", ["live_version"] = "12.4.16", ["track_type"] = "midi", ["track_instrument"] = true });
+        Assert.Equal(TrackType.MidiInstrument, (await client.Hello()).TrackType);
+        server.Push("{\"event\":\"track\",\"type\":\"midi\"}\n{\"event\":\"other\"}\nnot json\n{\"event\":\"track\",\"type\":null}\n{\"event\":\"track\",\"type\":\"midi\",\"instrument\":true}\n{\"event\":\"track\",\"type\":\"master\",\"instrument\":false}\n");
+        Assert.True(await FakeBridgeServer.WaitUntil(() => seen.Count == 4));
+        Assert.Equal(new TrackType?[] { TrackType.Midi, null, TrackType.MidiInstrument, TrackType.Master }, seen);
+        Assert.Equal("8", (await client.Hello()).ScriptVersion);
     }
 
     [Fact]

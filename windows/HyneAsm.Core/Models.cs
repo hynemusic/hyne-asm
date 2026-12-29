@@ -138,8 +138,9 @@ public sealed record Entry : IJsonOnDeserialized
     }
 }
 
-/// <summary>The kinds of track Live has; a category can open by itself on some of them.</summary>
-public enum TrackType { Audio, Midi, Group, Return, Master }
+/// <summary>The kinds of track Live has; a category can open by itself on some of them. <c>MidiInstrument</c>: a MIDI track
+/// that already has an instrument (<c>Midi</c> = one without).</summary>
+public enum TrackType { Audio, Midi, MidiInstrument, Group, Return, Master }
 
 public static class TrackTypeExtensions
 {
@@ -147,6 +148,7 @@ public static class TrackTypeExtensions
     {
         TrackType.Audio => Loc.T("Audio-Tracks", "Audio tracks"),
         TrackType.Midi => Loc.T("MIDI-Tracks", "MIDI tracks"),
+        TrackType.MidiInstrument => Loc.T("MIDI-Tracks mit Instrument", "MIDI tracks with an instrument"),
         TrackType.Group => Loc.T("Gruppen-Tracks", "Group tracks"),
         TrackType.Return => Loc.T("Return-Tracks", "Return tracks"),
         _ => Loc.T("Master/Main", "Master/Main"),

@@ -19,6 +19,14 @@ def track_type(song):
         return None
 
 
+def has_instrument(song):
+    """True when the selected track is a MIDI track with an instrument on it: only then does it put out audio."""
+    try:
+        return track_type(song) == "midi" and bool(song.view.selected_track.has_audio_output)
+    except Exception:
+        return False
+
+
 class TrackWatcher(object):
     """Turns the selected track into an event line, once per change."""
 
@@ -27,8 +35,8 @@ class TrackWatcher(object):
         self._last = None
 
     def poll(self):
-        now = track_type(self._song)
+        now = (track_type(self._song), has_instrument(self._song))
         if now == self._last:
             return None
         self._last = now
-        return {"event": "track", "type": now}
+        return {"event": "track", "type": now[0], "instrument": now[1]}

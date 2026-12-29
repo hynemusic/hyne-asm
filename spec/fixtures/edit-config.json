@@ -3916,6 +3916,113 @@
         ]
       },
       "name": "track types: one category each, several per category"
+    },
+    {
+      "expected": {
+        "categories": [
+          {
+            "entries": [],
+            "id": "NEW-1",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "entries": [],
+            "id": "NEW-2",
+            "isFavorites": false,
+            "name": "Instruments",
+            "trackTypes": [
+              "midi",
+              "midiInstrument"
+            ]
+          },
+          {
+            "entries": [],
+            "id": "NEW-3",
+            "isFavorites": false,
+            "name": "Effects"
+          }
+        ],
+        "results": [
+          null,
+          null,
+          1,
+          0,
+          null,
+          2,
+          1,
+          null,
+          0,
+          null,
+          1,
+          null,
+          null
+        ]
+      },
+      "input": {
+        "ops": [
+          {
+            "op": "categoryIndex",
+            "type": "midiInstrument"
+          },
+          {
+            "cat": 1,
+            "on": true,
+            "op": "setTrackType",
+            "type": "midi"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midi"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midiInstrument"
+          },
+          {
+            "cat": 2,
+            "on": true,
+            "op": "setTrackType",
+            "type": "midiInstrument"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midiInstrument"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midi"
+          },
+          {
+            "cat": 2,
+            "on": false,
+            "op": "setTrackType",
+            "type": "midiInstrument"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midiInstrument"
+          },
+          {
+            "cat": 1,
+            "on": true,
+            "op": "setTrackType",
+            "type": "midiInstrument"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midiInstrument"
+          },
+          {
+            "op": "hideCategories"
+          },
+          {
+            "op": "categoryIndex",
+            "type": "midiInstrument"
+          }
+        ]
+      },
+      "name": "track types: MIDI tracks with an instrument open Favorites unless chosen otherwise"
     }
   ]
 }
