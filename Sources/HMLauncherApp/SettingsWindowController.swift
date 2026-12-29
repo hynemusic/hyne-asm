@@ -42,7 +42,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 
-    private static var title: String { "HYNE ASM – " + Loc.t("Einstellungen", "Settings") }
+    static var title: String { "HYNE ASM – " + Loc.t("Einstellungen", "Settings") }
 
     /// Back to a menu-bar-only app, unless another window (the welcome window) is still open.
     func windowWillClose(_ notification: Notification) {

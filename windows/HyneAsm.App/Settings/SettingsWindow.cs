@@ -177,6 +177,9 @@ sealed class SettingsWindow : Window
         bottom.Children.Add(status);
         bottom.Children.Add(ThemePicker());
         bottom.Children.Add(LanguagePicker());
+        var version = UI.Text("Version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3), 12, Theme.TextTertiary);
+        version.Margin = new Thickness(2, 12, 0, 0);
+        bottom.Children.Add(version);
 
         var dock = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(bottom, Dock.Bottom);

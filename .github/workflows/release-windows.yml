@@ -43,7 +43,7 @@ jobs:
         run: |
           VERSION="${TAG#win-v}"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          # Under 1 MB: it uses the .NET Desktop Runtime, which the installer adds when it's missing.
+          # 2.5 MB: it uses the .NET Desktop Runtime, which the installer adds when it's missing.
           dotnet publish windows/HyneAsm.App/HyneAsm.App.csproj -c Release -r win-x64 --self-contained false \
             -p:PublishSingleFile=true -p:HM_VERSION="$VERSION" -o publish
 
@@ -67,17 +67,22 @@ jobs:
             --title "HYNE ASM for Windows $VERSION" --latest=false \
             --notes "Windows version. Download HYNE-ASM-Windows-Setup-$VERSION.exe, start it and click Install. If Microsoft's .NET Desktop Runtime is missing, the setup downloads and installs it (Windows asks once for admin rights). The first time, Windows may show \"Windows protected your PC\": click More info → Run anyway. To update, run the new setup."
 
-      # The README's Windows links point at one release (GitHub's "latest" link is the Mac app's): move them to this one.
+      # The README's Windows link points at one release (GitHub's "latest" link is the Mac app's): move it and its version.
       - name: Point the README at this release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch origin main
-          git checkout -B main origin/main
-          sed -i -E "s#releases/tag/win-v[0-9]+\.[0-9]+\.[0-9]+#releases/tag/$TAG#g" README.md
-          if git diff --quiet; then echo "README already points at $TAG"; exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "docs: Windows download links point at $TAG"
-          git push origin main
+          # The Mac and Windows releases may both be updating it: when the push is refused, start again from the newest main.
+          for try in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -f -B main origin/main
+            perl -pi -e 's#releases/tag/win-v\d+\.\d+\.\d+#releases/tag/$ENV{TAG}#g; s#(/\Q$ENV{TAG}\E\)\*\*) v\d+\.\d+\.\d+#$1 v$ENV{VERSION}#g' README.md
+            if git diff --quiet; then echo "README already names $TAG"; exit 0; fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "docs: Windows download links point at $TAG"
+            if git push origin main; then exit 0; fi
+            sleep 5
+          done
+          exit 1

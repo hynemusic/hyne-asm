@@ -255,11 +255,14 @@ public sealed partial record LauncherConfig
         .Where(e => !e.IsSeparator).ToList();
 
     /// <summary>The Favorites entry for this panel row, matched by the entry's resolved uri (VST3 and AU stay distinct).</summary>
-    public Entry? FavoriteEntry(PanelRow row, IReadOnlyList<PluginItem> items)
+    public Entry? FavoriteEntry(PanelRow row, IReadOnlyList<PluginItem> items) => FavoriteEntry(row, new EntryResolver.Index(items));
+
+    /// <summary>Asked whenever pads are drawn, so the app passes the index, never the plain list.</summary>
+    public Entry? FavoriteEntry(PanelRow row, EntryResolver.Index index)
     {
         if (row.FolderID != null) return null;
         return Categories.FirstOrDefault(c => c.IsFavorites)?.Entries.SelectMany(e => e.Children ?? new List<Entry> { e })
-            .FirstOrDefault(e => Text.Equal(e.Uri, row.Uri) || Text.Equal(EntryResolver.Resolve(e, items)?.Uri, row.Uri));
+            .FirstOrDefault(e => Text.Equal(e.Uri, row.Uri) || Text.Equal(index.Resolve(e)?.Uri, row.Uri));
     }
 
     // MARK: Helpers

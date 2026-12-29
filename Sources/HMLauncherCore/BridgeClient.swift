@@ -205,10 +205,13 @@ public actor BridgeClient {
 
     private func didReceive(_ data: Data?, complete: Bool, on conn: NWConnection) {
         guard conn === connection else { return }
+        // Only the new part can hold a line end: the plugin list arrives as one line of over a megabyte.
+        var searchFrom = buffer.endIndex
         if let data { buffer.append(data) }
-        while let nl = buffer.firstIndex(of: 0x0A) {
+        while let nl = buffer[searchFrom...].firstIndex(of: 0x0A) {
             let line = Data(buffer[buffer.startIndex..<nl])
             buffer = Data(buffer[buffer.index(after: nl)...])
+            searchFrom = buffer.startIndex
             if let id = (try? JSONDecoder().decode(IDOnly.self, from: line))?.id {
                 pending.removeValue(forKey: id)?.resume(returning: line)
             } else if let e = try? JSONDecoder().decode(EventLine.self, from: line), e.event == "track" {

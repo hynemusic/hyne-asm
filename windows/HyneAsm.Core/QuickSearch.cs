@@ -92,9 +92,11 @@ public sealed class QuickSearch
             .Select(x => new QuickResult(x.L.Row, x.L.Place))
             .ToList();
         var shown = new HashSet<string>(localHits.Select(h => h.Row.UsageKey), Text.Canonical);
-        var globalHits = index.GlobalHits(q, tags, shown, Uses).Select(r => new QuickResult(r, null));
+        var rule = SearchTuning.Rule(query, rules);
+        // Without a rule nothing is hidden or moved: no more hits than fit are needed.
+        var globalHits = index.GlobalHits(q, tags, shown, Uses, rule == null ? MaxResults : int.MaxValue).Select(r => new QuickResult(r, null));
         // The user's search rules: hidden results go, pinned ones lead (even if their name doesn't match).
-        var shaped = SearchTuning.Apply(localHits.Concat(globalHits).ToList(), r => r.Row.UsageKey, SearchTuning.Rule(query, rules), key =>
+        var shaped = SearchTuning.Apply(localHits.Concat(globalHits).ToList(), r => r.Row.UsageKey, rule, key =>
         {
             var l = local.FirstOrDefault(x => Text.Equal(x.Row.UsageKey, key));
             if (l != null) return new QuickResult(l.Row, l.Place);

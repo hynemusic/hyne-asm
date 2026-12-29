@@ -39,6 +39,7 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Settings: Shortcuts, keyboard overview, conflict warnings | ✅ | ✅ | own Live 12 Windows and Windows tables |
 | Settings: Behavior (layout, size, insert target, multi-track, hints, Stream Deck) | ✅ | ✅ | |
 | Settings: Shape Search | ✅ | ✅ | |
+| Settings: version number at the bottom of the sidebar | ✅ | ✅ | |
 | Settings: Stats | ✅ | ✅ | |
 | Undo in the settings | ✅ | ✅ | Ctrl+Z / Win+Z |
 | Live's own presets in search and Library, with a switch to hide them | ✅ | ✅ | needs Live script version 7; Windows UI not tried on a PC yet |

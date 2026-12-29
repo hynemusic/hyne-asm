@@ -2,9 +2,15 @@ import Foundation
 
 @MainActor
 public final class PluginCatalog: ObservableObject {
-    @Published public private(set) var items: [PluginItem] = [] { didSet { index = EntryResolver.Index(items) } }
-    /// Built once per plugin list; use it to resolve entries while drawing.
-    public private(set) var index = EntryResolver.Index([])
+    @Published public private(set) var items: [PluginItem] = [] { didSet { builtIndex = nil } }
+    /// Built once per plugin list, when first needed; use it to resolve entries while drawing.
+    public var index: EntryResolver.Index {
+        if let builtIndex { return builtIndex }
+        let index = EntryResolver.Index(items)
+        builtIndex = index
+        return index
+    }
+    private var builtIndex: EntryResolver.Index?
     private let cacheURL: URL
     private let client: BridgeClient
 

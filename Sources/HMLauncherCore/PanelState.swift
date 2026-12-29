@@ -154,8 +154,7 @@ public struct PanelState {
 
     /// Hits from every installed plugin (one row per plugin), plugins already shown left out.
     private func globalMatches(_ filter: String, excluding shown: Set<String>, limit: Int?, markGlobal: Bool) -> [PanelRow] {
-        let hits = search.globalHits(SearchMatcher.Prepared(filter), tags: SearchVocabulary.icons(for: filter), excluding: shown, uses: uses)
-        return Array(hits.prefix(limit ?? hits.count))
+        search.globalHits(SearchMatcher.Prepared(filter), tags: SearchVocabulary.icons(for: filter), excluding: shown, uses: uses, limit: limit ?? .max)
     }
 
     /// The plugins of a folder in the current category, for the side list that opens on hover.

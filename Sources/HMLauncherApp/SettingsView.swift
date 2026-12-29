@@ -19,6 +19,9 @@ struct SettingsView: View {
     @State private var renamingCategory: UUID?
     /// Grouping ~3,300 items costs ~30 ms; recompute only when items or search change, not on every redraw.
     @State private var groups: [PluginGroup] = []
+    /// The list `variants` and `preferred` (one item per plugin, its best format) were made from.
+    @State private var grouped: [PluginItem] = []
+    @State private var preferred: [PluginItem] = []
     @State private var variants: [String: PluginVariantGroup] = [:]
     /// Groups without the search filter: a selected folder always adds all of its plugins.
     @State private var allGroups: [String: PluginGroup] = [:]
@@ -309,11 +312,15 @@ struct SettingsView: View {
 
     /// One row per plugin (its best format); the other formats are kept for the badges and "Add as …".
     private func regroup(_ items: [PluginItem]) {
-        let collapsed = PluginVariants.collapse(items)
-        variants = Dictionary(collapsed.map { ($0.preferred.uri, $0) }, uniquingKeysWith: { a, _ in a })
-        groups = PluginGrouping.groups(collapsed.map(\.preferred), search: search)
+        if preferred.isEmpty || grouped != items {   // while searching only the filter changes
+            let collapsed = PluginVariants.collapse(items)
+            variants = Dictionary(collapsed.map { ($0.preferred.uri, $0) }, uniquingKeysWith: { a, _ in a })
+            preferred = collapsed.map(\.preferred)
+            grouped = items
+        }
+        groups = PluginGrouping.groups(preferred, search: search)
         if search.isEmpty || allGroups.isEmpty {
-            let all = search.isEmpty ? groups : PluginGrouping.groups(collapsed.map(\.preferred), search: "")
+            let all = search.isEmpty ? groups : PluginGrouping.groups(preferred, search: "")
             allGroups = Dictionary(all.map { ($0.title, $0) }, uniquingKeysWith: { a, _ in a })
         }
     }
@@ -447,9 +454,12 @@ struct SettingsView: View {
     /// (which only remembers the row as the start of a later range).
     private func browserClick(_ id: String) -> Bool {
         let flags = NSEvent.modifierFlags
-        if flags.contains(.shift), let anchor = browserAnchor, let a = browserOrder.firstIndex(of: anchor), let b = browserOrder.firstIndex(of: id) {
-            browserSel.formUnion(browserOrder[min(a, b)...max(a, b)])
-            return true
+        if flags.contains(.shift), let anchor = browserAnchor {
+            let order = browserOrder
+            if let a = order.firstIndex(of: anchor), let b = order.firstIndex(of: id) {
+                browserSel.formUnion(order[min(a, b)...max(a, b)])
+                return true
+            }
         }
         if flags.contains(.command) || flags.contains(.shift) {
             if browserSel.contains(id) { browserSel.remove(id) } else { browserSel.insert(id) }
@@ -464,11 +474,16 @@ struct SettingsView: View {
     /// The current selection as folders + plugins (a folder always brings all of its plugins).
     private func selection(of ids: Set<String>) -> BrowserSelection {
         var result = BrowserSelection()
-        let byURI = Dictionary(variants.values.map { ($0.preferred.uri, $0.preferred) }, uniquingKeysWith: { a, _ in a })
-        for id in browserOrder.filter(ids.contains) + ids.filter({ !browserOrder.contains($0) }).sorted() {
+        // Every folder row asks for its own (menu, drag badge) on each redraw: only a real selection needs the order.
+        var ordered = Array(ids)
+        if ids.count > 1 {
+            let drawn = browserOrder.filter(ids.contains)
+            ordered = drawn + ids.subtracting(drawn).sorted()
+        }
+        for id in ordered {
             if id.hasPrefix("g:"), let g = allGroups[String(id.dropFirst(2))] {
                 result.folders.append(.init(title: BrowserSection.displayTitle(g), items: g.items))
-            } else if id.hasPrefix("i:"), let item = byURI[String(id.dropFirst(2))] {
+            } else if id.hasPrefix("i:"), let item = variants[String(id.dropFirst(2))]?.preferred {
                 result.items.append(item)
             } else if id.hasPrefix("a:"), let kind = LiveActionKind(rawValue: String(id.dropFirst(2))) {
                 result.actions.append(LiveAction(kind: kind))

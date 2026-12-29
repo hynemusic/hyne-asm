@@ -268,10 +268,15 @@ public extension LauncherConfig {
 
 public extension LauncherConfig {
     /// The Favorites entry for this panel row, matched by the entry's resolved uri (VST3 and AU stay distinct).
-    func favoriteEntry(for row: PanelRow, items: [PluginItem]) -> Entry? {
+    /// Asked for every pad on every redraw, so it takes the index, never the plain list.
+    func favoriteEntry(for row: PanelRow, index: EntryResolver.Index) -> Entry? {
         guard row.folderID == nil else { return nil }
-        return categories.first(where: \.isFavorites)?.entries.flatMap { $0.children ?? [$0] }.first {
-            $0.uri == row.uri || EntryResolver.resolve($0, in: items)?.uri == row.uri
+        return categories.first(where: \.isFavorites)?.entries.lazy.flatMap { $0.children ?? [$0] }.first {
+            $0.uri == row.uri || index.resolve($0)?.uri == row.uri
         }
+    }
+
+    func favoriteEntry(for row: PanelRow, items: [PluginItem]) -> Entry? {
+        favoriteEntry(for: row, index: EntryResolver.Index(items))
     }
 }

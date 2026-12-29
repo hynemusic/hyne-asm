@@ -34,6 +34,29 @@ final class SearchIndexTests: XCTestCase {
         XCTAssertEqual(index.globalRow(forKey: index.usageKey["aau"]!)?.uri, "a3") // best format
         XCTAssertEqual(index.globalRows.first { $0.title == "Pro-Q 4" }?.iconID, "eq")
     }
+
+    /// The part that depends on the list alone is kept between builds: colours, NEW marks and a changed list still show.
+    func testKeptListFollowsEveryChange() {
+        var items = [PluginItem(uri: "a", name: "Alpha", source: .plugins, path: ["VST3", "Acme"]),
+                     PluginItem(uri: "b", name: "Beta", source: .plugins, path: ["VST3", "Other"])]
+        var config = LauncherConfig.makeDefault()
+        XCTAssertEqual(SearchIndex(items: items, config: config).globalRows.map(\.colorID), [nil, nil])
+        config.setColorRule("red", for: .vendor("Acme"))
+        let changed = SearchIndex(items: items, config: config, newURIs: ["b"])
+        XCTAssertEqual(changed.globalRows.map(\.colorID), ["red", nil])
+        XCTAssertEqual(changed.globalRows.map(\.isNew), [false, true])
+        XCTAssertEqual(SearchIndex(items: items, config: .makeDefault()).globalRows.map(\.isNew), [false, false])
+        items[1].name = "Aaron"
+        XCTAssertEqual(SearchIndex(items: items, config: config).globalRows.map(\.title), ["Aaron", "Alpha"])
+    }
+
+    /// Accents typed composed or decomposed, and letters outside the fast path.
+    func testAccentsMatchInEitherForm() {
+        XCTAssertEqual(SearchMatcher.score("U\u{308}ber Verb", "\u{fc}ber"), 100)
+        XCTAssertEqual(SearchMatcher.score("\u{dc}ber Verb", "u\u{308}ber v"), 100)
+        XCTAssertNil(SearchMatcher.score("Uber", "\u{fc}ber"))
+        XCTAssertEqual(SearchMatcher.score("日本 Synth", "synth"), 70 + 10)
+    }
 }
 
 final class SearchIndexAlternativesTests: XCTestCase {

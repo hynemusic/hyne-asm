@@ -218,11 +218,8 @@ public sealed class PanelState
     int Uses(PanelRow row) => usage.TryGetValue(row.UsageKey, out var n) ? n : 0;
 
     /// <summary>Hits from every installed plugin (one row per plugin), plugins already shown left out.</summary>
-    List<PanelRow> GlobalMatches(string filter, HashSet<string> shown, int? limit)
-    {
-        var hits = search.GlobalHits(new SearchMatcher.Prepared(filter), SearchVocabulary.Icons(filter), shown, Uses);
-        return (limit is { } n ? hits.Take(n) : hits).ToList();
-    }
+    List<PanelRow> GlobalMatches(string filter, HashSet<string> shown, int? limit) =>
+        search.GlobalHits(new SearchMatcher.Prepared(filter), SearchVocabulary.Icons(filter), shown, Uses, limit ?? int.MaxValue);
 
     /// <summary>The plugins of a folder in the current category, for the side list that opens on hover.</summary>
     public List<PanelRow> FolderRows(Guid folderID) =>

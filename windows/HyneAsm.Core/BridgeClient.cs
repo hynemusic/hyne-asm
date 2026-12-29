@@ -125,7 +125,7 @@ public sealed class BridgeClient : IDisposable
     public async Task<List<PluginItem>> ListItems(bool refresh = false)
     {
         var line = await Request(w => { w.WriteString("cmd", "list"); w.WriteBoolean("refresh", refresh); }, ListTimeout).ConfigureAwait(false);
-        return BridgeProtocol.Decode(line, BridgeProtocol.Items);
+        return BridgeProtocol.DecodeItems(line);
     }
 
     /// <summary>The presets that ship with Live (script version 7 and later). Live reads them in small steps while it keeps
@@ -133,7 +133,7 @@ public sealed class BridgeClient : IDisposable
     public async Task<List<PluginItem>> ListLivePresets(bool refresh = false)
     {
         var line = await Request(w => { w.WriteString("cmd", "live_presets"); w.WriteBoolean("refresh", refresh); }, DefaultLivePresetsTimeout).ConfigureAwait(false);
-        return BridgeProtocol.Decode(line, BridgeProtocol.Items);
+        return BridgeProtocol.DecodeItems(line);
     }
 
     /// <summary>One item or a chain, loaded in order where the options say.</summary>
@@ -256,18 +256,21 @@ public sealed class BridgeClient : IDisposable
                 conn.Stream = conn.Client.GetStream();
             }
             SetConnected(true, conn);
-            var buffer = new List<byte>();
-            var chunk = new byte[65536];
+            var buffer = new byte[65536];
+            var used = 0;
             while (true)
             {
-                var n = await conn.Stream.ReadAsync(chunk, conn.Cancel.Token).ConfigureAwait(false);
+                if (used == buffer.Length) Array.Resize(ref buffer, buffer.Length * 2);
+                var n = await conn.Stream.ReadAsync(buffer.AsMemory(used), conn.Cancel.Token).ConfigureAwait(false);
                 if (n == 0) break;
-                buffer.AddRange(chunk.AsSpan(0, n).ToArray());
+                // Only the new part can hold a line end: the plugin list arrives as one line of over a megabyte.
+                int start = 0, from = used;
+                used += n;
                 int nl;
-                while ((nl = buffer.IndexOf(0x0A)) >= 0)
+                while ((nl = Array.IndexOf(buffer, (byte)0x0A, from, used - from)) >= 0)
                 {
-                    var line = buffer.GetRange(0, nl).ToArray();
-                    buffer.RemoveRange(0, nl + 1);
+                    var line = buffer[start..nl];
+                    start = from = nl + 1;
                     if (BridgeProtocol.ReplyID(line) is not { } id)
                     {
                         if (!BridgeProtocol.IsTrackEvent(line, out var type)) continue;
@@ -283,6 +286,10 @@ public sealed class BridgeClient : IDisposable
                     }
                     waiting.TrySetResult(line);
                 }
+                if (start == 0) continue;
+                used -= start;
+                if (used == 0 && buffer.Length > 65536) buffer = new byte[65536];   // the list came through
+                else Buffer.BlockCopy(buffer, start, buffer, 0, used);
             }
         }
         catch (Exception e) when (e is IOException or SocketException or OperationCanceledException or ObjectDisposedException) { }
@@ -395,18 +402,20 @@ internal static class BridgeProtocol
     /// (a result that can't be read fails even when ok is false), then ok / error, then a missing result.</summary>
     public static T Decode<T>(byte[] line, Func<JsonElement, T> result) => Decode(line, result, optional: false)!;
 
+    /// <summary>A plugin list: thousands of items without a single snake_case key, so it is read as it is.</summary>
+    public static List<PluginItem> DecodeItems(byte[] line) => Decode(line, Items, optional: false, convertKeys: false)!;
+
     /// <summary>For replies without a result (<c>Empty</c> in Swift, which reads from any JSON value).</summary>
     public static void DecodeEmpty(byte[] line) => Decode(line, _ => true, optional: true);
 
-    static T? Decode<T>(byte[] line, Func<JsonElement, T> result, bool optional)
+    static T? Decode<T>(byte[] line, Func<JsonElement, T> result, bool optional, bool convertKeys = true)
     {
         T? value = default;
         bool hasValue, ok;
         string? error;
         try
         {
-            var node = ConvertKeys(JsonNode.Parse(line));
-            using var doc = JsonDocument.Parse(node?.ToJsonString() ?? "null");
+            using var doc = convertKeys ? JsonDocument.Parse(ConvertKeys(JsonNode.Parse(line))?.ToJsonString() ?? "null") : JsonDocument.Parse(line);
             var env = doc.RootElement;
             if (env.ValueKind != JsonValueKind.Object) throw new JsonException("reply is not an object");
             if (!env.TryGetProperty("ok", out var okValue) || okValue.ValueKind is not (JsonValueKind.True or JsonValueKind.False))

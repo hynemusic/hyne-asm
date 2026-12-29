@@ -31,7 +31,7 @@ surface (Input/Output: None).
 ## Build from source (Windows)
 
 Needs the .NET 8 SDK. The app compiles on macOS and Linux too, but only runs on Windows. It uses the .NET Desktop
-Runtime installed on the PC, so the exe stays under 1 MB; `windows/installer/HyneAsm.iss` (Inno Setup) wraps it in the
+Runtime installed on the PC, so the exe stays small (2.5 MB, precompiled for a fast start); `windows/installer/HyneAsm.iss` (Inno Setup) wraps it in the
 setup, which adds the runtime when it's missing.
 
 ```bash

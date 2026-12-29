@@ -150,8 +150,24 @@ public struct LESMatcher {
         self.items = items.filter { $0.source != .livePresets }.map { ($0, Self.normalize($0.name)) }
     }
 
+    /// Lowercase, one space between words, none around them.
     static func normalize(_ s: String) -> String {
-        s.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        var s = s
+        let ascii = s.withUTF8 { bytes -> String? in  // nearly every name; many times faster
+            guard bytes.allSatisfy({ $0 < 0x80 }) else { return nil }
+            return String(unsafeUninitializedCapacity: bytes.count) { out in
+                var n = 0
+                var gap = false
+                for c in bytes {
+                    if c == 0x20 || (0x09...0x0D).contains(c) { gap = n > 0; continue }
+                    if gap { out[n] = 0x20; n += 1; gap = false }
+                    out[n] = (65...90).contains(c) ? c + 32 : c
+                    n += 1
+                }
+                return n
+            }
+        }
+        return ascii ?? s.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     /// Query matches score 100 exact / 90 exact ignoring spaces & punctuation / 85 prefix / 75 contains / 60 all words;

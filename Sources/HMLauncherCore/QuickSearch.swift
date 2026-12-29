@@ -83,9 +83,11 @@ public struct QuickSearch {
             }
             .map { QuickResult(row: $0.0.row, place: $0.0.place) }
         let shown = Set(localHits.map(\.row.usageKey))
-        let globalHits = index.globalHits(q, tags: tags, excluding: shown, uses: uses).map { QuickResult(row: $0, place: nil) }
+        let rule = SearchTuning.rule(for: query, in: rules)
+        // Without a rule nothing is hidden or moved: no more hits than fit are needed.
+        let globalHits = index.globalHits(q, tags: tags, excluding: shown, uses: uses, limit: rule == nil ? Self.maxResults : .max).map { QuickResult(row: $0, place: nil) }
         // The user's search rules: hidden results go, pinned ones lead (even if their name doesn't match).
-        let shaped = SearchTuning.apply(localHits + globalHits, key: \.row.usageKey, rule: SearchTuning.rule(for: query, in: rules)) { key in
+        let shaped = SearchTuning.apply(localHits + globalHits, key: \.row.usageKey, rule: rule) { key in
             if let l = local.first(where: { $0.row.usageKey == key }) { return QuickResult(row: l.row, place: l.place) }
             return index.globalRow(forKey: key).map { QuickResult(row: $0, place: nil) }
         }

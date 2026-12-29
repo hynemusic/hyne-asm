@@ -139,8 +139,16 @@ struct SettingsSidebar: View {
             }
             .controlSize(.small)
             .tooltip(Loc.t("Sprache", "Language"))
+            if let version = Self.version {
+                Text("Version \(version)")
+                    .font(DS.Font.caption).foregroundColor(DS.textTertiary)
+                    .textSelection(.enabled)   // to copy into a bug report
+            }
         }
     }
+
+    /// Nil when the app runs outside its bundle (development).
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
 }
 
 /// Sidebar button showing the current theme; opens previews of all themes.

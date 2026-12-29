@@ -21,6 +21,10 @@ public static class SearchMatcher
         /// <summary>The words as UTF-8 in the form they were typed or listed (Swift's typo check compares bytes,
         /// so a decomposed name only matches a decomposed query there).</summary>
         internal readonly byte[][] WordBytes;
+        /// <summary>Plain ASCII: the letters in <see cref="Compact"/> and the first letters of the words, a bit each. They rule
+        /// out most names without looking at them.</summary>
+        internal readonly bool IsPlain;
+        internal readonly ulong Letters, Firsts;
 
         public Prepared(string text)
         {
@@ -30,7 +34,14 @@ public static class SearchMatcher
             var raw = RawWords(text);
             Words = raw.Select(Text.Nfc).ToArray();
             WordBytes = raw.Select(w => Encoding.UTF8.GetBytes(w)).ToArray();
+            IsPlain = Text.IsAscii(text) && Text.IsAscii(Lower);
+            if (!IsPlain) return;
+            foreach (var c in Compact) Letters |= Bit(c);
+            foreach (var w in Words) Firsts |= Bit(w[0]);
         }
+
+        /// <summary>For ASCII letters and digits, all that <see cref="Compact"/> and the words hold.</summary>
+        static ulong Bit(char c) => 1UL << (c >= 'a' ? c - 'a' : c - '0' + 26);
     }
 
     public static int? Score(string name, string query) => Score(new Prepared(name), new Prepared(query));
@@ -39,15 +50,46 @@ public static class SearchMatcher
     {
         var q = query.TrimmedLower;
         if (q.Length == 0 || query.Compact.Length == 0) return 0;
-        if (HasPrefix(name.Lower, q)) return 100;
-        if (HasPrefix(name.Compact, query.Compact)) return 90;
-        if (PrefixesInOrder(query.Words, name.Words))
-            return query.Words.Length > 0 && name.Words.Length > 0 && HasPrefix(name.Words[0], query.Words[0]) ? 85 : 80;
-        if (query.Words.All(w => name.Words.Any(n => HasPrefix(n, w)))) return 70;
-        if (Contains(name.Compact, query.Compact)) return 60;
-        if (query.Words.All(w => Contains(name.Compact, w))) return 50;
-        if (TypoMatch(query.WordBytes, name.WordBytes)) return TypoScore;
-        return null;
+        // Every match below needs all typed letters in the name, or every typed word's first letter at a word start.
+        var plain = name.IsPlain && query.IsPlain;
+        var hasLetters = !plain || (query.Letters & ~name.Letters) == 0;
+        var hasFirsts = !plain || (query.Firsts & ~name.Firsts) == 0;
+        if (!hasLetters && !hasFirsts) return null;
+        if (hasLetters)
+        {
+            if (HasPrefix(name.Lower, q)) return 100;
+            if (HasPrefix(name.Compact, query.Compact)) return 90;
+        }
+        if (hasFirsts)
+        {
+            if (PrefixesInOrder(query.Words, name.Words))
+                return query.Words.Length > 0 && name.Words.Length > 0 && HasPrefix(name.Words[0], query.Words[0]) ? 85 : 80;
+            if (AllStartAWord(query.Words, name.Words)) return 70;
+        }
+        if (hasLetters)
+        {
+            if (Contains(name.Compact, query.Compact)) return 60;
+            if (AllInside(query.Words, name.Compact)) return 50;
+        }
+        return hasFirsts && TypoMatch(query.WordBytes, name.WordBytes) ? TypoScore : null;
+    }
+
+    static bool AllStartAWord(string[] words, string[] name)
+    {
+        foreach (var w in words) if (!AnyStartsWith(name, w)) return false;
+        return true;
+    }
+
+    static bool AnyStartsWith(string[] words, string w)
+    {
+        foreach (var n in words) if (HasPrefix(n, w)) return true;
+        return false;
+    }
+
+    static bool AllInside(string[] words, string compact)
+    {
+        foreach (var w in words) if (!Contains(compact, w)) return false;
+        return true;
     }
 
     /// <summary>Score of a match with a typo — below every exact match, above a tag match.</summary>
@@ -63,12 +105,14 @@ public static class SearchMatcher
     static bool VendorMatch(Prepared name, Prepared query, Prepared vendor)
     {
         if (Text.Count(query.Compact) >= 2 && HasPrefix(vendor.Compact, query.Compact)) return true;
+        // Every word below has to start a word of the name or the manufacturer.
+        if (name.IsPlain && query.IsPlain && vendor.IsPlain && (query.Firsts & ~(name.Firsts | vendor.Firsts)) != 0) return false;
         var hit = false;
         foreach (var w in query.Words)
         {
-            if (Text.Count(w) >= 2 && (HasPrefix(vendor.Compact, w) || vendor.Words.Any(v => HasPrefix(v, w)))) { hit = true; continue; }
+            if (Text.Count(w) >= 2 && (HasPrefix(vendor.Compact, w) || AnyStartsWith(vendor.Words, w))) { hit = true; continue; }
             if (vendor.Words.Contains(w)) continue;   // the "u" of "u-he"
-            if (!name.Words.Any(n => HasPrefix(n, w)) && !HasPrefix(name.Compact, w)) return false;
+            if (!AnyStartsWith(name.Words, w) && !HasPrefix(name.Compact, w)) return false;
         }
         return hit;
     }
@@ -86,10 +130,14 @@ public static class SearchMatcher
     /// Typos in the first letter are not forgiven: that keeps the check cheap for 20,000 names.</summary>
     internal static bool TypoMatch(byte[][] query, byte[][] name)
     {
-        if (query.Length == 0 || !query.Any(w => w.Length >= 4)) return false;
+        var isLong = false;
+        foreach (var w in query) isLong |= w.Length >= 4;
+        if (!isLong) return false;
         foreach (var w in query)
         {
-            if (name.Any(n => n.AsSpan().StartsWith(w))) continue;   // exact: no distance needed
+            var exact = false;
+            foreach (var n in name) if (n.AsSpan().StartsWith(w)) { exact = true; break; }
+            if (exact) continue;   // no distance needed
             // Short words and numbers must match exactly ("Pro-Q 4" is not "Pro-Q 3").
             if (w.Length < 4 || !w.Any(b => b is >= 97 and <= 122)) return false;
             var allowed = w.Length >= 7 ? 2 : 1;
@@ -157,6 +205,17 @@ public static class SearchMatcher
     /// <summary>Letters, marks and numbers only (Swift <c>CharacterSet.alphanumerics</c>, scalar by scalar).</summary>
     internal static string Compact(string s)
     {
+        if (Text.IsAscii(s))
+        {
+            var kept = 0;
+            foreach (var c in s) if (char.IsAsciiLetterOrDigit(c)) kept++;
+            if (kept == s.Length) return s;
+            return string.Create(kept, s, static (span, all) =>
+            {
+                var i = 0;
+                foreach (var c in all) if (char.IsAsciiLetterOrDigit(c)) span[i++] = c;
+            });
+        }
         var sb = new StringBuilder(s.Length);
         foreach (var r in s.EnumerateRunes())
         {
@@ -181,6 +240,21 @@ public static class SearchMatcher
     static List<string> RawWords(string s)
     {
         var result = new List<string>();
+        if (Text.IsAscii(s))
+        {
+            var start = -1;   // of the word being read
+            for (var i = 0; i <= s.Length; i++)
+            {
+                var inWord = i < s.Length && char.IsAsciiLetterOrDigit(s[i]);
+                if (start >= 0 && (!inWord || (char.IsAsciiLetterUpper(s[i]) && char.IsAsciiLetterLower(s[i - 1]))))
+                {
+                    result.Add(s[start..i].ToLowerInvariant());
+                    start = -1;
+                }
+                if (inWord && start < 0) start = i;
+            }
+            return result;
+        }
         var current = new StringBuilder();
         string? previous = null;
         foreach (var ch in Text.Characters(s))

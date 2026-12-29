@@ -50,7 +50,7 @@ public enum SearchTuning {
     }
 
     public static func normalize(_ query: String) -> String {
-        query.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        LESMatcher.normalize(query)
     }
 
     /// The rule for a typed search: the longest rule query the search starts with.

@@ -70,23 +70,30 @@ public static class PluginVariants
     public static List<PluginVariantGroup> Collapse(IReadOnlyList<PluginItem> items)
     {
         var keys = new Keys(items);
-        var order = new List<string>();
-        var byKey = new Dictionary<string, List<PluginItem>>(Text.Canonical);
-        foreach (var item in items)
+        return Collapse(items, items.Select(keys.Key).ToList()).ConvertAll(g => g.Group);
+    }
+
+    /// <summary>The same with every item's key already worked out; each group comes with its key.</summary>
+    internal static List<(string Key, PluginVariantGroup Group)> Collapse(IReadOnlyList<PluginItem> items, IReadOnlyList<string> keys)
+    {
+        var place = new Dictionary<string, int>(items.Count, Text.Canonical);
+        var groups = new List<(string Key, List<PluginItem> Items)>(items.Count);
+        for (var i = 0; i < items.Count; i++)
         {
-            var k = keys.Key(item);
-            if (!byKey.TryGetValue(k, out var list)) { order.Add(k); byKey[k] = list = new(); }
-            list.Add(item);
+            if (place.TryGetValue(keys[i], out var at)) { groups[at].Items.Add(items[i]); continue; }
+            place[keys[i]] = groups.Count;
+            groups.Add((keys[i], new List<PluginItem>(1) { items[i] }));
         }
-        return order.Select(k =>
+        return groups.ConvertAll(g =>
         {
+            if (g.Items.Count == 1) return (g.Key, new PluginVariantGroup(g.Items));
             // Stereo before mono, then VST3 → AU → VST2; one item per format and channel version.
             var seen = new HashSet<string>(Text.Canonical);
-            var variants = byKey[k].OrderBy(ChannelRank).ThenBy(Rank)
+            var variants = g.Items.OrderBy(ChannelRank).ThenBy(Rank)
                 .Where(v => seen.Add(PluginGrouping.FormatLabel(v) + "|" + (Channel(v.Name).Label ?? "")))
                 .ToList();
-            return new PluginVariantGroup(variants);
-        }).ToList();
+            return (g.Key, new PluginVariantGroup(variants));
+        });
     }
 
     static readonly (string Suffix, string Label)[] Suffixes =
@@ -100,6 +107,8 @@ public static class PluginVariants
     /// ("Reel ADT Live" keeps "Live": that is a different plugin, not a channel version.)</summary>
     public static (string Base, string? Label) Channel(string name)
     {
+        // No space, and not the "o" or ")" every label ends in: most names are done with a look at both ends.
+        if (name.Length > 0 && IsPlainEnd(name[0]) && IsPlainEnd(name[^1])) return (name, null);
         var trimmed = Text.TrimWhitespaces(name);
         var lower = Text.Normalize(trimmed);
         foreach (var (suffix, label) in Suffixes)   // ASCII suffixes: ordinal on the NFC form, then a Character boundary
@@ -116,6 +125,8 @@ public static class PluginVariants
         }
         return (trimmed, null);
     }
+
+    static bool IsPlainEnd(char c) => c is < '\u0080' and not (' ' or '\t' or 'o' or 'O' or ')');
 
     /// <summary>"VST3 · Mono" — names one version in menus.</summary>
     public static string Label(PluginItem item) =>

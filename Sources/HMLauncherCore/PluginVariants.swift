@@ -44,23 +44,31 @@ public enum PluginVariants {
     /// Groups in first-seen order; within a group one item per format, best format first.
     public static func collapse(_ items: [PluginItem]) -> [PluginVariantGroup] {
         let keys = Keys(items)
-        var order: [String] = []
-        var byKey: [String: [PluginItem]] = [:]
-        for item in items {
-            let k = keys.key(item)
-            if byKey[k] == nil { order.append(k) }
-            byKey[k, default: []].append(item)
+        return collapse(items, keys: items.map(keys.key)).map(\.group)
+    }
+
+    /// The same with every item's key already worked out; each group comes with its key.
+    static func collapse(_ items: [PluginItem], keys: [String]) -> [(key: String, group: PluginVariantGroup)] {
+        var place: [String: Int] = [:]
+        place.reserveCapacity(items.count)
+        var groups: [(key: String, items: [PluginItem])] = []
+        groups.reserveCapacity(items.count)
+        for (item, k) in zip(items, keys) {
+            if let i = place[k] { groups[i].items.append(item) } else {
+                place[k] = groups.count
+                groups.append((k, [item]))
+            }
         }
-        return order.map { k in
+        return groups.map { key, items in
+            guard items.count > 1 else { return (key, PluginVariantGroup(variants: items)) }
             // Stereo before mono, then VST3 → AU → VST2; one item per format and channel version.
             var seen = Set<String>()
-            let variants = byKey[k]!
-                .sorted { a, b in
-                    let (ca, cb) = (channelRank(a), channelRank(b))
-                    return ca != cb ? ca < cb : rank(a) < rank(b)
-                }
-                .filter { seen.insert(PluginGrouping.formatLabel($0) + "|" + (channel($0.name).label ?? "")).inserted }
-            return PluginVariantGroup(variants: variants)
+            let ranked: [(item: PluginItem, rank: Int)] = items.map { ($0, channelRank($0) * 10 + rank($0)) }
+            let variants = ranked.sorted { $0.rank < $1.rank }.map(\.item).filter { item in
+                let version = PluginGrouping.formatLabel(item) + "|" + (channel(item.name).label ?? "")
+                return seen.insert(version).inserted
+            }
+            return (key, PluginVariantGroup(variants: variants))
         }
     }
 
@@ -68,6 +76,7 @@ public enum PluginVariants {
     /// "Abbey Road Studio 3 (6->2)". Returns the name without that suffix and the version's label.
     /// ("Reel ADT Live" keeps "Live": that is a different plugin, not a channel version.)
     public static func channel(_ name: String) -> (base: String, label: String?) {
+        if let first = name.utf8.first, let last = name.utf8.last, isPlainEnd(first), isPlainEnd(last) { return (name, nil) }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let lower = trimmed.lowercased()
         let suffixes: [(String, String)] = [(" mono/stereo", "Mono/Stereo"), (" stereo", "Stereo"), (" mono", "Mono"),
@@ -85,6 +94,9 @@ public enum PluginVariants {
         }
         return (trimmed, nil)
     }
+
+    /// No space, and not the "o" or ")" every label ends in: most names are done with a look at both ends.
+    private static func isPlainEnd(_ b: UInt8) -> Bool { b < 0x80 && b != 0x20 && b != 0x09 && b != 0x6F && b != 0x4F && b != 0x29 }
 
     /// "VST3 · Mono" — names one version in menus.
     public static func label(_ item: PluginItem) -> String {

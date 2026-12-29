@@ -372,12 +372,12 @@ final class PanelWindowController {
     }
 
     private func isFavorite(_ row: PanelRow) -> Bool {
-        model.config.favoriteEntry(for: row, items: model.catalog.items) != nil
+        model.config.favoriteEntry(for: row, index: model.catalog.index) != nil
     }
 
     private func toggleFavorite(_ row: PanelRow) {
         let favID = model.config.favoritesID
-        if let entry = model.config.favoriteEntry(for: row, items: model.catalog.items) {
+        if let entry = model.config.favoriteEntry(for: row, index: model.catalog.index) {
             model.config.removeEntry(entry.id, from: favID)
         } else {
             model.config.addEntry(PluginItem(uri: row.uri, name: row.name, source: row.source, path: row.path), to: favID)

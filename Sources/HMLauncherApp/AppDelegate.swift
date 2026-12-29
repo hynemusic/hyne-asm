@@ -53,6 +53,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.onChange = { [weak self] liveFront in if !liveFront { self?.panel.hide(); self?.quickSearch.hide() } }
 
         model.start()
+        #if DEBUG
+        if Dev.env("HM_BENCH") != nil { runBenchmark(); return } // before asking for Accessibility
+        #endif
         startEventTap()
         // Stream Deck & co.: the local HTTP endpoint follows its Behavior switch.
         streamDeck.onCommand = { [weak self] in self?.perform($0) }

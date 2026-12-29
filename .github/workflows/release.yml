@@ -79,6 +79,22 @@ jobs:
           gh release create "$TAG" "build/HYNE-ASM-$VERSION.dmg" "build/HYNE-ASM-$VERSION.dmg.sha256" \
             --title "HYNE ASM $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
 
+      - name: Name this version in the README
+        run: |
+          # The Mac and Windows releases may both be updating it: when the push is refused, start again from the newest main.
+          for try in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -f -B main origin/main
+            perl -pi -e 's#(/releases/latest\)\*\*) v\d+\.\d+\.\d+#$1 v$ENV{VERSION}#g' README.md
+            if git diff --quiet; then echo "README already names $TAG"; exit 0; fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "docs: Mac download is $VERSION"
+            if git push origin main; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
       - name: Remove the temporary keychain
         if: always()
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

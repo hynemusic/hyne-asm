@@ -86,7 +86,7 @@ public enum PluginGrouping {
     /// Manufacturer folders that VST3/AU plugins live in.
     static func knownVendors(_ items: [PluginItem]) -> [String] {
         let names = Set(items.filter { $0.source == .plugins && formatRank($0) < 2 && $0.path.count > 1 }.map { $0.path[1] })
-        return names.sorted { $0.count > $1.count } // longest first
+        return names.map { ($0, $0.count) }.sorted { $0.1 > $1.1 }.map(\.0) // longest first
     }
 
     /// VST3/AU: the folder below the format. VST2 has no manufacturer folder → name prefix ("FabFilter Pro-L 2").

@@ -346,19 +346,59 @@ struct ConflictBadge: View {
 /// text field). A drawn bar in the accent colour that blinks like macOS's caret; it stays solid with Reduce Motion.
 struct TextCaret: View {
     let height: CGFloat
-    @State private var visible = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 1)
-            .fill(Color.accent)
+        CaretBar(color: NSColor(Color.accent), blinks: !reduceMotion)
             .frame(width: 2, height: height)
-            .opacity(visible ? 1 : 0)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.5).delay(0.35).repeatForever(autoreverses: true)) { visible = false }
-            }
             .accessibilityHidden(true)
+    }
+}
+
+/// The bar blinks as a Core Animation layer: a SwiftUI animation that never ends would redraw its window all the
+/// time, even while the window is hidden (15 % of a CPU core, day and night).
+private struct CaretBar: NSViewRepresentable {
+    let color: NSColor
+    let blinks: Bool
+
+    func makeNSView(context: Context) -> CaretView { CaretView() }
+
+    func updateNSView(_ view: CaretView, context: Context) {
+        view.layer?.backgroundColor = color.cgColor
+        view.blinks = blinks
+    }
+
+    final class CaretView: NSView {
+        var blinks = false { didSet { if blinks != oldValue { restart() } } }
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            layer?.cornerRadius = 1
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        /// Clicks belong to the text around the cursor.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            restart()
+        }
+
+        private func restart() {
+            layer?.removeAnimation(forKey: "blink")
+            guard blinks, window != nil else { return }
+            let blink = CAKeyframeAnimation(keyPath: "opacity")
+            blink.values = [1, 1, 0, 0, 1]
+            blink.keyTimes = [0, 0.2, 0.5, 0.7, 1]
+            blink.duration = 1.7
+            blink.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 4)
+            blink.repeatCount = .infinity
+            blink.isRemovedOnCompletion = false
+            layer?.add(blink, forKey: "blink")
+        }
     }
 }
 

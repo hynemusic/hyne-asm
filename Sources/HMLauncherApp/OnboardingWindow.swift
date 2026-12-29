@@ -47,6 +47,8 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         if NSApp.windows.filter({ $0.isVisible && $0 !== window && $0.styleMask.contains(.titled) }).isEmpty {
             NSApp.setActivationPolicy(.accessory)
         }
+        // Its views check permissions and the connection every second: let them go with the window.
+        if notification.object as? NSWindow === window { window = nil }
     }
 }
 

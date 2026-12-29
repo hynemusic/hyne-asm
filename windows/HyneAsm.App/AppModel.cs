@@ -269,12 +269,12 @@ sealed class AppModel
     public void ToggleFavorite(PanelRow row)
     {
         var fav = Config.FavoritesID;
-        if (Config.FavoriteEntry(row, Catalog.Items) is { } entry) Config.RemoveEntry(entry.Id, fav);
+        if (Config.FavoriteEntry(row, Catalog.Index) is { } entry) Config.RemoveEntry(entry.Id, fav);
         else Config.AddEntry(new PluginItem(row.Uri, row.Name, row.Source, row.Path), fav);
         ConfigChanged();
     }
 
-    public bool IsFavorite(PanelRow row) => Config.FavoriteEntry(row, Catalog.Items) != null;
+    public bool IsFavorite(PanelRow row) => Config.FavoriteEntry(row, Catalog.Index) != null;
 
     public void AddToCategory(PanelRow row, Guid category)
     {

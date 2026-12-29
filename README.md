@@ -9,8 +9,8 @@ Insert plugins, presets and Live commands in seconds. Free and open source, for 
 
 | | Download | You need |
 |---|---|---|
-| **Mac** | **[HYNE ASM for Mac (.dmg)](https://github.com/hynemusic/hyne-asm/releases/latest)** | macOS 13 or later, Ableton Live 12 |
-| **Windows** | **[HYNE ASM for Windows (.exe)](https://github.com/hynemusic/hyne-asm/releases/tag/win-v1.3.5)** | Windows 10 or 11 (64-bit), Ableton Live 12 |
+| **Mac** | **[HYNE ASM for Mac (.dmg)](https://github.com/hynemusic/hyne-asm/releases/latest)** v1.3.5 | macOS 13 or later, Ableton Live 12 |
+| **Windows** | **[HYNE ASM for Windows (.exe)](https://github.com/hynemusic/hyne-asm/releases/tag/win-v1.3.5)** v1.3.5 | Windows 10 or 11 (64-bit), Ableton Live 12 |
 
 ## What it does
 
@@ -89,6 +89,12 @@ I want to shape the app further with you <3
 `Remote Scripts`.
 
 ## Changelog
+
+### 1.3.6
+
+- **Much lighter:** on the Mac, the app needs almost no processor time while it waits in the background.
+- **Faster:** searching, typing in the panel and opening the settings.
+- **Version number** at the bottom left of the settings.
 
 ### 1.3.5
 

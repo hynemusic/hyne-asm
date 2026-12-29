@@ -61,8 +61,10 @@ public enum Popularity {
         ("spire", 74), ("sylenth", 76), ("nexus", 74), ("keyscape", 74), ("addictivedrums", 72),
     ]
 
+    private static let lowered = table.map { ($0.0.lowercased(), $0.1) }
+
     public static func score(_ name: String) -> Int {
         let compact = SearchMatcher.compact(name.lowercased())
-        return table.first { compact.hasPrefix($0.0.lowercased()) }?.1 ?? 0
+        return lowered.first { compact.hasPrefix($0.0) }?.1 ?? 0
     }
 }
