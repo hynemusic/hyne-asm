@@ -9,7 +9,7 @@ Insert plugins, presets and Live commands in seconds. Free and open source, for 
 
 | | Download | You need |
 |---|---|---|
-| **Mac** | **[HYNE ASM for Mac (.dmg)](https://github.com/hynemusic/hyne-asm/releases/latest)** v1.3.6 | macOS 13 or later, Ableton Live 12 |
+| **Mac** | **[HYNE ASM for Mac (.dmg)](https://github.com/hynemusic/hyne-asm/releases/latest)** v1.3.7 | macOS 13 or later, Ableton Live 12 |
 | **Windows** | **[HYNE ASM for Windows (.exe)](https://github.com/hynemusic/hyne-asm/releases/tag/win-v1.3.7)** v1.3.7 | Windows 10 or 11 (64-bit), Ableton Live 12 |
 
 ## What it does
