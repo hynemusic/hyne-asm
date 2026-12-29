@@ -70,8 +70,8 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
           **Download:** \`HYNE-ASM-$VERSION.dmg\` below. Open it and drag the app into Applications.
 
-          First launch: macOS asks you to allow the app once ("Open Anyway"). Step by step, in German and English:
-          https://github.com/${{ github.repository }}#installieren-deutsch
+          First launch: macOS asks you to allow the app once ("Open Anyway"). Step by step:
+          https://github.com/${{ github.repository }}#install
 
           Built and signed by GitHub Actions from this exact commit (${{ github.sha }}):
           ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
