@@ -90,9 +90,9 @@ I want to shape the app further with you <3
 
 ## Changelog
 
-### Coming next
+### 1.3.5
 
-Not released yet. After this update, install the Live script again (HYNE ASM menu → **Install Live Script …**) and
+After this update, install the Live script again (HYNE ASM menu → **Install Live Script …**) and
 restart Live.
 
 - **Live's own presets** are in the search and the Library. You can hide them in Settings → Behavior.
@@ -101,7 +101,7 @@ restart Live.
 - **Search by manufacturer:** “fabfilter” finds all FabFilter plugins.
 - **Edit your search text** with the arrow keys or the mouse.
 - **Drag and drop:** plugins land exactly where you drop them in the Library.
-- **Fix:** the shortcuts should work right after you switch back to Live.
+- **Fix:** the shortcuts work right after you switch back to Live.
 
 ### 1.3.0
 
