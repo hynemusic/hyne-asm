@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -33,6 +34,26 @@ static class ScriptInstaller
 
     /// <summary>A copy of the script to put into Live by hand, in the app's own settings folder.</summary>
     public static string ExportCopy() => LiveScript.Export(Files.Value, Path.GetDirectoryName(ConfigStore.DefaultPath)!);
+
+    /// <summary>Shows that copy in the Explorer.</summary>
+    public static void ShowCopy() => Explorer("/select,\"" + ExportCopy() + "\"");
+
+    /// <summary>Opens "Remote Scripts", where the copy belongs. Creates it if only that folder is missing; without a library,
+    /// opens the closest one.</summary>
+    public static void OpenScriptsFolder()
+    {
+        if (Directory.Exists(UserLibrary)) Directory.CreateDirectory(ScriptsFolder);
+        OpenClosest(ScriptsFolder);
+    }
+
+    /// <summary>The folder, or the closest one that exists.</summary>
+    public static void OpenClosest(string? folder)
+    {
+        while (folder != null && !Directory.Exists(folder)) folder = Path.GetDirectoryName(folder);
+        if (folder != null) Explorer("\"" + folder + "\"");
+    }
+
+    static void Explorer(string arguments) => Process.Start(new ProcessStartInfo("explorer.exe", arguments) { UseShellExecute = true });
 
     public static void Install()
     {

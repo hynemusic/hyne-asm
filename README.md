@@ -67,7 +67,8 @@ The app sits in the taskbar next to the clock, maybe behind the **^** arrow.
 
 The welcome window guides you through this:
 
-1. Click **Install Live Script**.
+1. Click **Install**. Or do it by hand: **Show ASMbridge to copy**, then **Open “Remote Scripts”**, and copy the
+   ASMbridge folder in there.
 2. Restart Live.
 3. In Live's settings, open **Link, Tempo & MIDI** and choose **ASMbridge** as the Control Surface. Leave Input and
    Output on None.
@@ -80,6 +81,7 @@ The welcome window guides you through this:
 - Open HYNE ASM's settings → **Install**. It shows the folder ASMbridge goes into. That folder has to be inside your User
   Library (Live → Settings → Library). Click **Reinstall**, then restart Live.
 - Or copy it by hand: click **Show ASMbridge to copy** and put the folder into `Remote Scripts` in your User Library.
+  The app finds it by itself after Live restarts.
 
 **The double right-click does nothing?** (Mac)
 
@@ -116,8 +118,9 @@ I want to shape the app further with you <3
 - **macOS 27.3:** Apple moved the permission the double right-click needs. The app now shows the right steps and tells you
   when no clicks arrive.
 - **Fix:** the double right-click works right after you switch to Live, and comes back when you allow the app again.
-- **New Install page** in the settings: install, update or reinstall the Live script, see its folder or copy it by
-  hand, and get help when something doesn't work.
+- **New Install page** in the settings: install, update or reinstall the Live script, see its folder, and get
+  help when something doesn't work.
+- **ASMbridge by hand:** the welcome window and the Install page show you the folder to copy and open the place it goes.
 
 ### 1.3.6
 

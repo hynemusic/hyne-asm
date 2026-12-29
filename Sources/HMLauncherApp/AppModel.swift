@@ -84,7 +84,7 @@ final class AppModel: ObservableObject {
     let client: BridgeClient
     private let store: ConfigStore
 
-    init(store: ConfigStore = ConfigStore(url: ConfigStore.defaultURL), client: BridgeClient = BridgeClient()) {
+    init(store: ConfigStore = ConfigStore(url: ConfigStore.defaultURL), client: BridgeClient = BridgeClient(port: Dev.env("HM_PORT").flatMap(UInt16.init) ?? 47820)) {
         self.store = store
         self.client = client
         configExistedAtLaunch = FileManager.default.fileExists(atPath: store.url.path)

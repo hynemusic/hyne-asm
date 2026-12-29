@@ -44,10 +44,14 @@ struct InstallPage: View {
                 .font(DS.Font.caption).foregroundColor(DS.textTertiary).textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             Button(Loc.t("Im Finder zeigen", "Show in Finder")) { showFolder() }.controlSize(.small)
-            Text(Loc.t("Lieber von Hand? Kopier den Ordner ASMbridge in „Remote Scripts“ in deiner User Library. Fehlt „Remote Scripts“, leg den Ordner an. Mehr brauchst du nicht einzustellen: Nach dem Neustart von Live findet HYNE ASM es von selbst.",
-                       "Rather do it by hand? Copy the ASMbridge folder into “Remote Scripts” in your User Library. If there is no “Remote Scripts”, create it. There is nothing else to set: after Live restarts, HYNE ASM finds it by itself."))
+            Text(Loc.t("Lieber von Hand? Kopier den Ordner ASMbridge in „Remote Scripts“ in deiner User Library. Mehr brauchst du nicht einzustellen: Nach dem Neustart von Live findet HYNE ASM es von selbst.",
+                       "Rather do it by hand? Copy the ASMbridge folder into “Remote Scripts” in your User Library. There is nothing else to set: after Live restarts, HYNE ASM finds it by itself."))
                 .font(DS.Font.caption).foregroundColor(DS.textTertiary).fixedSize(horizontal: false, vertical: true).padding(.top, DS.Space.s)
-            Button(Loc.t("ASMbridge zum Kopieren zeigen", "Show ASMbridge to copy")) { showForCopying() }.controlSize(.small)
+            HStack(spacing: DS.Space.s) {
+                Button(Loc.t("ASMbridge zum Kopieren zeigen", "Show ASMbridge to copy")) { showForCopying() }
+                Button(Loc.t("„Remote Scripts“ öffnen", "Open “Remote Scripts”")) { ScriptInstaller.openScriptsFolder(in: model.scriptLibrary) }
+            }
+            .controlSize(.small)
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle.fill").font(DS.Font.caption).foregroundColor(DS.warning)
                     .fixedSize(horizontal: false, vertical: true)
@@ -104,10 +108,9 @@ struct InstallPage: View {
         NSWorkspace.shared.open(folder)
     }
 
-    /// Puts a copy next to the settings and shows it: dragging it out of the app itself would damage the app.
     private func showForCopying() {
         do {
-            NSWorkspace.shared.activateFileViewerSelecting([try ScriptInstaller.exportCopy()])
+            try ScriptInstaller.showCopy()
             error = nil
         } catch {
             self.error = error.localizedDescription

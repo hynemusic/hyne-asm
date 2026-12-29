@@ -26,7 +26,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.title = Loc.t("Willkommen bei HYNE ASM", "Welcome to HYNE ASM")
-        w.setContentSize(NSSize(width: 580, height: 500))
+        w.setContentSize(NSSize(width: 580, height: 580))
         w.isReleasedWhenClosed = false
         w.delegate = self
         w.center()
@@ -84,7 +84,7 @@ struct OnboardingView: View {
     private var status: OnboardingStatus {
         var s = OnboardingStatus()
         s.permission = permission
-        s.scriptInstalled = model.scriptState == .installed
+        s.scriptInstalled = model.scriptState == .installed || (model.scriptState == .missing && model.isConnected)   // by hand, in another library
         s.connected = model.isConnected
         s.panelOpened = model.panelOpened
         s.menuChosen = menuChosen || model.config.categories.contains { !$0.entries.isEmpty }
@@ -109,7 +109,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 40)
             if !finished { footer }
         }
-        .frame(width: 580, height: 500)
+        .frame(width: 580, height: 580)
         .background(DS.canvas)
         .themedColorScheme()
         .foregroundColor(DS.textPrimary)
@@ -248,6 +248,7 @@ struct OnboardingView: View {
                 }
                 Text(LiveScript.folder(in: model.scriptLibrary).path)
                     .font(DS.Font.caption).foregroundColor(DS.textTertiary).lineLimit(1).truncationMode(.middle).padding(.leading, 26)
+                if !status.scriptInstalled { byHand.padding(.leading, 26) }
                 tick(status.connected, Loc.t("Live neu starten", "Restart Live"))
                 tick(status.connected, Loc.t("In Live: Einstellungen → Link, Tempo & MIDI → Control Surface: ASMbridge",
                                              "In Live: Settings → Link, Tempo & MIDI → Control Surface: ASMbridge"))
@@ -263,6 +264,21 @@ struct OnboardingView: View {
                  : Loc.t("Warte auf Live …", "Waiting for Live …"))
                 .font(DS.Font.bodyStrong)
                 .foregroundColor(status.connected ? DS.success : DS.textTertiary)
+        }
+    }
+
+    /// The way without the Install button: take the folder here, drop it there.
+    private var byHand: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(Loc.t("Oder von Hand: Kopier den Ordner ASMbridge in „Remote Scripts“.", "Or by hand: copy the ASMbridge folder into “Remote Scripts”."))
+                .font(DS.Font.caption).foregroundColor(DS.textTertiary)
+            HStack(spacing: DS.Space.s) {
+                Button(Loc.t("ASMbridge zum Kopieren zeigen", "Show ASMbridge to copy")) {
+                    do { try ScriptInstaller.showCopy(); installError = nil } catch { installError = error.localizedDescription }
+                }
+                Button(Loc.t("„Remote Scripts“ öffnen", "Open “Remote Scripts”")) { ScriptInstaller.openScriptsFolder(in: model.scriptLibrary) }
+            }
+            .controlSize(.small)
         }
     }
 

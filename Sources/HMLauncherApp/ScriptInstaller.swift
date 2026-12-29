@@ -19,5 +19,17 @@ enum ScriptInstaller {
     /// A copy of the script to put into Live by hand, in the app's own support folder.
     static func exportCopy() throws -> URL { try LiveScript.export(from: source, to: ConfigStore.defaultURL.deletingLastPathComponent()) }
 
+    /// Shows that copy in the Finder. Not the one inside the app: dragging it out would damage the app.
+    static func showCopy() throws { NSWorkspace.shared.activateFileViewerSelecting([try exportCopy()]) }
+
+    /// Opens "Remote Scripts", where the copy belongs. Creates it if only that folder is missing; without a library, opens the closest one.
+    static func openScriptsFolder(in library: URL) {
+        let fm = FileManager.default
+        var folder = LiveScript.scriptsFolder(in: library)
+        if fm.fileExists(atPath: library.path) { try? fm.createDirectory(at: folder, withIntermediateDirectories: true) }
+        while !fm.fileExists(atPath: folder.path), folder.path != "/" { folder.deleteLastPathComponent() }
+        NSWorkspace.shared.open(folder)
+    }
+
     static func install(into library: URL) throws { try LiveScript.install(from: source, into: library) }
 }

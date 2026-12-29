@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using HyneAsm.Core;
@@ -41,9 +40,10 @@ sealed class InstallPage : Page
             UI.Row("1. " + Loc.T("ASMbridge installieren", "Install ASMbridge"), text + "\n" + ScriptInstaller.Target,
                 UI.Button(button, () => TrayIcon.InstallScript(Model)), minHeight: 80),
             UI.Row(Loc.T("Lieber von Hand?", "Rather do it by hand?"),
-                Loc.T("Kopier den Ordner ASMbridge in „Remote Scripts“ in deiner User Library. Fehlt „Remote Scripts“, leg den Ordner an. Mehr brauchst du nicht einzustellen: Nach dem Neustart von Live findet HYNE ASM es von selbst.",
-                      "Copy the ASMbridge folder into “Remote Scripts” in your User Library. If there is no “Remote Scripts”, create it. There is nothing else to set: after Live restarts, HYNE ASM finds it by itself."),
-                UI.Button(Loc.T("ASMbridge zum Kopieren zeigen", "Show ASMbridge to copy"), ShowForCopying), minHeight: 80),
+                Loc.T("Kopier den Ordner ASMbridge in „Remote Scripts“ in deiner User Library. Mehr brauchst du nicht einzustellen: Nach dem Neustart von Live findet HYNE ASM es von selbst.",
+                      "Copy the ASMbridge folder into “Remote Scripts” in your User Library. There is nothing else to set: after Live restarts, HYNE ASM finds it by itself."),
+                Buttons(UI.Button(Loc.T("ASMbridge zeigen", "Show ASMbridge"), () => Try(ScriptInstaller.ShowCopy)),
+                        UI.Button(Loc.T("„Remote Scripts“ öffnen", "Open “Remote Scripts”"), () => Try(ScriptInstaller.OpenScriptsFolder))), minHeight: 80),
             UI.Row("2. " + Loc.T("Live neu starten", "Restart Live"),
                 Loc.T("Live liest neue Scripts nur beim Start ein.", "Live only picks up new scripts when it starts."), null),
             UI.Row("3. " + Loc.T("ASMbridge in Live wählen", "Choose ASMbridge in Live"),
@@ -58,7 +58,7 @@ sealed class InstallPage : Page
             UI.Row(Loc.T("ASMbridge fehlt in der Liste", "ASMbridge isn't in the list"),
                 Loc.T("Beende Live ganz und öffne es wieder. Fehlt es weiter, vergleiche den Ordner oben mit Live → Einstellungen → Library → „Ort der User Library“: Er muss darin liegen.",
                       "Quit Live completely and open it again. Still missing? Compare the folder above with Live → Settings → Library → “Location of User Library”: it has to be inside it."),
-                UI.Button(Loc.T("Ordner öffnen", "Open folder"), OpenFolder), minHeight: 80),
+                UI.Button(Loc.T("Ordner öffnen", "Open folder"), () => ScriptInstaller.OpenClosest(ScriptInstaller.Target)), minHeight: 80),
             UI.Row(Loc.T("Ausgewählt, aber nicht verbunden", "Chosen, but not connected"),
                 Loc.T("Installiere das Script neu, starte Live neu und wähle ASMbridge nur in einer einzigen Zeile.",
                       "Reinstall the script, restart Live, and choose ASMbridge in one row only."), null),
@@ -82,17 +82,9 @@ sealed class InstallPage : Page
 
     static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
-    void ShowForCopying()
+    void Try(Action action)
     {
-        try { Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + ScriptInstaller.ExportCopy() + "\"") { UseShellExecute = true }); }
+        try { action(); }
         catch (Exception e) { UI.Tell(Window, "HYNE ASM", e.Message); }
-    }
-
-    /// <summary>The script's folder, or the closest one that exists.</summary>
-    static void OpenFolder()
-    {
-        string? folder = ScriptInstaller.Target;
-        while (folder != null && !Directory.Exists(folder)) folder = Path.GetDirectoryName(folder);
-        if (folder != null) Process.Start(new ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = true });
     }
 }

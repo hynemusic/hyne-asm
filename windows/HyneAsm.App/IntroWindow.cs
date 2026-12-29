@@ -12,6 +12,7 @@ sealed class IntroWindow : Window
 {
     readonly AppModel model;
     readonly StackPanel steps = new();
+    (bool, bool, string?, bool, string)? shown;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     public IntroWindow(AppModel model)
@@ -55,11 +56,17 @@ sealed class IntroWindow : Window
 
     void Refresh()
     {
+        // In another library than expected (put there by hand) it still counts once Live is connected.
+        var installed = ScriptInstaller.State is var state && (state == ScriptState.Installed || (state == ScriptState.Missing && model.IsConnected));
+        // Only when something changed: replacing the buttons every second could swallow a click.
+        var now = (installed, model.IsConnected, model.Hello?.LiveVersion, model.PanelOpened, ScriptInstaller.ScriptsFolder);
+        if (now == shown) return;
+        shown = now;
         steps.Children.Clear();
-        var install = Button(ScriptInstaller.IsInstalled ? Loc.T("Neu installieren", "Reinstall") : Loc.T("Installieren", "Install"));
+        var install = Button(installed ? Loc.T("Neu installieren", "Reinstall") : Loc.T("Installieren", "Install"));
         install.Click += (_, _) => TrayIcon.InstallScript(model);
-        steps.Children.Add(Step(1, ScriptInstaller.IsInstalled, Loc.T("Live-Script ASMbridge installieren", "Install the Live script ASMbridge"),
-            Loc.T("Kommt in deine User Library: ", "Goes into your User Library: ") + ScriptInstaller.ScriptsFolder, install));
+        steps.Children.Add(Step(1, installed, Loc.T("Live-Script ASMbridge installieren", "Install the Live script ASMbridge"),
+            Loc.T("Kommt in deine User Library: ", "Goes into your User Library: ") + ScriptInstaller.ScriptsFolder, install, installed ? null : ByHand()));
         steps.Children.Add(Step(2, model.IsConnected, Loc.T("Live neu starten und ASMbridge wählen", "Restart Live and choose ASMbridge"),
             model.IsConnected
                 ? Loc.T("Verbunden mit Live ", "Connected to Live ") + (model.Hello?.LiveVersion ?? "")
@@ -75,7 +82,35 @@ sealed class IntroWindow : Window
                   "On the Mac: Settings → export menu (.hmlmenu). LES menus: tray icon → Import LES menu."), import));
     }
 
-    static UIElement Step(int number, bool done, string title, string detail, Button? action)
+    /// <summary>The way without the Install button: take the folder here, drop it there.</summary>
+    UIElement ByHand()
+    {
+        var copy = Button(Loc.T("ASMbridge zum Kopieren zeigen", "Show ASMbridge to copy"));
+        copy.Click += (_, _) => Try(ScriptInstaller.ShowCopy);
+        var target = Button(Loc.T("„Remote Scripts“ öffnen", "Open “Remote Scripts”"));
+        target.Click += (_, _) => Try(ScriptInstaller.OpenScriptsFolder);
+        copy.Margin = new Thickness(0, 0, 8, 6);
+        target.Margin = new Thickness(0, 0, 0, 6);
+        var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        buttons.Children.Add(copy);
+        buttons.Children.Add(target);
+        var panel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = Loc.T("Oder von Hand: Kopier den Ordner ASMbridge in „Remote Scripts“.", "Or by hand: copy the ASMbridge folder into “Remote Scripts”."),
+            Foreground = Theme.Dim, FontSize = 12, TextWrapping = TextWrapping.Wrap,
+        });
+        panel.Children.Add(buttons);
+        return panel;
+    }
+
+    void Try(Action action)
+    {
+        try { action(); }
+        catch (Exception e) { Settings.UI.Tell(this, "HYNE ASM", e.Message); }
+    }
+
+    static UIElement Step(int number, bool done, string title, string detail, Button? action, UIElement? more = null)
     {
         var grid = new Grid { Margin = new Thickness(0, 0, 0, 14) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
@@ -91,6 +126,7 @@ sealed class IntroWindow : Window
         var text = new StackPanel();
         text.Children.Add(new TextBlock { Text = title, Foreground = Theme.Text, FontSize = 14, FontWeight = FontWeights.SemiBold });
         text.Children.Add(new TextBlock { Text = detail, Foreground = Theme.Dim, FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 12, 0) });
+        if (more != null) text.Children.Add(more);
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
         if (action != null) { Grid.SetColumn(action, 2); action.VerticalAlignment = VerticalAlignment.Top; grid.Children.Add(action); }
