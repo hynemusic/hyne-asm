@@ -20,7 +20,7 @@ struct InstallPage: View {
                       maxWidth: 780) { EmptyView() } content: {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
                 card(Loc.t("Live verbinden", "Connect Live"), symbol: "link") { steps }
-                card(Loc.t("Doppelter Rechtsklick", "Double right-click"), symbol: "cursorarrow.click.2") { clicks }
+                card(Loc.t("Menü öffnen", "Opening the menu"), symbol: "cursorarrow.click.2") { clicks }
                 card(Loc.t("Klappt es nicht?", "Not working?"), symbol: "questionmark.circle") { help }
             }
             .padding(.bottom, DS.Space.l)
@@ -131,11 +131,19 @@ struct InstallPage: View {
             PermissionSteps().padding(.leading, 30)
         }
         divider
-        step(2, done: model.panelOpened, Loc.t("Ausprobieren: doppelter Rechtsklick in Live", "Try it: double right-click in Live"), clickText)
+        step(2, done: model.panelOpened, Loc.t("Ausprobieren in Live: ", "Try it in Live: ") + (openWays ?? Loc.t("nichts eingestellt", "nothing set")), clickText)
     }
 
+    private var openWays: String? { model.config.openMenuSettings.summary(describe: KeyNames.describe) }
+
     private var clickText: String {
+        if openWays == nil {
+            return Loc.t("Klick und Taste sind aus. Stell eins davon unter „Tastenkürzel“ ein.", "Click and keys are both off. Set one of them under “Shortcuts”.")
+        }
         if model.panelOpened { return Loc.t("Das Panel ist aufgegangen. Alles läuft.", "The panel opened. Everything works.") }
+        guard model.config.openMenuSettings.click == .doubleRight else {
+            return Loc.t("Einstellen kannst du das unter „Tastenkürzel“.", "You can change this under “Shortcuts”.")
+        }
         if model.rightClicks.inLive > 0 {
             return Loc.t("Rechtsklicks kommen an (\(model.rightClicks.inLive)). Klick zweimal schnell hintereinander.",
                          "Right-clicks arrive (\(model.rightClicks.inLive)). Click twice in quick succession.")
@@ -154,6 +162,7 @@ struct InstallPage: View {
         Live \(model.liveVersion ?? ScriptInstaller.runningLiveVersion ?? "not running")
         Permission (\(Permissions.pane)): \(model.hasPermission ? "yes" : "no"), listening: \(model.isListening ? "yes" : "no")
         Right-clicks: \(model.rightClicks.all), in Live: \(model.rightClicks.inLive), panel opened: \(model.panelOpened ? "yes" : "no")
+        Opens with: \(model.config.openMenuSettings.click.rawValue), keys: \(model.config.openMenuSettings.keys.count), double-click speed: \(NSEvent.doubleClickInterval) s, double presses ignored: \(model.duplicateClicks)
         Live script: \(model.scriptState), default User Library: \(model.scriptLibrary == PresetImport.userLibraryURL ? "yes" : "no")
         Connected: \(model.isConnected ? "yes" : "no"), script version: \(model.scriptVersion ?? "-")
         """
@@ -171,8 +180,8 @@ struct InstallPage: View {
                       "Reinstall the script, restart Live, and choose ASMbridge in one row only."))
         divider
         problem(Loc.t("Verbunden, aber der doppelte Rechtsklick macht nichts", "Connected, but the double right-click does nothing"),
-                Loc.t("Sieh oben unter „Doppelter Rechtsklick“ nach, ob die Klicks ankommen. Am Trackpad kann „Intelligentes Zoomen“ den Doppeltipp abfangen: Schalte es unter Systemeinstellungen → Trackpad → Scrollen & Zoomen aus.",
-                      "See above under “Double right-click” whether the clicks arrive. On a trackpad, “Smart zoom” can take the double tap: switch it off in System Settings → Trackpad → Scroll & Zoom."))
+                Loc.t("Sieh oben unter „Menü öffnen“ nach, ob die Klicks ankommen. Am Trackpad kann „Intelligentes Zoomen“ den Doppeltipp abfangen: Schalte es unter Systemeinstellungen → Trackpad → Scrollen & Zoomen aus.",
+                      "See above under “Opening the menu” whether the clicks arrive. On a trackpad, “Smart zoom” can take the double tap: switch it off in System Settings → Trackpad → Scroll & Zoom."))
         divider
         HStack(spacing: DS.Space.s) {
             Button(Loc.t("Anleitung öffnen", "Open the guide")) { NSWorkspace.shared.open(Self.helpURL) }

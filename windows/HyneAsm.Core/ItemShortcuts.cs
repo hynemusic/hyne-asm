@@ -52,6 +52,7 @@ public sealed partial record LauncherConfig
     /// <summary>Who else uses this combo ("Close all plugin windows", "Serum 2"); null when it is free.</summary>
     public string? ShortcutOwner(KeyCombo combo, Guid? ignoring = null)
     {
+        if (OpenMenuSettings.Keys.Contains(combo)) return Loc.T("Menü öffnen", "Open the menu");
         if (Shortcuts.CloseFocused == combo) return Loc.T("Fokussiertes Plugin-Fenster schließen", "Close focused plugin window");
         if (Shortcuts.CloseAll.Contains(combo)) return Loc.T("Alle Plugin-Fenster schließen", "Close all plugin windows");
         if (Shortcuts.QuickSearch.Contains(combo)) return Loc.T("Schnellsuche öffnen", "Open quick search");

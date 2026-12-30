@@ -316,6 +316,17 @@ public sealed partial record LauncherConfig
         set => PluginWindows = value == PluginWindowSettings.Default ? null : value;
     }
 
+    /// <summary>The click and the keys that open the panel; null = defaults (double right-click), left out of the file.</summary>
+    public OpenMenuSettings? OpenMenu { get; set; }
+
+    /// <summary><see cref="OpenMenu"/> with its defaults filled in; change it by assigning a changed copy.</summary>
+    [JsonIgnore]
+    public OpenMenuSettings OpenMenuSettings
+    {
+        get => OpenMenu ?? OpenMenuSettings.Default;
+        set => OpenMenu = value == OpenMenuSettings.Default ? null : value;
+    }
+
     public const int CurrentVersion = 4;
 
     /// <summary>For the JSON reader, which calls <see cref="EnsureProfile"/> itself.</summary>
@@ -375,6 +386,7 @@ public sealed partial record LauncherConfig
                 Profiles = SwiftJson.IfPresent(c, "profiles", o, () => new List<Profile>()),
                 ActiveProfileID = SwiftJson.IfPresent(c, "activeProfileID", o, Guid.NewGuid),
                 PluginWindows = SwiftJson.Lenient<PluginWindowSettings?>(c, "pluginWindows", o, () => null),
+                OpenMenu = SwiftJson.Lenient<OpenMenuSettings?>(c, "openMenu", o, () => null),
             };
             SwiftJson.RejectNullElements(nameof(LauncherConfig), config.Categories, config.ColorRules.Values,
                 config.SearchRules, config.ItemShortcuts, config.Profiles, config.SearchAliases, config.SavedPalettes);

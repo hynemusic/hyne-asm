@@ -451,8 +451,17 @@ final class SharedFixtureTests: XCTestCase {
     /// `{interval, times}` (seconds) → verdict per press.
     static func doubleRightClick(_ input: JSONValue) throws -> JSONValue {
         guard case .number(let interval)? = input["interval"] else { throw FixtureError(description: "needs interval") }
-        var d = DoubleRightClickDetector(interval: interval)
-        return .array(try numbers(input["times"]).map { .string(d.rightMouseDown(at: $0) == .openPanel ? "openPanel" : "passThrough") })
+        // Optional: `presses`, `x` (one per press), `ups` (time of each release, before the next press).
+        func list(_ key: String) throws -> [Double] { input[key] == nil || input[key] == .null ? [] : try numbers(input[key]) }
+        var presses = 2
+        if case .number(let n)? = input["presses"] { presses = Int(n) }
+        let xs = try list("x"), ups = try list("ups")
+        var d = DoubleRightClickDetector(interval: interval, presses: presses)
+        return .array(try numbers(input["times"]).enumerated().map { i, t in
+            let verdict = d.rightMouseDown(at: t, x: i < xs.count ? xs[i] : 0)
+            if i < ups.count { d.rightMouseUp(at: ups[i]) }
+            return .string("\(verdict)")
+        })
     }
 
     /// `{settings?, items: [{uri, keyCode, modifiers}], probes: [{keyCode, modifiers}]}` → `[{action, item}]` (item = uri).

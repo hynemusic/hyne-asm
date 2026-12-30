@@ -92,6 +92,7 @@ extension AppDelegate {
                 print("reopened:", await caretOpacities())
                 exit(0)
             }
+            if Dev.env("HM_BENCH_WAIT") == "clicks" { await clickCheck(); exit(0) }
             if Dev.env("HM_BENCH_WAIT") == "permission" {
                 // Taken away and given back: listening has to follow, every time.
                 for denied in [false, true, false, true, false] {
@@ -137,6 +138,44 @@ extension AppDelegate {
             if let s = Dev.env("HM_BENCH_WAIT").flatMap(Double.init) { await settle(s) }
             exit(0)
         }
+    }
+
+    /// Sends made-up clicks through the event handling (never to the system) and prints which are swallowed and what opened.
+    private func clickCheck() async {
+        var opened = 0
+        eventTap.onMenuClick = { _ in opened += 1 }
+        var t = 1_000.0
+        func send(_ type: CGEventType, _ button: Int, after gap: Double, x: Double, _ flags: CGEventFlags) -> Bool {
+            t += gap
+            let e = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: CGPoint(x: x, y: 5), mouseButton: CGMouseButton(rawValue: UInt32(button))!)!
+            e.setIntegerValueField(.mouseEventButtonNumber, value: Int64(button))
+            e.timestamp = UInt64(t * 1_000_000_000)
+            e.flags = flags
+            return eventTap.feed(type, e)
+        }
+        /// Each press: seconds since the last release, x.
+        func run(_ name: String, _ click: MenuClick, button: Int = 1, flags: CGEventFlags = [], _ presses: [(Double, Double)]) {
+            t += 10
+            opened = 0
+            model.config.openMenuSettings.click = click
+            let down: CGEventType = button == 1 ? .rightMouseDown : .otherMouseDown, up: CGEventType = button == 1 ? .rightMouseUp : .otherMouseUp
+            let taken = presses.map { p in [send(down, button, after: p.0, x: p.1, flags), send(up, button, after: 0.06, x: p.1, flags)] }
+            print(name, "| opened:", opened, "| swallowed (down, up):", taken.map { $0.map { $0 ? "x" : "-" }.joined() }.joined(separator: " "))
+        }
+        run("double: one click", .doubleRight, [(0, 5)])
+        run("double: one click reported twice", .doubleRight, [(0, 5), (0.002, 5)])
+        run("double: two clicks", .doubleRight, [(0, 5), (0.12, 6)])
+        run("double: two clicks, second doubled", .doubleRight, [(0, 5), (0.12, 6), (0.002, 6)])
+        run("double: two places", .doubleRight, [(0, 5), (0.12, 200)])
+        run("triple: two clicks", .tripleRight, [(0, 5), (0.12, 5)])
+        run("triple: three clicks", .tripleRight, [(0, 5), (0.12, 5), (0.12, 5)])
+        run("off: two clicks", .off, [(0, 5), (0.12, 5)])
+        run("alt: plain click", .altRight, [(0, 5)])
+        run("alt: with alt", .altRight, flags: .maskAlternate, [(0, 5)])
+        run("middle: middle", .middle, button: 2, [(0, 5)])
+        run("middle: double right", .middle, [(0, 5), (0.12, 5)])
+        run("side 4", .button4, button: 3, [(0, 5)])
+        run("double: middle untouched", .doubleRight, button: 2, [(0, 5), (0.12, 5)])
     }
 }
 #endif

@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var model: AppModel!
     private var menuBar: MenuBarController!
     private var monitor: LiveAppMonitor!
-    private var eventTap: EventTapController!
+    var eventTap: EventTapController!
     private(set) var panel: PanelWindowController!
     private(set) var settings: SettingsWindowController!
     private(set) var quickSearch: QuickSearchWindowController!
@@ -38,7 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         runDevSnapshots()
         #endif
 
-        eventTap.onDoubleRightClick = { [weak self] point in self?.quickSearch.hide(); self?.panel.show(at: point) }
+        eventTap.menuClick = { [weak self] in self?.model.config.openMenuSettings.click ?? .doubleRight }
+        eventTap.isMenuKey = { [weak self] in self?.model.config.isOpenMenuShortcut(keyCode: $0, modifiers: $1) ?? false }
+        eventTap.onMenuClick = { [weak self] point in self?.quickSearch.hide(); self?.panel.hide(); self?.panel.show(at: point) }
+        eventTap.onDuplicateClick = { [weak self] in DispatchQueue.main.async { self?.model.duplicateClicks += 1 } }
         eventTap.onRightClick = { [weak self] inLive in
             DispatchQueue.main.async { // outside the tap callback
                 guard let model = self?.model, !model.panelOpened else { return }
@@ -74,6 +77,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handleShortcut(_ keyCode: UInt16, _ mods: ModifierSet) -> Bool {
         guard let pid = monitor.livePID else { return false }
+        if model.config.isOpenMenuShortcut(keyCode: keyCode, modifiers: mods) {
+            DispatchQueue.main.async { // outside the tap callback
+                self.quickSearch.hide()
+                if self.panel.isVisible { self.panel.hide() } else { self.panel.show(at: NSEvent.mouseLocation) }
+            }
+            return true
+        }
         guard let action = ShortcutMatcher(settings: model.config.shortcuts).match(keyCode: keyCode, modifiers: mods) else {
             if model.config.isOpenPluginWindowsShortcut(keyCode: keyCode, modifiers: mods) {
                 openPluginWindows(pid: pid)

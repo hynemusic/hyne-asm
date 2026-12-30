@@ -35,6 +35,7 @@ public extension LauncherConfig {
 
     /// Who else uses this combo ("Close all plugin windows", "Serum 2"); nil when it is free.
     func shortcutOwner(of combo: KeyCombo, ignoring itemID: UUID? = nil) -> String? {
+        if openMenuSettings.keys.contains(combo) { return Loc.t("Menü öffnen", "Open the menu") }
         if shortcuts.closeFocused == combo { return Loc.t("Fokussiertes Plugin-Fenster schließen", "Close focused plugin window") }
         if shortcuts.closeAll.contains(combo) { return Loc.t("Alle Plugin-Fenster schließen", "Close all plugin windows") }
         if shortcuts.quickSearch.contains(combo) { return Loc.t("Schnellsuche öffnen", "Open quick search") }

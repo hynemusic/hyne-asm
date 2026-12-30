@@ -85,7 +85,9 @@ sealed class Shell : IDisposable
         tray.OnStreamDeckChanged = on => streamDeck.SetEnabled(on);
         hook = new InputHook(monitor)
         {
-            OnDoubleRightClick = p => ui.BeginInvoke(() => { quickSearch.Hide(); panel.ShowAt(p); }),
+            MenuClick = () => model.Config.OpenMenuSettings.Click,
+            IsMenuKey = k => model.Config.IsOpenMenuShortcut(k.KeyCode, k.Modifiers),
+            OnMenuClick = p => ui.BeginInvoke(() => { quickSearch.Hide(); panel.ShowAt(p); }),
             OnClickOutside = _ => ui.BeginInvoke(() =>
             {
                 quickSearch.Hide();
@@ -151,8 +153,8 @@ sealed class Shell : IDisposable
         Program.ListenForForwards(line => ui.BeginInvoke(() => Handle(line)), stop.Token);
         if (Onboarding.ShowOnLaunch(model.ConfigExistedAtLaunch, model.Config.OnboardingDone)) ShowIntro();
         else if (!args.Contains("--background"))
-            tray.Notify("HYNE ASM", Loc.T("Läuft im Infobereich. Doppelter Rechtsklick in Live öffnet dein Menü.",
-                                          "Running in the notification area. Double right-click in Live opens your menu."));
+            tray.Notify("HYNE ASM", Loc.T("Läuft im Infobereich.", "Running in the notification area.") +
+                (model.Config.OpenMenuSettings.Summary(Settings.Keys.Describe) is { } ways ? Loc.T(" Dein Menü in Live: ", " Your menu in Live: ") + ways : ""));
         foreach (var a in args.Where(a => !a.StartsWith("--"))) Handle(a);
     }
 
@@ -184,6 +186,15 @@ sealed class Shell : IDisposable
     bool Shortcut(KeyCombo combo)
     {
         if (monitor.LivePid is not { } pid) return false;
+        if (model.Config.IsOpenMenuShortcut(combo.KeyCode, combo.Modifiers))
+        {
+            ui.BeginInvoke(() =>
+            {
+                quickSearch.Hide();
+                if (panel.IsVisible) panel.Hide(); else if (Native.GetCursorPos(out var p)) panel.ShowAt(p);
+            });
+            return true;
+        }
         var matcher = new ShortcutMatcher(model.Config.Shortcuts);
         switch (matcher.Match(combo.KeyCode, combo.Modifiers))
         {

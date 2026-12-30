@@ -21,6 +21,7 @@ struct ShortcutsPage: View {
                 .help(Loc.t("Standardkürzel von Live und macOS anzeigen", "Show Live's and macOS's default shortcuts"))
         } content: {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
+                openMenuSection
                 pluginShortcutsSection
                 section(Loc.t("Plugin-Fenster", "Plugin Windows"), symbol: "macwindow.on.rectangle",
                         note: Loc.t("Kürzel brauchen ⌘, ⌃ oder ⌥.", "Shortcuts need ⌘, ⌃ or ⌥."),
@@ -64,6 +65,49 @@ struct ShortcutsPage: View {
                 }
             }
             .padding(.bottom, DS.Space.l)
+        }
+    }
+
+    // MARK: Opening the menu
+
+    private var openMenuSection: some View {
+        section(Loc.t("Menü öffnen", "Open the Menu"), symbol: "cursorarrow.click.2",
+                note: Loc.t("Womit dein Menü in Live aufgeht. Klick und Taste gehen auch zusammen.",
+                            "What opens your menu in Live. You can use a click and a key together."),
+                reset: { model.config.openMenu = nil }) {
+            HStack(spacing: DS.Space.s) {
+                Text(Loc.t("Mausklick", "Mouse click")).font(DS.Font.body).foregroundColor(DS.textPrimary)
+                Spacer(minLength: DS.Space.l)
+                Picker("", selection: $model.config.openMenuSettings.click) {
+                    ForEach(MenuClick.allCases.filter { $0 != .off }, id: \.self) { Text($0.label).tag($0) }
+                    Divider()
+                    Text(MenuClick.off.label).tag(MenuClick.off)
+                }
+                .labelsHidden().fixedSize()
+            }
+            .padding(.horizontal, DS.Space.l)
+            .frame(height: 48)
+            divider
+            row(Loc.t("Taste (öffnet an der Maus)", "Key (opens at the pointer)"), combos: $model.config.openMenuSettings.keys, maxCount: 2,
+                requireModifier: true, allowFunctionKeys: true)
+            if let hint = openMenuHint {
+                Text(hint).font(DS.Font.caption).foregroundColor(model.config.openMenuSettings.summary(describe: KeyNames.describe) == nil ? DS.warning : DS.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, DS.Space.l).padding(.bottom, DS.Space.m)
+            }
+        }
+    }
+
+    private var openMenuHint: String? {
+        let s = model.config.openMenuSettings
+        switch s.click {
+        case .off where s.keys.isEmpty:
+            return Loc.t("Beides ist aus: Dein Menü geht so nicht auf. Die Schnellsuche läuft weiter.", "Both are off, so your menu can't open. The quick search keeps working.")
+        case .altRight, .middle, .button4, .button5:
+            return Loc.t("Live bekommt diesen Klick dann nicht mehr. Rechtsklicks öffnen ganz normal Lives eigenes Menü.",
+                         "Live no longer gets this click. Plain right-clicks open Live's own menu as usual.")
+        default: return nil
         }
     }
 
@@ -171,7 +215,7 @@ struct ShortcutsPage: View {
                 set: { model.config.pluginWindowSettings[keyPath: key] = $0 })
     }
 
-    private func row(_ label: String, combos: Binding<[KeyCombo]>, maxCount: Int, requireModifier: Bool) -> some View {
+    private func row(_ label: String, combos: Binding<[KeyCombo]>, maxCount: Int, requireModifier: Bool, allowFunctionKeys: Bool = false) -> some View {
         let clashes = requireModifier ? combos.wrappedValue.flatMap { c in
             KnownShortcuts.conflicts(with: c, keyCode: KeyboardLayout.keyCode(for:)).map { "\(KeyNames.describe(c)) – \($0.app == .live ? "Ableton Live" : "macOS"): \($0.title)" }
         } : []
@@ -185,7 +229,7 @@ struct ShortcutsPage: View {
                 Text(Loc.t("aus", "off")).font(DS.Font.caption).foregroundColor(DS.textTertiary)
             }
             ForEach(Array(combos.wrappedValue.enumerated()), id: \.offset) { i, combo in
-                KeyRecorder(combo: combo, requireModifier: requireModifier,
+                KeyRecorder(combo: combo, requireModifier: requireModifier, allowFunctionKeys: allowFunctionKeys,
                             onChange: { new in
                                 guard new == combo || !requireModifier || KeyboardLayout.confirm(new, config: model.config) else { return }
                                 combos.wrappedValue[i] = new
@@ -193,7 +237,7 @@ struct ShortcutsPage: View {
                             onRemove: { combos.wrappedValue.remove(at: i) })
             }
             if combos.wrappedValue.count < maxCount {
-                KeyRecorder(combo: nil, requireModifier: requireModifier,
+                KeyRecorder(combo: nil, requireModifier: requireModifier, allowFunctionKeys: allowFunctionKeys,
                             onChange: { new in
                                 guard !requireModifier || KeyboardLayout.confirm(new, config: model.config) else { return }
                                 combos.wrappedValue.append(new)
@@ -209,6 +253,8 @@ struct ShortcutsPage: View {
 struct KeyRecorder: View {
     let combo: KeyCombo?
     let requireModifier: Bool
+    /// F1–F19 also without a modifier.
+    var allowFunctionKeys = false
     let onChange: (KeyCombo) -> Void
     let onRemove: (() -> Void)?
     @State private var recording = false
@@ -241,7 +287,7 @@ struct KeyRecorder: View {
         hint = nil
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             let mods = EventTapController.modifiers(event.cgEvent?.flags ?? [])
-            if requireModifier && mods.isDisjoint(with: [.cmd, .ctrl, .alt]) {
+            if requireModifier, mods.isDisjoint(with: [.cmd, .ctrl, .alt]), !(allowFunctionKeys && KeyNames.functionKeys.contains(event.keyCode)) {
                 hint = Loc.t("⌘, ⌃ oder ⌥ dazu", "add ⌘, ⌃ or ⌥")
                 return nil
             }
@@ -267,7 +313,9 @@ enum KeyNames {
         53: "Esc", 36: "↩", 76: "⌅", 48: "⇥", 49: "Space", 51: "⌫", 117: "⌦",
         123: "←", 124: "→", 125: "↓", 126: "↑", 115: "↖", 119: "↘", 116: "⇞", 121: "⇟",
         122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8", 101: "F9", 109: "F10",
+        103: "F11", 111: "F12", 105: "F13", 107: "F14", 113: "F15", 106: "F16", 64: "F17", 79: "F18", 80: "F19",
     ]
+    static let functionKeys: Set<UInt16> = Set(names.filter { $0.value.first == "F" && $0.value.count > 1 }.keys)
 
     static func describe(_ combo: KeyCombo) -> String {
         var s = ""

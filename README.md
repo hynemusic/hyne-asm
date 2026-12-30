@@ -2,7 +2,7 @@
 
 Insert plugins, presets and Live commands in seconds. Free and open source, for Ableton Live 12 on Mac and Windows.
 
-- **Double right-click** in Live opens your own menu.
+- **Double right-click** in Live opens your own menu. Prefer another click or a key? Change it in the settings.
 - **Ctrl+Space** opens the quick search.
 
 ## Download
@@ -85,7 +85,7 @@ The welcome window guides you through this:
 
 **The double right-click does nothing?** (Mac)
 
-- Open HYNE ASM's settings → **Install** → **Double right-click**. It shows whether your clicks arrive.
+- Open HYNE ASM's settings → **Install** → **Opening the menu**. It shows whether your clicks arrive.
 - No clicks? Remove HYNE ASM from the permission list with **−**, add it again as described above, and reopen the app.
 - On a trackpad, try switching off **Smart zoom** (System Settings → Trackpad → Scroll & Zoom).
 
@@ -110,6 +110,13 @@ I want to shape the app further with you <3
 `Remote Scripts`.
 
 ## Changelog
+
+### 1.3.9
+
+- **Open the menu your way:** settings → **Shortcuts** → **Open the Menu**. Choose a double or triple right-click,
+  ⌥/Alt + right-click, the middle mouse button, a side button, your own key, or turn the click off.
+- **Fix:** the menu could open after a single right-click when the mouse reported that click twice, or when you right-clicked
+  two different places in quick succession.
 
 ### 1.3.8
 

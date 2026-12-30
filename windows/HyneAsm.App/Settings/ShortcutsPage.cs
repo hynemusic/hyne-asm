@@ -122,6 +122,25 @@ sealed class ShortcutsPage : Page
                   "Click a shortcut and press the new combination. All shortcuts only work while Live is in front."),
             UI.Button(Loc.T("Ableton- & Windows-Kürzel", "Ableton & Windows Shortcuts"), () => new ShortcutOverview(Model) { Owner = Window }.ShowDialog(), "")));
 
+        // Opening the menu
+        var open = c.OpenMenuSettings;
+        panel.Children.Add(UI.GroupHeader("\uE962", Loc.T("Menü öffnen", "Open the Menu"),
+            Loc.T("Womit dein Menü in Live aufgeht. Klick und Taste gehen auch zusammen.", "What opens your menu in Live. You can use a click and a key together."),
+            UI.Link(Loc.T("Standard wiederherstellen", "Restore Defaults"), () => { c.OpenMenu = null; Changed(); }, accent: false)));
+        Border? choose = null;
+        choose = UI.Button(open.Click.Label() + "  ▾", () => UI.Menu(choose!, Enum.GetValues<MenuClick>().Select(k =>
+            new UI.MenuItem(k.Label(), () => { c.OpenMenuSettings = c.OpenMenuSettings with { Click = k }; Changed(); }, Checked: k == open.Click)).ToList(), atMouse: false));
+        var openHint = open.Click switch
+        {
+            MenuClick.Off when open.Keys.Count == 0 => "⚠ " + Loc.T("Beides ist aus: Dein Menü geht so nicht auf. Die Schnellsuche läuft weiter.", "Both are off, so your menu can't open. The quick search keeps working."),
+            MenuClick.AltRight or MenuClick.Middle or MenuClick.Button4 or MenuClick.Button5 =>
+                Loc.T("Live bekommt diesen Klick dann nicht mehr. Rechtsklicks öffnen ganz normal Lives eigenes Menü.", "Live no longer gets this click. Plain right-clicks open Live's own menu as usual."),
+            _ => null,
+        };
+        panel.Children.Add(UI.Card(
+            UI.Row(Loc.T("Mausklick", "Mouse click"), openHint, choose),
+            Line(Loc.T("Taste (öffnet an der Maus)", "Key (opens at the pointer)"), open.Keys, l => c.OpenMenuSettings = c.OpenMenuSettings with { Keys = l }, max: 2)));
+
         // Plugin shortcuts
         panel.Children.Add(UI.GroupHeader("", Loc.T("Plugin-Kürzel", "Plugin Shortcuts"),
             Loc.T("Fügt ein Plugin, Rack oder Preset direkt in die ausgewählte Spur ein, ganz ohne Panel. Kürzel brauchen Strg, Alt oder Win.",

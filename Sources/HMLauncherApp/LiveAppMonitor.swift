@@ -24,6 +24,9 @@ final class LiveAppMonitor {
     /// Asks the system instead of trusting the last notification: it can come after the first key press in Live.
     /// `target`: the process a key event is on its way to.
     func refresh(target: pid_t? = nil) {
+        #if DEBUG
+        if Dev.env("HM_BENCH_WAIT") == "clicks" { isLiveFrontmost = true; return }
+        #endif
         let front = NSWorkspace.shared.frontmostApplication
         if !Self.isLive(front), let target, target > 0, let app = NSRunningApplication(processIdentifier: target), Self.isLive(app) {
             update(app)

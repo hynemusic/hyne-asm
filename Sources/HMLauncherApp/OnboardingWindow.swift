@@ -31,9 +31,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         w.delegate = self
         w.center()
         window = w
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
-        w.makeKeyAndOrderFront(nil)
+        Dev.present(w)
     }
 
     func snapshot(to url: URL) {
@@ -343,14 +341,14 @@ struct OnboardingView: View {
     private var tryStep: some View {
         VStack(spacing: 24) {
             title(Loc.t("Probier's aus", "Try it"),
-                  Loc.t("Geh in Live und mach einen doppelten Rechtsklick – irgendwo im Set.",
-                        "Go to Live and double right-click – anywhere in the set."))
+                  Loc.t("Geh in Live, irgendwo ins Set: ", "Go to Live, anywhere in the set: ")
+                  + (model.config.openMenuSettings.summary(describe: KeyNames.describe) ?? Loc.t("nichts eingestellt (Tastenkürzel)", "nothing set (Shortcuts)")))
             Image(systemName: model.panelOpened ? "checkmark.circle.fill" : "cursorarrow.click.2")
                 .font(.system(size: 48))
                 .foregroundColor(model.panelOpened ? DS.success : .accent)
                 .animation(.easeOut, value: model.panelOpened)
             Text(model.panelOpened ? Loc.t("Das Panel ist aufgegangen. Klick ein Plugin, um es einzufügen.", "The panel opened. Click a plugin to insert it.")
-                                   : Loc.t("Warte auf den Doppelklick …", "Waiting for the double right-click …"))
+                                   : Loc.t("Warte auf das Panel …", "Waiting for the panel …"))
                 .font(DS.Font.bodyStrong)
                 .foregroundColor(model.panelOpened ? DS.success : DS.textTertiary)
         }

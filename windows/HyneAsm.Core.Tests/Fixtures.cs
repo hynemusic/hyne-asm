@@ -128,10 +128,17 @@ public static partial class Fixtures
 
     static JsonNode? DoubleRightClick(JsonNode? input)
     {
-        var d = new DoubleRightClickDetector(TimeSpan.FromSeconds(input!["interval"]!.GetValue<double>()));
+        // Optional: presses, x (one per press), ups (time of each release, before the next press).
+        var d = new DoubleRightClickDetector(TimeSpan.FromSeconds(input!["interval"]!.GetValue<double>()), input["presses"]?.GetValue<int>() ?? 2);
+        var xs = input["x"]?.AsArray();
+        var ups = input["ups"]?.AsArray();
         var epoch = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        return Strings(input["times"]!.AsArray().Select(t =>
-            d.RightMouseDown(epoch + TimeSpan.FromSeconds(t!.GetValue<double>())) == ClickVerdict.OpenPanel ? "openPanel" : "passThrough"));
+        return Strings(input["times"]!.AsArray().Select((t, i) =>
+        {
+            var verdict = d.RightMouseDown(epoch + TimeSpan.FromSeconds(t!.GetValue<double>()), i < xs?.Count ? xs[i]!.GetValue<double>() : 0);
+            if (i < ups?.Count) d.RightMouseUp(epoch + TimeSpan.FromSeconds(ups[i]!.GetValue<double>()));
+            return CamelName(verdict);
+        }).ToList());
     }
 
     static JsonNode? ShortcutMatch(JsonNode? input)

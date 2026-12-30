@@ -15,6 +15,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         self.model = model
         super.init()
         statusItem.button?.image = Self.doubleKeyIcon()
+        if Dev.quiet { NSStatusBar.system.removeStatusItem(statusItem) }
         let menu = NSMenu()
         menu.delegate = self
         statusLine.isEnabled = false

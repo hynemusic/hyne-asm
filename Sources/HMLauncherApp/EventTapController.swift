@@ -1,11 +1,16 @@
 import AppKit
 import HMLauncherCore
 
-/// Global session event tap: double-right-click → panel, keys → panel while open, close-window shortcuts.
+/// Global session event tap: the click that opens the menu (double right-click by default) → panel, keys → panel while open, close-window shortcuts.
 /// Active only while Ableton Live is frontmost. Handlers return true to swallow the event.
 @MainActor
 final class EventTapController {
-    var onDoubleRightClick: ((CGPoint) -> Void)?
+    var onMenuClick: ((CGPoint) -> Void)?
+    /// Which click opens the menu.
+    var menuClick: (() -> MenuClick)?
+    var isMenuKey: ((UInt16, ModifierSet) -> Bool)?
+    /// One physical press that arrived twice.
+    var onDuplicateClick: (() -> Void)?
     /// A plain or ⇧ left click in Live (screen coordinates, origin top left, and whether ⇧ is held);
     /// true swallows it, with its drags and mouse-up.
     var onClick: ((CGPoint, Bool) -> Bool)?
@@ -22,7 +27,10 @@ final class EventTapController {
 
     private let monitor: LiveAppMonitor
     private var detector = DoubleRightClickDetector(interval: NSEvent.doubleClickInterval)
-    private var swallowNextRightUp = false
+    private var detectorClick = MenuClick.doubleRight
+    /// The button whose last press was swallowed: its release goes with it.
+    private var swallowUpOf: Int?
+    private var swallowedLast = false
     private var swallowingLeftClick = false
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
@@ -47,13 +55,14 @@ final class EventTapController {
         CFMachPortInvalidate(tap)
         self.tap = nil
         source = nil
-        swallowNextRightUp = false
+        swallowUpOf = nil
         swallowingLeftClick = false
     }
 
     private func start() -> Bool {
         guard tap == nil else { return true }
-        let types: [CGEventType] = [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .rightMouseUp, .keyDown]
+        let types: [CGEventType] = [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .rightMouseUp,
+                                    .otherMouseDown, .otherMouseUp, .keyDown]
         let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
         guard let tap = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
@@ -68,12 +77,18 @@ final class EventTapController {
         return true
     }
 
+    #if DEBUG
+    /// Developer aid: as if the event had come through the tap.
+    func feed(_ type: CGEventType, _ event: CGEvent) -> Bool { handle(type, event) }
+    #endif
+
     fileprivate func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             if !Permissions.isTrusted { stop() } else if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return false
         case .leftMouseDown:
+            detector.reset()
             swallowingLeftClick = leftMouseDown(event)
             return swallowingLeftClick
         case .leftMouseDragged:
@@ -82,11 +97,15 @@ final class EventTapController {
             defer { swallowingLeftClick = false }
             return swallowingLeftClick
         case .rightMouseDown:
-            return rightMouseDown(event)
+            return menuButtonDown(1, event)
+        case .otherMouseDown:
+            return menuButtonDown(Int(event.getIntegerValueField(.mouseEventButtonNumber)), event)
         case .rightMouseUp:
-            if swallowNextRightUp { swallowNextRightUp = false; return true }
-            return false
+            return menuButtonUp(1, event)
+        case .otherMouseUp:
+            return menuButtonUp(Int(event.getIntegerValueField(.mouseEventButtonNumber)), event)
         case .keyDown:
+            detector.reset()
             return keyDown(event)
         default:
             return false
@@ -101,17 +120,45 @@ final class EventTapController {
         return onClick?(event.location, mods == [.shift]) ?? false
     }
 
-    private func rightMouseDown(_ event: CGEvent) -> Bool {
+    private func menuButtonDown(_ button: Int, _ event: CGEvent) -> Bool {
+        let click = menuClick?() ?? .doubleRight
+        if click != detectorClick || detector.interval != NSEvent.doubleClickInterval {
+            detector = DoubleRightClickDetector(interval: NSEvent.doubleClickInterval, presses: click.presses)
+            detectorClick = click
+        }
+        guard button == 1 || button == click.button else { detector.reset(); return false }
         // Like key presses: the notification that Live is in front can be late or missing.
         monitor.refresh(target: pid_t(event.getIntegerValueField(.eventTargetUnixProcessID)))
-        onRightClick?(monitor.isLiveFrontmost)
-        guard monitor.isLiveFrontmost, !(isPointInPanel?(NSEvent.mouseLocation) ?? false) else { return false }
-        let time = Double(event.timestamp) / 1_000_000_000
-        guard detector.rightMouseDown(at: time) == .openPanel else { return false }
-        swallowNextRightUp = true
-        closeLiveContextMenu()
-        onDoubleRightClick?(NSEvent.mouseLocation)
+        if button == 1 { onRightClick?(monitor.isLiveFrontmost) }
+        guard click.matches(button: button, modifiers: Self.modifiers(event.flags)), monitor.isLiveFrontmost,
+              !(isPointInPanel?(NSEvent.mouseLocation) ?? false) else { detector.reset(); return false }
+        switch detector.rightMouseDown(at: Self.time(of: event), x: event.location.x, y: event.location.y) {
+        case .passThrough:
+            swallowedLast = false
+            return false
+        case .duplicate: // goes wherever the press it repeats went
+            onDuplicateClick?()
+            if swallowedLast { swallowUpOf = button }
+            return swallowedLast
+        case .openPanel:
+            swallowedLast = true
+            swallowUpOf = button
+            if click.presses > 1 { closeLiveContextMenu() }
+            onMenuClick?(NSEvent.mouseLocation)
+            return true
+        }
+    }
+
+    private func menuButtonUp(_ button: Int, _ event: CGEvent) -> Bool {
+        if button == detectorClick.button { detector.rightMouseUp(at: Self.time(of: event)) }
+        guard swallowUpOf == button else { return false }
+        swallowUpOf = nil
         return true
+    }
+
+    /// Clicks made by other apps can come without a time.
+    private static func time(of event: CGEvent) -> TimeInterval {
+        event.timestamp == 0 ? ProcessInfo.processInfo.systemUptime : Double(event.timestamp) / 1_000_000_000
     }
 
     /// The first right-click already opened Live's context menu; Escape closes it.
@@ -125,7 +172,8 @@ final class EventTapController {
     private func keyDown(_ event: CGEvent) -> Bool {
         let mods = Self.modifiers(event.flags)
         let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-        if isPanelVisible?() == true {
+        // Before the open panel, which would take it as typing (⌥Space): the same keys close it again.
+        if isPanelVisible?() == true, isMenuKey?(keyCode, mods) != true {
             if movesTextCursor?() == true, let key = Self.cursorKey(keyCode, mods) {
                 return panelKeyHandler?(key) ?? false
             }
@@ -141,6 +189,8 @@ final class EventTapController {
         }
         monitor.refresh(target: pid_t(event.getIntegerValueField(.eventTargetUnixProcessID)))
         guard monitor.isLiveFrontmost else { return false }
+        // Held down, the menu key would open and close the panel over and over.
+        if event.getIntegerValueField(.keyboardEventAutorepeat) != 0, isMenuKey?(keyCode, mods) == true { return true }
         return shortcutHandler?(keyCode, mods) ?? false
     }
 

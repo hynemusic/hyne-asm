@@ -266,6 +266,8 @@ final class AppModel: ObservableObject {
     @Published var isListening = false
     /// Right-clicks since the app started (all, and those in Live). Shown until the panel has opened once.
     @Published var rightClicks = (all: 0, inLive: 0)
+    /// Presses that arrived twice and were counted once.
+    var duplicateClicks = 0
 
     func installScript() throws {
         refreshScript()

@@ -73,8 +73,9 @@ sealed class IntroWindow : Window
                 : Loc.T("Live → Einstellungen (Strg+,) → Link, Tempo & MIDI → Control Surface: ASMbridge, Input/Output: None.",
                         "Live → Settings (Ctrl+,) → Link, Tempo & MIDI → Control Surface: ASMbridge, Input/Output: None."), null));
         steps.Children.Add(Step(3, model.PanelOpened, Loc.T("Ausprobieren", "Try it"),
-            Loc.T("Doppelter Rechtsklick in Live (z. B. auf eine Spur). Tippen sucht alle Plugins, 1–9 oder Klick fügt ein.",
-                  "Double right-click in Live (e.g. on a track). Typing searches all plugins, 1–9 or a click inserts."), null));
+            (model.Config.OpenMenuSettings.Summary(Settings.Keys.Describe) ?? Loc.T("Nichts eingestellt (Tastenkürzel)", "Nothing set (Shortcuts)")) +
+            Loc.T(" in Live (z. B. auf einer Spur). Tippen sucht alle Plugins, 1–9 oder Klick fügt ein.",
+                  " in Live (e.g. on a track). Typing searches all plugins, 1–9 or a click inserts."), null));
         var import = Button(Loc.T("Menü importieren …", "Import menu …"));
         import.Click += (_, _) => TrayIcon.ImportMenu(model);
         steps.Children.Add(Step(4, false, Loc.T("Optional: Menü vom Mac oder aus LES übernehmen", "Optional: bring your menu from the Mac or from LES"),

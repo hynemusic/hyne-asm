@@ -12,6 +12,25 @@ enum Dev {
         return nil
         #endif
     }
+
+    /// Automated runs stay out of sight: no Dock icon (the Dock keeps it as a dead one when the run is killed), no focus,
+    /// invisible windows, no menu bar icon.
+    static let quiet = env("HM_BENCH") != nil || env("HM_SNAPSHOT") != nil || env("HM_ONBOARDING_SNAPSHOT") != nil
+        || env("HM_SNAPSHOT_PANEL") != nil || env("HM_SNAPSHOT_KNOWN") != nil || env("HM_SNAPSHOT_LOCATIONS") != nil
+        || env("HM_SNAPSHOT_COLORPICKER") != nil
+
+    /// Shows a window of the app and puts the app into the Dock while it is open.
+    @MainActor static func present(_ window: NSWindow?) {
+        if quiet {
+            window?.alphaValue = 0
+            window?.ignoresMouseEvents = true
+            window?.orderFrontRegardless()
+            return
+        }
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
 }
 
 #if DEBUG

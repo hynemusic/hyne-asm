@@ -5,7 +5,7 @@ using HyneAsm.Core;
 
 namespace HyneAsm.App;
 
-/// <summary>Low-level mouse and keyboard hooks: double right-click → panel, keys → panel/quick search while open,
+/// <summary>Low-level mouse and keyboard hooks: the click that opens the menu (double right-click by default) → panel, keys → panel/quick search while open,
 /// shortcuts while Live is in front. Callbacks only decide whether to swallow; the work is posted to the UI thread,
 /// because Windows drops a hook that takes too long.</summary>
 sealed class InputHook : IDisposable
@@ -13,10 +13,18 @@ sealed class InputHook : IDisposable
     readonly LiveMonitor monitor;
     readonly Native.HookProc mouseProc, keyProc;   // kept alive: Windows calls them
     IntPtr mouseHook, keyHook;
-    readonly DoubleRightClickDetector detector = new(TimeSpan.FromMilliseconds(Native.GetDoubleClickTime()));
-    bool swallowNextRightUp, swallowingLeftClick;
+    const double MaxClickDistance = 32;   // physical pixels
+    DoubleRightClickDetector detector = new(TimeSpan.FromMilliseconds(Native.GetDoubleClickTime()), 2, MaxClickDistance);
+    MenuClick detectorClick = Core.MenuClick.DoubleRight;
+    /// <summary>The button whose last press was swallowed: its release goes with it.</summary>
+    int? swallowUpOf;
+    bool swallowedLast, swallowingLeftClick;
+    uint heldMenuKey;
 
-    public Action<Native.POINT>? OnDoubleRightClick;
+    public Action<Native.POINT>? OnMenuClick;
+    /// <summary>Which click opens the menu.</summary>
+    public Func<MenuClick>? MenuClick;
+    public Func<KeyCombo, bool>? IsMenuKey;
     /// <summary>A left click in Live with no modifier or only Shift (point, Shift held); true = Live never gets the click
     /// (its button-up included).</summary>
     public Func<Native.POINT, bool, bool>? OnLeftClick;
@@ -57,26 +65,77 @@ sealed class InputHook : IDisposable
     {
         if ((info.flags & Native.LLMHF_INJECTED) != 0) return false;
         var inOverlay = IsPointInOverlay?.Invoke(info.pt) ?? false;
-        if ((msg == Native.WM_LBUTTONDOWN || msg == Native.WM_RBUTTONDOWN || msg == Native.WM_MBUTTONDOWN) && !inOverlay &&
+        if ((msg == Native.WM_LBUTTONDOWN || msg == Native.WM_RBUTTONDOWN || msg == Native.WM_MBUTTONDOWN || msg == Native.WM_XBUTTONDOWN) && !inOverlay &&
             (IsOverlayVisible?.Invoke() ?? false))
             OnClickOutside?.Invoke(info.pt);
-        if (msg == Native.WM_RBUTTONUP && swallowNextRightUp) { swallowNextRightUp = false; return true; }
         if (msg == Native.WM_LBUTTONUP && swallowingLeftClick) { swallowingLeftClick = false; return true; }
+        if (msg == Native.WM_LBUTTONDOWN) detector.Reset();
         if (msg == Native.WM_LBUTTONDOWN && !inOverlay && monitor.IsLiveFrontmost && OnLeftClick != null &&
             !Native.IsDown(Native.VK_CONTROL) && !Native.IsDown(Native.VK_MENU) && !Native.IsDown(Native.VK_LWIN) && !Native.IsDown(Native.VK_RWIN))
         {
             swallowingLeftClick = OnLeftClick(info.pt, Native.IsDown(Native.VK_SHIFT));
             return swallowingLeftClick;
         }
-        if (msg != Native.WM_RBUTTONDOWN || inOverlay) return false;
+        var side = (info.mouseData >> 16) == 2 ? 4 : 3;
+        return msg switch
+        {
+            Native.WM_RBUTTONDOWN => MenuButtonDown(1, info.pt, inOverlay),
+            Native.WM_MBUTTONDOWN => MenuButtonDown(2, info.pt, inOverlay),
+            Native.WM_XBUTTONDOWN => MenuButtonDown(side, info.pt, inOverlay),
+            Native.WM_RBUTTONUP => MenuButtonUp(1),
+            Native.WM_MBUTTONUP => MenuButtonUp(2),
+            Native.WM_XBUTTONUP => MenuButtonUp(side),
+            _ => false,
+        };
+    }
+
+    bool MenuButtonDown(int button, Native.POINT p, bool inOverlay)
+    {
+        var click = MenuClick?.Invoke() ?? Core.MenuClick.DoubleRight;
+        if (click != detectorClick)
+        {
+            detector = new(TimeSpan.FromMilliseconds(Native.GetDoubleClickTime()), click.Presses(), MaxClickDistance);
+            detectorClick = click;
+        }
+        if (inOverlay || !click.Matches(button, KeyModifiers())) { detector.Reset(); return false; }
         monitor.Refresh();   // like key presses: Windows can announce the switch back to Live late or not at all
-        if (!monitor.IsLiveFrontmost) return false;
-        if (detector.RightMouseDown(DateTime.UtcNow) != ClickVerdict.OpenPanel) return false;
-        swallowNextRightUp = true;
+        if (!monitor.IsLiveFrontmost) { detector.Reset(); return false; }
+        switch (detector.RightMouseDown(DateTime.UtcNow, p.X, p.Y))
+        {
+            case ClickVerdict.PassThrough:
+                swallowedLast = false;
+                return false;
+            case ClickVerdict.Duplicate:   // goes wherever the press it repeats went
+                if (swallowedLast) swallowUpOf = button;
+                return swallowedLast;
+        }
+        swallowedLast = true;
+        swallowUpOf = button;
         // The first right-click already opened Live's context menu; Escape closes it.
-        Native.Tap(Native.VK_ESCAPE);
-        OnDoubleRightClick?.Invoke(info.pt);
+        if (click.Presses() > 1) Native.Tap(Native.VK_ESCAPE);
+        // Swallowing the click while Alt is held would leave a lone Alt press: Live would go to its menu bar.
+        if (click == Core.MenuClick.AltRight) Native.Tap(0xE8);
+        OnMenuClick?.Invoke(p);
         return true;
+    }
+
+    bool MenuButtonUp(int button)
+    {
+        if (button == detectorClick.Button()) detector.RightMouseUp(DateTime.UtcNow);
+        if (swallowUpOf != button) return false;
+        swallowUpOf = null;
+        return true;
+    }
+
+    /// <summary>The held keys as the core names them for clicks: Alt = Alt.</summary>
+    static ModifierSet KeyModifiers()
+    {
+        var m = default(ModifierSet);
+        if (Native.IsDown(Native.VK_MENU)) m |= ModifierSet.Alt;
+        if (Native.IsDown(Native.VK_CONTROL)) m |= ModifierSet.Ctrl;
+        if (Native.IsDown(Native.VK_SHIFT)) m |= ModifierSet.Shift;
+        if (Native.IsDown(Native.VK_LWIN) || Native.IsDown(Native.VK_RWIN)) m |= ModifierSet.Cmd;
+        return m;
     }
 
     IntPtr KeyCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -85,6 +144,7 @@ sealed class InputHook : IDisposable
         {
             var msg = (int)wParam;
             var info = Marshal.PtrToStructure<Native.KBDLLHOOKSTRUCT>(lParam);
+            if ((msg == Native.WM_KEYUP || msg == Native.WM_SYSKEYUP) && info.vkCode == heldMenuKey) heldMenuKey = 0;
             if ((msg == Native.WM_KEYDOWN || msg == Native.WM_SYSKEYDOWN) && (info.flags & Native.LLKHF_INJECTED) == 0 && Key(info))
             {
                 // Swallowing a key while Win is held would leave a lone Win press: Windows would open Start.
@@ -115,7 +175,9 @@ sealed class InputHook : IDisposable
         if (IsModifierKey(vk)) return false;
         var mods = Modifiers();
         var combo = KeyTranslation.FromWindows((ushort)vk, mods);
-        if (IsOverlayVisible?.Invoke() == true)
+        detector.Reset();
+        // Before the open panel, which would take it as typing: the same keys close it again.
+        if (IsOverlayVisible?.Invoke() == true && !(combo != null && IsMenuKey?.Invoke(combo) == true))
         {
             var key = (MovesTextCursor?.Invoke() == true ? CursorKey(vk, mods) : null) ?? (combo != null ? PanelBindings?.Invoke().Key(combo) : null) ?? EditKey(vk, mods) ?? TextKey(info, mods);
             if (key is { } k) { OnOverlayKey?.Invoke(k); return true; }
@@ -125,6 +187,12 @@ sealed class InputHook : IDisposable
         if (combo == null) return false;
         monitor.Refresh();
         if (!monitor.IsLiveFrontmost) return false;
+        if (IsMenuKey?.Invoke(combo) == true)
+        {
+            // Held down, the menu key would open and close the panel over and over.
+            if (vk == heldMenuKey) return true;
+            heldMenuKey = vk;
+        }
         return OnShortcut?.Invoke(combo) ?? false;
     }
 

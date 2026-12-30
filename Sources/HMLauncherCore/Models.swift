@@ -226,6 +226,15 @@ public struct LauncherConfig: Codable, Sendable {
         set { pluginWindows = newValue == .default ? nil : newValue }
     }
 
+    /// The click and the keys that open the panel; nil = defaults (double right-click), left out of the file.
+    public var openMenu: OpenMenuSettings?
+
+    /// `openMenu` with its defaults filled in.
+    public var openMenuSettings: OpenMenuSettings {
+        get { openMenu ?? .default }
+        set { openMenu = newValue == .default ? nil : newValue }
+    }
+
     public init(version: Int, categories: [Category], shortcuts: ShortcutSettings, panelKeys: PanelKeyBindings = .default) {
         self.version = version
         self.categories = categories
@@ -267,6 +276,7 @@ public struct LauncherConfig: Codable, Sendable {
         profiles = try c.decodeIfPresent([Profile].self, forKey: .profiles) ?? []
         activeProfileID = try c.decodeIfPresent(UUID.self, forKey: .activeProfileID) ?? UUID()
         pluginWindows = try? c.decodeIfPresent(PluginWindowSettings.self, forKey: .pluginWindows)
+        openMenu = try? c.decodeIfPresent(OpenMenuSettings.self, forKey: .openMenu)
         ensureProfile()
     }
 

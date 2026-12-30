@@ -148,7 +148,7 @@
     {
       "expected": [
         "passThrough",
-        "openPanel",
+        "duplicate",
         "passThrough"
       ],
       "input": {
@@ -159,7 +159,7 @@
           6
         ]
       },
-      "name": "zero interval opens only on equal times"
+      "name": "a press at the very same time is the same press"
     },
     {
       "expected": [],
@@ -168,6 +168,155 @@
         "times": []
       },
       "name": "no presses"
+    },
+    {
+      "expected": [
+        "passThrough",
+        "duplicate"
+      ],
+      "input": {
+        "interval": 0.5,
+        "times": [
+          0,
+          0.01
+        ],
+        "ups": [
+          0.005
+        ]
+      },
+      "name": "one press reported twice (worn button, mouse tool) doesn't open"
+    },
+    {
+      "expected": [
+        "passThrough",
+        "duplicate"
+      ],
+      "input": {
+        "interval": 0.5,
+        "times": [
+          0,
+          0.125
+        ],
+        "ups": [
+          0.12
+        ]
+      },
+      "name": "a press right after the release is the same click"
+    },
+    {
+      "expected": [
+        "passThrough",
+        "duplicate",
+        "openPanel"
+      ],
+      "input": {
+        "interval": 0.5,
+        "times": [
+          0,
+          0.01,
+          0.25
+        ],
+        "ups": [
+          0.005,
+          0.1
+        ]
+      },
+      "name": "a doubled first press still needs a second click"
+    },
+    {
+      "expected": [
+        "passThrough",
+        "openPanel"
+      ],
+      "input": {
+        "interval": 0.5,
+        "times": [
+          0,
+          0.1
+        ],
+        "ups": [
+          0.05
+        ]
+      },
+      "name": "a fast real double click opens"
+    },
+    {
+      "expected": [
+        "passThrough",
+        "passThrough",
+        "openPanel"
+      ],
+      "input": {
+        "interval": 0.5,
+        "times": [
+          0,
+          0.25,
+          0.5
+        ],
+        "x": [
+          0,
+          100,
+          105
+        ]
+      },
+      "name": "two clicks in different places don't open"
+    },
+    {
+      "expected": [
+        "passThrough",
+        "passThrough",
+        "openPanel",
+        "passThrough"
+      ],
+      "input": {
+        "interval": 0.5,
+        "presses": 3,
+        "times": [
+          0,
+          0.25,
+          0.5,
+          0.75
+        ]
+      },
+      "name": "triple click"
+    },
+    {
+      "expected": [
+        "passThrough",
+        "passThrough",
+        "passThrough"
+      ],
+      "input": {
+        "interval": 0.5,
+        "presses": 3,
+        "times": [
+          0,
+          0.25,
+          1.25
+        ]
+      },
+      "name": "triple click: two and a late one don't open"
+    },
+    {
+      "expected": [
+        "openPanel",
+        "duplicate",
+        "openPanel"
+      ],
+      "input": {
+        "interval": 0.5,
+        "presses": 1,
+        "times": [
+          0,
+          0.01,
+          0.25
+        ],
+        "ups": [
+          0.005,
+          0.1
+        ]
+      },
+      "name": "one press is enough, a doubled one opens once"
     }
   ]
 }

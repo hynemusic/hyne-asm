@@ -32,9 +32,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             w.setFrameAutosaveName("HYNE ASM Settings")   // remembers the size you drag it to
             window = w
         }
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        Dev.present(window)
     }
 
     func snapshot(to url: URL) {
