@@ -70,4 +70,47 @@ public class NewWindowsTests
         Assert.Equal(new string[] {  }, Close(new[] { new W("1", "") }, new[] { diva }));
         Assert.Equal(new string[] {  }, Close(new[] { new W("1", "Diva") }, new[] { new I("", true) }));
     }
+
+    // How many may be closed
+
+    /// <summary>Windows that come one after the other, as the app sees them. Returns the closed ones.</summary>
+    static string[] Closing(I[] inserted, bool allTracks, params W[][] rounds)
+    {
+        var rest = new NewWindows.Closing(inserted, allTracks);
+        var done = new HashSet<string>();
+        foreach (var now in rounds)
+            foreach (var w in rest.Next(done, now)) { rest.Closed(w); done.Add(w.Id); }
+        return done.OrderBy(x => x).ToArray();
+    }
+
+    [Fact]
+    public void Same_plugin_opened_by_hand_afterwards_stays_open()
+    {
+        W first = new("1", "Diva/1-MIDI"), byHand = new("2", "Diva/2-MIDI");
+        Assert.Equal(new[] { "1" }, Closing(new[] { diva }, false, new[] { first }, new[] { byHand }));
+        Assert.Equal(new[] { "1" }, Closing(new[] { diva }, false, new[] { first, byHand }));
+        Assert.Equal(new[] { "1", "2" }, Closing(new[] { diva, diva }, false, new[] { first }, new[] { byHand }));
+    }
+
+    [Fact]
+    public void Step_without_a_window_does_not_let_another_one_close()
+    {
+        Assert.Equal(new[] { "1" }, Closing(new[] { new I("EQ Eight", true), diva }, false, new[] { new W("1", "Diva/Bass") }, new[] { new W("2", "Diva/Lead") }));
+    }
+
+    [Fact]
+    public void All_tracks_close_one_per_track()
+    {
+        W a = new("1", "Diva/1-MIDI"), b = new("2", "Diva/2-MIDI"), again = new("3", "Diva/1-MIDI");
+        Assert.Equal(new[] { "1", "2" }, Closing(new[] { diva }, true, new[] { a }, new[] { b }, new[] { again }));
+    }
+
+    [Fact]
+    public void Done_when_every_window_has_come()
+    {
+        var rest = new NewWindows.Closing(new[] { diva }, false);
+        Assert.False(rest.IsDone);
+        rest.Closed(new W("1", "Diva/1-MIDI"));
+        Assert.True(rest.IsDone);
+    }
 }

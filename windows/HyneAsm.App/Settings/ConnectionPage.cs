@@ -24,20 +24,22 @@ sealed class ConnectionPage : Page
     {
         var c = Model.Config;
         var state = ScriptInstaller.State;
-        var works = Model.IsConnected && state != ScriptState.Outdated;
+        var works = Model.IsConnected && state != ScriptState.Outdated && !Model.RunsOldScript;
         var panel = new StackPanel();
         panel.Children.Add(UI.PageHeader(SettingsPage.Connection.Title(),
             Loc.T("HYNE ASM spricht mit Live über das kleine Live-Script ASMbridge.", "HYNE ASM talks to Live through the small Live script ASMbridge.")));
 
         // Status
         var running = Model.IsLiveRunning;
-        var needsYou = !works && (state != ScriptState.Installed || running);
+        var needsYou = !works && (Model.RunsOldScript || state != ScriptState.Installed || running);
         var title = works ? Loc.T("Alles läuft", "Everything works")
-            : state == ScriptState.Outdated ? Loc.T("Das Live-Script ist veraltet", "The Live script is out of date")
+            : Model.RunsOldScript && state == ScriptState.Installed ? Loc.T("Starte Live neu, dann ist das Update fertig", "Restart Live to finish the update")
+            : state == ScriptState.Outdated || Model.RunsOldScript ? Loc.T("Das Live-Script ist veraltet", "The Live script is out of date")
             : state == ScriptState.Missing ? Loc.T("Das Live-Script fehlt noch", "The Live script isn't installed yet")
             : running ? Loc.T("Nicht mit Live verbunden", "Not connected to Live") : Loc.T("Live ist nicht offen", "Live isn't open");
         var detail = works ? $"Live {Model.Hello?.LiveVersion} · {Loc.Number(Model.Catalog.Items.Count)} " + Loc.T("Einträge", "items")
             : state != ScriptState.Installed ? Loc.T("Folge den Schritten unten.", "Follow the steps below.")
+            : Model.RunsOldScript ? Loc.T("Live arbeitet noch mit dem alten Script.", "Live is still using the old script.")
             : running ? Loc.T("Starte Live neu und wähl ASMbridge, siehe Schritte 2 und 3.", "Restart Live and choose ASMbridge, see steps 2 and 3.")
             : Loc.T("Sobald du Live öffnest, verbindet sich HYNE ASM von selbst.", "As soon as you open Live, HYNE ASM connects by itself.");
         panel.Children.Add(UI.Card(UI.Row(title, detail,

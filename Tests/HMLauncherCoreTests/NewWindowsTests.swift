@@ -52,4 +52,39 @@ final class NewWindowsTests: XCTestCase {
         XCTAssertEqual(close([W(id: "1", title: "")], [diva]), [])
         XCTAssertEqual(close([W(id: "1", title: "Diva")], [I(name: "", keepClosed: true)]), [])
     }
+
+    // MARK: How many may be closed
+
+    /// Windows that come one after the other, as the app sees them. Returns the closed ones.
+    func closing(_ inserted: [I], allTracks: Bool = false, _ rounds: [[W]]) -> [String] {
+        var rest = NewWindows.Closing(inserted, allTracks: allTracks), done: Set<String> = []
+        for now in rounds {
+            for w in rest.next(before: done, now: now) { rest.closed(w); done.insert(w.id) }
+        }
+        return done.sorted()
+    }
+
+    func testSamePluginOpenedByHandAfterwardsStaysOpen() {
+        let first = W(id: "1", title: "Diva/1-MIDI"), byHand = W(id: "2", title: "Diva/2-MIDI")
+        XCTAssertEqual(closing([diva], [[first], [byHand]]), ["1"])
+        XCTAssertEqual(closing([diva], [[first, byHand]]), ["1"])
+        XCTAssertEqual(closing([diva, diva], [[first], [byHand]]), ["1", "2"])
+    }
+
+    func testStepWithoutAWindowDoesNotLetAnotherOneClose() {
+        let eq = I(name: "EQ Eight", keepClosed: true)
+        XCTAssertEqual(closing([eq, diva], [[W(id: "1", title: "Diva/Bass")], [W(id: "2", title: "Diva/Lead")]]), ["1"])
+    }
+
+    func testAllTracksCloseOnePerTrack() {
+        let a = W(id: "1", title: "Diva/1-MIDI"), b = W(id: "2", title: "Diva/2-MIDI"), again = W(id: "3", title: "Diva/1-MIDI")
+        XCTAssertEqual(closing([diva], allTracks: true, [[a], [b], [again]]), ["1", "2"])
+    }
+
+    func testDoneWhenEveryWindowHasCome() {
+        var rest = NewWindows.Closing([diva], allTracks: false)
+        XCTAssertFalse(rest.isDone)
+        rest.closed(W(id: "1", title: "Diva/1-MIDI"))
+        XCTAssertTrue(rest.isDone)
+    }
 }

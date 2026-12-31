@@ -37,7 +37,7 @@ final class QuickSearchWindowController {
             onHover: { [weak self] in self?.viewModel.state?.highlight($0) },
             onPlaceCursor: { [weak self] in self?.viewModel.state?.placeCursor(at: $0) }))
         projectsWatch = model.projects.$index.dropFirst().sink { [weak self] index in
-            guard let self, self.isVisible, self.viewModel.state?.mode == .projects else { return }
+            guard let self, self.isVisible else { return }   // also before switching to the projects
             self.viewModel.state?.update(projects: index)
             self.layout()
         }

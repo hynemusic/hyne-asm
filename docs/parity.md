@@ -42,7 +42,7 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Settings: Appearance (theme, layouts, size, colours) | ✅ | ✅ | |
 | Settings: Insert & Windows (insert target, multi-track, folded and closed, plugin window keys, X-Y field) | ✅ | ✅ | |
 | Insert folded / keep the plugin window closed: ticks on plugins, folders, categories and chain steps (`InsertStyle`, `NewWindows`) | ✅ | ✅ | needs Live script version 9; no tick = as before. The window tick is not offered for presets (Live titles the window after the plugin) |
-| Quick search: Live sets from the chosen project folders (`Projects`), by typing the trigger in the empty field or with an own key | ✅ | ✅ | off until a folder is chosen; Windows UI not tried on a PC yet |
+| Quick search: Live sets from the chosen project folders (`Projects`), by typing the trigger in the empty field or with an own key | ✅ | ✅ | without a folder it offers to choose one; Windows UI not tried on a PC yet |
 | Settings: Search & Projects (search rules, abbreviations, project folders, Live presets) | ✅ | ✅ | Windows also has the folders for own presets here |
 | Settings: version number at the bottom of the sidebar | ✅ | ✅ | |
 | Settings: Connection (Live script state, reinstall, copy by hand, folder, help, Stream Deck) | ✅ | ✅ | script goes into the User Library named in Live's `Library.cfg` |

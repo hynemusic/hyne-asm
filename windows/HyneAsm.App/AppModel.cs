@@ -209,6 +209,8 @@ sealed class AppModel
     /// <summary>Live's process, for closing plugin windows (set by the program).</summary>
     public Func<uint?> LivePid { get; set; } = () => null;
     public bool IsLiveRunning => LivePid() is { } pid && LiveMonitor.IsLiveProcess(pid);
+    /// <summary>Live still runs an older script than this app's, for example after an update until Live is restarted.</summary>
+    public bool RunsOldScript => IsConnected && LiveScript.IsOutdated(Hello?.ScriptVersion);
     bool toldAboutFolding;
 
     /// <summary>One plugin or a chain, where the settings say.</summary>
@@ -230,12 +232,12 @@ sealed class AppModel
             if (oldScript && uris.Count > 1) foreach (var uri in uris) await Client.Load(new[] { uri }, options);
             else await Client.Load(uris, options, fold);
             Usage.Record(usageKey);
-            if (watch != null) _ = watch.CloseNew(items, options.AllSelectedTracks ? int.MaxValue : items.Count(i => i.KeepClosed));
+            if (watch != null) _ = watch.CloseNew(items, options.AllSelectedTracks);
             if (fold.Contains(true) && version < 9 && !toldAboutFolding)
             {
                 toldAboutFolding = true;
-                Hud.Show(Loc.T("Zum Einklappen das Live-Script aktualisieren (Einstellungen → Verbindung)",
-                    "Update the Live script to insert folded (Settings → Connection)"));
+                Hud.Show(Loc.T("Zum Einklappen das Live-Script aktualisieren und Live neu starten (Einstellungen → Verbindung)",
+                    "To insert folded, update the Live script and restart Live (Settings → Connection)"));
             }
         }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.NotConnected) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }

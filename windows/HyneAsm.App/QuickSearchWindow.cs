@@ -26,8 +26,9 @@ sealed class QuickSearchWindow : Overlay
         this.model = model;
         model.Projects.Changed += () =>
         {
-            if (!IsVisible || state?.Mode != QuickSearchMode.Projects) return;
-            state.Update(model.Projects.Index);
+            if (!IsVisible || state == null) return;
+            state.Update(model.Projects.Index);   // also before switching to the projects
+            if (state.Mode != QuickSearchMode.Projects) return;
             Render();
             Reposition();
         };

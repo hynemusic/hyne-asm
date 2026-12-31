@@ -73,4 +73,14 @@ final class LiveScriptTests: XCTestCase {
         }
         XCTAssertFalse(fm.fileExists(atPath: gone.path))
     }
+
+    func testLiveStillRunsAnOlderScript() throws {
+        XCTAssertTrue(LiveScript.isOutdated(running: "8"))
+        XCTAssertTrue(LiveScript.isOutdated(running: "?"))
+        XCTAssertFalse(LiveScript.isOutdated(running: String(LiveScript.version)))
+        XCTAssertFalse(LiveScript.isOutdated(running: nil), "not known yet")
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("bridge/ASMbridge/protocol.py")
+        XCTAssertTrue(try String(contentsOf: file, encoding: .utf8).contains("SCRIPT_VERSION = \"\(LiveScript.version)\""), "same number as the script")
+    }
 }

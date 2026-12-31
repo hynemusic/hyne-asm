@@ -32,7 +32,7 @@ sealed class SettingsWindow : Window
     {
         this.model = model;
         Title = Loc.T("HYNE ASM – Einstellungen", "HYNE ASM – Settings");
-        Width = 1320; Height = 820; MinWidth = 1000; MinHeight = 600;
+        Width = 1320; Height = 820; MinWidth = 1120; MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Icon = TrayIcon.ImageSource();
         current = startPage;
@@ -90,7 +90,7 @@ sealed class SettingsWindow : Window
     }
 
     /// <summary>Something on the Connection page is left to do. Live simply not being open doesn't count.</summary>
-    bool NeedsYou => ScriptInstaller.State == ScriptState.Outdated ||
+    bool NeedsYou => ScriptInstaller.State == ScriptState.Outdated || model.RunsOldScript ||
         (!model.IsConnected && (ScriptInstaller.State == ScriptState.Missing || model.IsLiveRunning));
     bool drawnNeedsYou;
 

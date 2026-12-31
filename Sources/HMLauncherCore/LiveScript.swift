@@ -4,6 +4,11 @@ import Foundation
 public enum LiveScript {
     public static let name = "ASMbridge"
 
+    /// The version of the script that comes with this app.
+    public static let version = 9
+    /// Live still runs an older script than this app's: after an update until Live is restarted. Nil = not known yet.
+    public static func isOutdated(running: String?) -> Bool { running.map { (Int($0) ?? 0) < version } ?? false }
+
     public enum State: Sendable { case missing, outdated, installed }
 
     public struct LibraryMissing: LocalizedError {

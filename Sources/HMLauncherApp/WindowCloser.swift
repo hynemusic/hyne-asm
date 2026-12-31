@@ -52,16 +52,16 @@ enum WindowCloser {
             done = Set(known.indices.map(String.init))
         }
 
-        /// Looks for new windows for a few seconds; `limit`: how many can come at most, if that is known.
-        func closeNew(_ inserted: [NewWindows.Item], limit: Int?) async {
+        /// Looks for new windows for a few seconds, or until all have come.
+        func closeNew(_ inserted: [NewWindows.Item], allTracks: Bool) async {
             let end = Date().addingTimeInterval(4)
-            var closed = 0
-            while Date() < end, limit.map({ closed < $0 }) ?? true {
+            var rest = NewWindows.Closing(inserted, allTracks: allTracks)
+            while Date() < end, !rest.isDone {
                 let now = (WindowCloser.pluginWindows(pid: pid) ?? []).map { NewWindows.Window(id: id(of: $0.window), title: $0.title) }
-                for id in NewWindows.toClose(before: done, now: now, inserted: inserted) {
-                    guard let i = Int(id), WindowCloser.close(known[i]) else { continue }
-                    done.insert(id)
-                    closed += 1
+                for window in rest.next(before: done, now: now) {
+                    guard let i = Int(window.id), WindowCloser.close(known[i]) else { continue }
+                    done.insert(window.id)
+                    rest.closed(window)
                 }
                 try? await Task.sleep(nanoseconds: 100_000_000)
             }

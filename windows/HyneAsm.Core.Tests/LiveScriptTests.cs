@@ -43,4 +43,16 @@ public class LiveScriptTests
         Assert.Contains(gone, error.Message);
         Assert.False(Directory.Exists(gone));
     }
+
+    [Fact]
+    public void Live_still_runs_an_older_script()
+    {
+        Assert.True(LiveScript.IsOutdated("8"));
+        Assert.True(LiveScript.IsOutdated("?"));
+        Assert.False(LiveScript.IsOutdated(LiveScript.Version.ToString()));
+        Assert.False(LiveScript.IsOutdated(null));   // not known yet
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "bridge", "ASMbridge", "protocol.py"))) folder = Path.GetDirectoryName(folder)!;
+        Assert.Contains($"SCRIPT_VERSION = \"{LiveScript.Version}\"", File.ReadAllText(Path.Combine(folder, "bridge", "ASMbridge", "protocol.py")));
+    }
 }

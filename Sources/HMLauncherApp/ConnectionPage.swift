@@ -46,7 +46,7 @@ struct ConnectionPage: View {
 
     // MARK: Status
 
-    private var works: Bool { model.isConnected && model.hasPermission && (model.scriptState == .installed || runsFromElsewhere) }
+    private var works: Bool { model.isConnected && model.hasPermission && !model.runsOldScript && (model.scriptState == .installed || runsFromElsewhere) }
 
     private var statusCard: some View {
         HStack(spacing: DS.Space.m) {
@@ -69,6 +69,8 @@ struct ConnectionPage: View {
         if works { return Loc.t("Alles läuft", "Everything works") }
         if !model.hasPermission { return Loc.t("Klicks in Live sind noch nicht erlaubt", "Clicks in Live aren't allowed yet") }
         if model.scriptState == .outdated { return Loc.t("Das Live-Script ist veraltet", "The Live script is out of date") }
+        if model.runsOldScript, model.scriptState == .installed { return Loc.t("Starte Live neu, dann ist das Update fertig", "Restart Live to finish the update") }
+        if model.runsOldScript { return Loc.t("Das Live-Script ist veraltet", "The Live script is out of date") }
         if model.scriptState == .missing { return Loc.t("Das Live-Script fehlt noch", "The Live script isn't installed yet") }
         return model.liveRunning ? Loc.t("Nicht mit Live verbunden", "Not connected to Live") : Loc.t("Live ist nicht offen", "Live isn't open")
     }
@@ -77,6 +79,7 @@ struct ConnectionPage: View {
         if works { return "Live \(model.liveVersion ?? "") · \(Loc.number(itemCount)) " + Loc.t("Einträge", "items") }
         if !model.hasPermission { return Loc.t("Erlaub sie unten unter „Klicks in Live“.", "Allow them below under “Clicks in Live”.") }
         if model.scriptState != .installed { return Loc.t("Folge den Schritten unten.", "Follow the steps below.") }
+        if model.runsOldScript { return Loc.t("Live arbeitet noch mit dem alten Script.", "Live is still using the old script.") }
         return model.liveRunning ? Loc.t("Starte Live neu und wähl ASMbridge, siehe Schritte 2 und 3.", "Restart Live and choose ASMbridge, see steps 2 and 3.")
             : Loc.t("Sobald du Live öffnest, verbindet sich HYNE ASM von selbst.", "As soon as you open Live, HYNE ASM connects by itself.")
     }
@@ -85,7 +88,7 @@ struct ConnectionPage: View {
 
     @ViewBuilder private var steps: some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
-            step(1, done: model.scriptState == .installed || runsFromElsewhere, Loc.t("ASMbridge installieren", "Install ASMbridge"), scriptText)
+            step(1, done: model.scriptState == .installed || (runsFromElsewhere && !model.runsOldScript), Loc.t("ASMbridge installieren", "Install ASMbridge"), scriptText)
             Spacer(minLength: 0)
             Button(buttonTitle) { install() }
                 .buttonStyle(.borderedProminent).tint(.brandBlue)
@@ -110,7 +113,7 @@ struct ConnectionPage: View {
         }
         .padding(.leading, 30)
         SettingsDivider()
-        step(2, done: model.isConnected && !justInstalled, Loc.t("Live neu starten", "Restart Live"),
+        step(2, done: model.isConnected && !justInstalled && !model.runsOldScript, Loc.t("Live neu starten", "Restart Live"),
              Loc.t("Live liest neue Scripts nur beim Start ein.", "Live only picks up new scripts when it starts."))
         SettingsDivider()
         step(3, done: model.isConnected, Loc.t("ASMbridge in Live wählen", "Choose ASMbridge in Live"),

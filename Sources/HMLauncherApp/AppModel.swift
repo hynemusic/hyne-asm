@@ -235,13 +235,12 @@ final class AppModel: ObservableObject {
                 }
                 usage.record(usageKey)
                 if let watch {
-                    let limit = options.allSelectedTracks ? nil : items.filter(\.keepClosed).count
-                    Task.detached { await watch.closeNew(items, limit: limit) }
+                    Task.detached { await watch.closeNew(items, allTracks: options.allSelectedTracks) }
                 }
                 if fold.contains(true), version < 9, !toldAboutFolding {
                     toldAboutFolding = true
-                    hud.show(Loc.t("Zum Einklappen das Live-Script aktualisieren (Einstellungen → Verbindung)",
-                                   "Update the Live script to insert folded (Settings → Connection)"))
+                    hud.show(Loc.t("Zum Einklappen das Live-Script aktualisieren und Live neu starten (Einstellungen → Verbindung)",
+                                   "To insert folded, update the Live script and restart Live (Settings → Connection)"))
                 }
             } catch BridgeError.notConnected {
                 hud.show(Loc.t("Nicht mit Live verbunden", "Not connected to Live"))
@@ -308,9 +307,12 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var liveRunning = false
 
+    /// Live still runs an older script than this app's, for example after an update until Live is restarted.
+    var runsOldScript: Bool { isConnected && LiveScript.isOutdated(running: scriptVersion) }
+
     /// Something on the Connection page is left to do. Live simply not being open doesn't count.
     var connectionNeedsYou: Bool {
-        !hasPermission || scriptState == .outdated || (!isConnected && (scriptState == .missing || liveRunning))
+        !hasPermission || scriptState == .outdated || runsOldScript || (!isConnected && (scriptState == .missing || liveRunning))
     }
 
     /// Whether macOS lets the app notice clicks and keys, and whether it is listening.
