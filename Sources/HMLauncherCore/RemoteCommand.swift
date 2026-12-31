@@ -10,6 +10,8 @@ public enum RemoteCommand: Equatable, Sendable {
     case profile(name: String)
     case nextProfile
     case closePluginWindows
+    /// A menu somebody shared (`MenuLink`); only shows a preview.
+    case sharedMenu(String)
 
     public static let scheme = "hyneasm"
     public static let httpPort: UInt16 = 47821
@@ -47,6 +49,10 @@ public enum RemoteCommand: Equatable, Sendable {
             self = .profile(name: name)
         case "close-plugin-windows":
             self = .closePluginWindows
+        case "menu":
+            // Not over HTTP: a menu comes from a link somebody clicked, never from a Stream Deck.
+            guard parts.scheme == Self.scheme, let data = query["d"], !data.isEmpty else { return nil }
+            self = .sharedMenu(data)
         default:
             return nil
         }
@@ -69,6 +75,7 @@ public enum RemoteCommand: Equatable, Sendable {
         case .profile(let name): path = "profile"; query = [URLQueryItem(name: "name", value: name)]
         case .nextProfile: path = "profile/next"
         case .closePluginWindows: path = "close-plugin-windows"
+        case .sharedMenu(let data): path = "menu"; query = [URLQueryItem(name: "d", value: data)]
         }
         if http {
             c.scheme = "http"; c.host = "127.0.0.1"; c.port = Int(Self.httpPort); c.path = "/" + path

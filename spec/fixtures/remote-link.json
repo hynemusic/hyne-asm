@@ -455,6 +455,21 @@
         "http": false
       },
       "name": "tempo negative"
+    },
+    {
+      "expected": {
+        "link": "hyneasm://menu?d=abc-_",
+        "parsed": {
+          "sharedMenu": "abc-_"
+        }
+      },
+      "input": {
+        "command": {
+          "sharedMenu": "abc-_"
+        },
+        "http": false
+      },
+      "name": "shared menu"
     }
   ]
 }

@@ -471,6 +471,23 @@
       "expected": null,
       "input": "hyneasm://",
       "name": "empty"
+    },
+    {
+      "expected": {
+        "sharedMenu": "abc-_"
+      },
+      "input": "hyneasm://menu?d=abc-_",
+      "name": "shared menu"
+    },
+    {
+      "expected": null,
+      "input": "hyneasm://menu",
+      "name": "shared menu without data"
+    },
+    {
+      "expected": null,
+      "input": "http://127.0.0.1:47821/menu?d=abc",
+      "name": "shared menu over http"
     }
   ]
 }

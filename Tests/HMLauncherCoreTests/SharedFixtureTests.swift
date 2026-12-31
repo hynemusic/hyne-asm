@@ -120,6 +120,9 @@ final class SharedFixtureTests: XCTestCase {
         "loc.resolve": locResolve,
         "loc.number": locNumber,
         "settings.search": settingsSearch,
+        "menu.link": menuLink,
+        "track.steps": trackSteps,
+        "updates.newest": updatesNewest,
     ]
 
     /// Areas whose `expected` is hand-written (`"reference": "hand"`): the Swift side only validates, and returns `expected`.

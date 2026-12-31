@@ -49,6 +49,8 @@ public struct Entry: Codable, Hashable, Identifiable, Sendable {
     public var insertStyle: InsertStyle?
     /// Chains only: one tick per step; nil = none.
     public var chainStyles: [InsertStyle]?
+    /// Chains only: makes it a track template, which creates a track for the chain.
+    public var track: TrackTemplate?
 
     public var title: String { displayName ?? name }
     public var isFolder: Bool { children != nil }
@@ -247,6 +249,9 @@ public struct LauncherConfig: Codable, Sendable {
     /// Ticks of single plugins, by usage key (shared by a plugin's formats); nil = none, left out of the file.
     public var insertStyles: [String: InsertStyle]?
 
+    /// False = never look for updates; nil = yes, left out of the file (see `checksForUpdates`).
+    public var updateCheck: Bool?
+
     public init(version: Int, categories: [Category], shortcuts: ShortcutSettings, panelKeys: PanelKeyBindings = .default) {
         self.version = version
         self.categories = categories
@@ -291,6 +296,7 @@ public struct LauncherConfig: Codable, Sendable {
         openMenu = try? c.decodeIfPresent(OpenMenuSettings.self, forKey: .openMenu)
         projects = try? c.decodeIfPresent(ProjectSettings.self, forKey: .projects)
         insertStyles = try? c.decodeIfPresent([String: InsertStyle].self, forKey: .insertStyles)
+        updateCheck = try? c.decodeIfPresent(Bool.self, forKey: .updateCheck)
         ensureProfile()
     }
 

@@ -135,6 +135,18 @@ public actor BridgeClient {
         _ = try decode(Empty.self, try await request(body), resultOptional: true)
     }
 
+    /// Creates a track from a template (script version 10 and later).
+    public func newTrack(_ track: TrackTemplate, name: String, uris: [String], fold: [Bool] = []) async throws {
+        var body: [String: Any] = ["cmd": "new_track", "kind": track.kind.rawValue, "name": name, "uris": uris,
+                                   "sends": track.sends.map { ["name": $0.name, "level": $0.level] as [String: Any] }]
+        if let color = track.color { body["color"] = color }
+        if fold.contains(true) { body["fold"] = fold }
+        _ = try decode(Empty.self, try await request(body, timeout: loadTimeout * Double(max(uris.count, 1))), resultOptional: true)
+    }
+
+    /// The track selected in Live (script version 10 and later).
+    public func readTrack() async throws -> TrackReading { try decode(TrackReading.self, try await request(["cmd": "read_track"])) }
+
     public func load(uri: String) async throws {
         _ = try decode(Empty.self, try await request(["cmd": "load", "uri": uri], timeout: loadTimeout), resultOptional: true)
     }

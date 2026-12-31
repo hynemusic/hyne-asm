@@ -29,6 +29,8 @@ public struct PanelRow: Equatable, Sendable {
     public var placeStyle = InsertStyle()
     /// A chain: the ticks of its steps.
     public var stepStyles: [InsertStyle] = []
+    /// A track template: creates this track for the chain.
+    public var track: TrackTemplate? = nil
 }
 
 extension PanelRow {
@@ -45,8 +47,8 @@ extension PanelRow {
         if let steps = e.chain {
             let uris = steps.map { index.resolver.resolve(Entry(item: $0))?.uri }
             return PanelRow(uri: "", name: e.name, source: e.source, path: [], iconID: e.iconID, title: e.title,
-                            isAvailable: !uris.isEmpty && !uris.contains(nil), usageKey: "chain|" + e.title.lowercased(),
-                            colorID: colorID, chain: uris.compactMap { $0 }, stepStyles: e.chainStyles ?? [])
+                            isAvailable: (e.track != nil || !uris.isEmpty) && !uris.contains(nil), usageKey: "chain|" + e.title.lowercased(),
+                            colorID: colorID, chain: uris.compactMap { $0 }, stepStyles: e.chainStyles ?? [], track: e.track)
         }
         return nil
     }

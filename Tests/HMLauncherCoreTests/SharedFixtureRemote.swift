@@ -23,6 +23,7 @@ extension SharedFixtureTests {
         case .profile(let name): return .object(["profile": .string(name)])
         case .nextProfile: return .string("nextProfile")
         case .closePluginWindows: return .string("closePluginWindows")
+        case .sharedMenu(let data): return .object(["sharedMenu": .string(data)])
         }
     }
 
@@ -36,6 +37,7 @@ extension SharedFixtureTests {
         }
         if case .string(let n)? = v?["insert"] { return .insert(name: n) }
         if case .string(let n)? = v?["profile"] { return .profile(name: n) }
+        if case .string(let d)? = v?["sharedMenu"] { return .sharedMenu(d) }
         if let a = v?["action"] { return .action(try decode(LiveAction.self, a)) }
         throw FixtureError(description: "unknown command \(String(describing: v))")
     }

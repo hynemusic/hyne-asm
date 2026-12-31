@@ -2,15 +2,15 @@ import Foundation
 
 /// Every setting the search field in the settings can find.
 public enum SettingID: String, CaseIterable, Sendable {
-    case categories, folders, chains, panelPreview, libraryLocations, insertFolded,
-         keepWindowClosed, trackTypes, entryLook, profiles, savedVersions, menuFile,
+    case categories, folders, chains, trackTemplates, panelPreview, libraryLocations, insertFolded,
+         keepWindowClosed, trackTypes, entryLook, profiles, savedVersions, menuFile, menuLink,
          lesImport, theme, layouts, panelStyle, categoryPlacement, panelCount,
          entryHeight, panelWidth, panelOverflow, themeColors, menuColors, openClick,
          openKey, quickSearchKey, projectsKey, nextProfileKey, pluginShortcuts, panelKeys,
          knownShortcuts, insertPosition, allSelectedTracks, foldedClosed, xyClick, openWindowsKey,
          closeFocusedKey, closeAllKey, searchRules, abbreviations, projectFolders, projectTrigger,
          projectBackups, livePresets, ownPresets, usageNumbers, rarelyUsed, liveScript,
-         clickPermission, help, streamDeck, streamDeckLinks, startWithWindows, language
+         clickPermission, updates, help, streamDeck, streamDeckLinks, startWithWindows, language
 }
 
 public struct SettingInfo: Identifiable, Sendable {
@@ -65,6 +65,7 @@ public enum SettingsSearch {
         SettingInfo(.categories, .library, "Kategorien", "Categories", "tabs gruppe group hinzufügen add umbenennen rename löschen delete reihenfolge order"),
         SettingInfo(.folders, .library, "Ordner im Menü", "Folders in the menu", "gruppieren group unterordner subfolder"),
         SettingInfo(.chains, .library, "Ketten", "Chains", "chain effektkette effect chain mehrere plugins several plugins rack"),
+        SettingInfo(.trackTemplates, .library, "Spur-Vorlagen", "Track templates", "track template spur vorlage neue spur new track farbe color send sends ausgewählte spur sichern save selected"),
         SettingInfo(.panelPreview, .library, "Panel-Vorschau", "Panel preview", "anzeigen show menü menu"),
         SettingInfo(.libraryLocations, .library, "Ordner deiner Bibliothek", "Folders of your library", "user library ort location pfad path fehlende plugins missing plugins presets samples packs"),
         SettingInfo(.insertFolded, .library, "Eingeklappt einfügen", "Insert Folded", "fold collapse collapsed minimize zuklappen einklappen klein small device",
@@ -82,6 +83,7 @@ public enum SettingsSearch {
         SettingInfo(.profiles, .profiles, "Profile", "Profiles", "menü wechseln switch menus setup produktion mixing"),
         SettingInfo(.savedVersions, .profiles, "Gesicherte Versionen", "Saved versions", "backup sicherung wiederherstellen restore verlauf history undo"),
         SettingInfo(.menuFile, .profiles, "Menü exportieren und importieren", "Export and import the menu", "teilen share datei file umziehen computer transfer"),
+        SettingInfo(.menuLink, .profiles, "Menü per Link teilen", "Share the menu by link", "teilen share link url senden send freunde friends discord"),
         SettingInfo(.lesImport, .profiles, "LES-Import", "LES Import", "live enhancement suite menuconfig ini übernehmen bring over"),
         SettingInfo(.theme, .appearance, "Design", "Theme", "skin look aussehen dark light dunkel hell mode farbschema"),
         SettingInfo(.layouts, .appearance, "Layout-Vorlagen", "Layouts", "preset vorlage template pads klassisch classic les"),
@@ -119,6 +121,7 @@ public enum SettingsSearch {
         SettingInfo(.rarelyUsed, .stats, "Kaum genutzte Einträge zeigen", "Show rarely used entries", "hinweise hints aufräumen tidy up"),
         SettingInfo(.liveScript, .connection, "Live-Script installieren", "Install the Live script", "asmbridge remote script control surface verbinden connect update aktualisieren"),
         SettingInfo(.clickPermission, .connection, "Klicks in Live erlauben", "Allow clicks in Live", "berechtigung permission bedienungshilfen accessibility eingabeüberwachung input monitoring", only: .mac),
+        SettingInfo(.updates, .connection, "Updates", "Updates", "update aktualisieren neue version new version herunterladen download was ist neu what's new"),
         SettingInfo(.help, .connection, "Klappt es nicht?", "Not working?", "hilfe help problem fehler error bug report melden fehlerbericht support"),
         SettingInfo(.streamDeck, .connection, "Stream-Deck-Verbindung", "Stream Deck connection", "elgato http kurzbefehle shortcuts app hyneasm url"),
         SettingInfo(.streamDeckLinks, .connection, "Fertige Links für Stream Deck", "Ready-made Stream Deck links", "kopieren copy url hyneasm"),

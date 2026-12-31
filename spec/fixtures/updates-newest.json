@@ -1,0 +1,403 @@
+{
+  "area": "updates.newest",
+  "cases": [
+    {
+      "expected": {
+        "download": "https://github.com/hynemusic/hyne-asm/releases/download/v1.10.0/HYNE-ASM-1.10.0.dmg",
+        "file": "HYNE-ASM-1.10.0.dmg",
+        "notes": [],
+        "page": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.10.0",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "size": 5,
+        "version": "1.10.0"
+      },
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/win-v1.9.0/HYNE-ASM-Windows-Setup-1.9.0.exe",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-Windows-Setup-1.9.0.exe",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/win-v1.9.0",
+            "prerelease": false,
+            "tag_name": "win-v1.9.0"
+          },
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.4.1/HYNE-ASM-1.4.1.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.4.1.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.4.1",
+            "prerelease": false,
+            "tag_name": "v1.4.1"
+          },
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.10.0/HYNE-ASM-1.10.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.10.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.10.0",
+            "prerelease": false,
+            "tag_name": "v1.10.0"
+          },
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5.0/HYNE-ASM-1.5.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.5.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+            "prerelease": false,
+            "tag_name": "v1.5.0"
+          }
+        ]
+      },
+      "name": "newest mac"
+    },
+    {
+      "expected": {
+        "download": "https://github.com/hynemusic/hyne-asm/releases/download/win-v1.9.0/HYNE-ASM-Windows-Setup-1.9.0.exe",
+        "file": "HYNE-ASM-Windows-Setup-1.9.0.exe",
+        "notes": [],
+        "page": "https://github.com/hynemusic/hyne-asm/releases/tag/win-v1.9.0",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "size": 5,
+        "version": "1.9.0"
+      },
+      "input": {
+        "current": "1.4.0",
+        "platform": "windows",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/win-v1.9.0/HYNE-ASM-Windows-Setup-1.9.0.exe",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-Windows-Setup-1.9.0.exe",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/win-v1.9.0",
+            "prerelease": false,
+            "tag_name": "win-v1.9.0"
+          },
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v2.0.0/HYNE-ASM-2.0.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-2.0.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v2.0.0",
+            "prerelease": false,
+            "tag_name": "v2.0.0"
+          }
+        ]
+      },
+      "name": "newest windows"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.4.0/HYNE-ASM-1.4.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.4.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.4.0",
+            "prerelease": false,
+            "tag_name": "v1.4.0"
+          }
+        ]
+      },
+      "name": "same version"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.3.9/HYNE-ASM-1.3.9.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.3.9.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.3.9",
+            "prerelease": false,
+            "tag_name": "v1.3.9"
+          }
+        ]
+      },
+      "name": "older"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5.0/HYNE-ASM-1.5.0.dmg",
+                "digest": null,
+                "name": "HYNE-ASM-1.5.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+            "prerelease": false,
+            "tag_name": "v1.5.0"
+          }
+        ]
+      },
+      "name": "no checksum"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5.0/HYNE-ASM-1.5.0.dmg",
+                "digest": "sha256:12",
+                "name": "HYNE-ASM-1.5.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+            "prerelease": false,
+            "tag_name": "v1.5.0"
+          }
+        ]
+      },
+      "name": "short checksum"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://example.com/v1.5.0/HYNE-ASM-1.5.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.5.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+            "prerelease": false,
+            "tag_name": "v1.5.0"
+          }
+        ]
+      },
+      "name": "other address"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5.0/HYNE-ASM-1.5.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.5.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": true,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+            "prerelease": false,
+            "tag_name": "v1.5.0"
+          }
+        ]
+      },
+      "name": "draft"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5.0/HYNE-ASM-1.5.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.5.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+            "prerelease": true,
+            "tag_name": "v1.5.0"
+          }
+        ]
+      },
+      "name": "prerelease"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5/HYNE-ASM-1.5.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.5.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5",
+            "prerelease": false,
+            "tag_name": "v1.5"
+          }
+        ]
+      },
+      "name": "two numbers"
+    },
+    {
+      "expected": null,
+      "input": {
+        "current": "dev",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5.0/HYNE-ASM-1.5.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.5.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": null,
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+            "prerelease": false,
+            "tag_name": "v1.5.0"
+          }
+        ]
+      },
+      "name": "running a build without version"
+    },
+    {
+      "expected": {
+        "download": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5.0/HYNE-ASM-1.5.0.dmg",
+        "file": "HYNE-ASM-1.5.0.dmg",
+        "notes": [
+          "Track templates",
+          "Menu links"
+        ],
+        "page": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "size": 5,
+        "version": "1.5.0"
+      },
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": [
+          {
+            "assets": [
+              {
+                "browser_download_url": "https://github.com/hynemusic/hyne-asm/releases/download/v1.5.0/HYNE-ASM-1.5.0.dmg",
+                "digest": "sha256:AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb",
+                "name": "HYNE-ASM-1.5.0.dmg",
+                "size": 5
+              }
+            ],
+            "body": "Hi\r\n- no\r\n## What's new\r\n- Track templates\r\n* Menu links\r\ntext\r\n## Download\r\n- no",
+            "draft": false,
+            "html_url": "https://github.com/hynemusic/hyne-asm/releases/tag/v1.5.0",
+            "prerelease": false,
+            "tag_name": "v1.5.0"
+          }
+        ]
+      },
+      "name": "notes"
+    },
+    {
+      "expected": "error",
+      "input": {
+        "current": "1.4.0",
+        "platform": "mac",
+        "releases": {
+          "message": "rate limit"
+        }
+      },
+      "name": "not a list"
+    }
+  ]
+}

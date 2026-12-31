@@ -1,0 +1,304 @@
+{
+  "area": "menu.link",
+  "cases": [
+    {
+      "expected": "{\"c\":[{\"e\":[{\"c\":\"red\",\"d\":\"Serüm \\\"2\\\"/é\",\"i\":\"synth\",\"n\":\"Serum 2\",\"p\":[\"VST3\",\"Xfer Records\"]}],\"f\":true,\"n\":\"Favorites\"},{\"e\":[{\"i\":\"folder\",\"k\":[{\"n\":\"Bus\",\"s\":\"user_library\"},{\"i\":\"eq\",\"n\":\"EQ Eight\",\"s\":\"audio_effects\"}],\"n\":\"Mix\"},{\"l\":true,\"n\":\"Tools\"},{\"h\":[{\"n\":\"Serum 2\",\"p\":[\"VST3\",\"Xfer Records\"]},{\"n\":\"Bus\",\"s\":\"user_library\",\"x\":\"adg\"}],\"i\":\"sampler\",\"n\":\"Vocal\",\"t\":{\"color\":16749478,\"kind\":\"audio\",\"sends\":[{\"level\":0.5,\"name\":\"Reverb\"}]}},{\"h\":[],\"i\":\"midi\",\"n\":\"Bare\",\"t\":{\"kind\":\"return\",\"sends\":[]}},{\"a\":{\"kind\":\"set_tempo\",\"value\":128},\"i\":\"meter\",\"n\":\"Tempo 128\"},{\"a\":{\"kind\":\"undo\"},\"i\":\"utility\",\"n\":\"Undo\"}],\"i\":\"reverb\",\"n\":\"FX & Mehr\",\"t\":[\"audio\",\"midiInstrument\"]}],\"n\":\"Jo\",\"v\":1}",
+      "input": {
+        "categories": [
+          {
+            "entries": [
+              {
+                "colorID": "red",
+                "displayName": "Serüm \"2\"/é",
+                "iconID": "synth",
+                "id": "E0000000-0000-0000-0000-000000000001",
+                "name": "Serum 2",
+                "path": [
+                  "VST3",
+                  "Xfer Records"
+                ],
+                "source": "plugins",
+                "uri": "u:s"
+              }
+            ],
+            "id": "E0000000-0000-0000-0000-000000000090",
+            "isFavorites": true,
+            "name": "Favorites"
+          },
+          {
+            "colorID": "c4",
+            "entries": [
+              {
+                "children": [
+                  {
+                    "colorID": "c7",
+                    "iconID": "user:abc",
+                    "id": "E0000000-0000-0000-0000-000000000003",
+                    "name": "Bus",
+                    "path": [
+                      "Presets",
+                      "Client"
+                    ],
+                    "source": "user_library",
+                    "uri": "u:b"
+                  },
+                  {
+                    "iconID": "eq",
+                    "id": "E0000000-0000-0000-0000-000000000004",
+                    "name": "EQ Eight",
+                    "path": [],
+                    "source": "audio_effects",
+                    "uri": "u:e"
+                  }
+                ],
+                "iconID": "folder",
+                "id": "E0000000-0000-0000-0000-000000000002",
+                "name": "Mix",
+                "path": [],
+                "source": "plugins",
+                "uri": ""
+              },
+              {
+                "iconID": "generic",
+                "id": "E0000000-0000-0000-0000-000000000005",
+                "name": "Tools",
+                "path": [],
+                "separator": true,
+                "source": "plugins",
+                "uri": ""
+              },
+              {
+                "chain": [
+                  {
+                    "name": "Serum 2",
+                    "path": [
+                      "VST3",
+                      "Xfer Records"
+                    ],
+                    "source": "plugins",
+                    "uri": "u:s"
+                  },
+                  {
+                    "format": "adg",
+                    "name": "Bus",
+                    "path": [
+                      "Presets",
+                      "Client"
+                    ],
+                    "source": "user_library",
+                    "uri": "u:b"
+                  }
+                ],
+                "iconID": "sampler",
+                "id": "E0000000-0000-0000-0000-000000000006",
+                "name": "Vocal",
+                "path": [],
+                "source": "plugins",
+                "track": {
+                  "color": 16749478,
+                  "kind": "audio",
+                  "sends": [
+                    {
+                      "level": 0.5,
+                      "name": "Reverb"
+                    }
+                  ]
+                },
+                "uri": ""
+              },
+              {
+                "chain": [],
+                "iconID": "midi",
+                "id": "E0000000-0000-0000-0000-000000000007",
+                "name": "Bare",
+                "path": [],
+                "source": "plugins",
+                "track": {
+                  "kind": "return",
+                  "sends": []
+                },
+                "uri": ""
+              },
+              {
+                "action": {
+                  "kind": "set_tempo",
+                  "value": 128
+                },
+                "iconID": "meter",
+                "id": "E0000000-0000-0000-0000-000000000008",
+                "name": "Tempo 128",
+                "path": [],
+                "source": "plugins",
+                "uri": ""
+              },
+              {
+                "action": {
+                  "kind": "undo"
+                },
+                "iconID": "utility",
+                "id": "E0000000-0000-0000-0000-000000000009",
+                "name": "Undo",
+                "path": [],
+                "source": "plugins",
+                "uri": ""
+              }
+            ],
+            "iconID": "reverb",
+            "id": "E0000000-0000-0000-0000-000000000091",
+            "isFavorites": false,
+            "name": "FX & Mehr",
+            "trackTypes": [
+              "audio",
+              "midiInstrument"
+            ]
+          }
+        ],
+        "name": "Jo"
+      },
+      "name": "writes the short form"
+    },
+    {
+      "expected": {
+        "missing": [
+          "EQ Eight",
+          "Gone"
+        ],
+        "name": "Jo",
+        "payload": "{\"c\":[{\"e\":[{\"d\":\"Serüm\",\"i\":\"synth\",\"n\":\"Serum 2\",\"p\":[\"VST3\",\"Xfer Records\"]},{\"n\":\"Bus\",\"s\":\"user_library\"},{\"i\":\"folder\",\"k\":[{\"n\":\"EQ Eight\",\"s\":\"audio_effects\"}],\"n\":\"Mix\"},{\"h\":[{\"n\":\"Serum 2\"},{\"n\":\"Gone\"}],\"n\":\"V\",\"t\":{\"kind\":\"midi\",\"sends\":[]}},{\"l\":true,\"n\":\"x\"}],\"f\":true,\"n\":\"Favorites\"}],\"n\":\"Jo\",\"v\":1}",
+        "uris": [
+          "u:s",
+          "u:b",
+          "",
+          "u:s",
+          "",
+          ""
+        ]
+      },
+      "input": {
+        "installed": [
+          {
+            "name": "Serum 2",
+            "path": [
+              "VST3",
+              "Xfer Records"
+            ],
+            "source": "plugins",
+            "uri": "u:s"
+          },
+          {
+            "format": "adg",
+            "name": "Bus",
+            "path": [
+              "Presets",
+              "Client"
+            ],
+            "source": "user_library",
+            "uri": "u:b"
+          }
+        ],
+        "link": "https://hynemusic.github.io/hyne-asm/menu/#dZDBTsMwDIZfJfJ5l8GNI9pAQuLAhiYkVE2lcai1NpmcZGKq-mbceDHsrtAe4JTf9mf_djo4wY1ZLgx4eeEhgMhK5Gt3ydyVp8CUMGrBSSZxRpE4Y7bIuTVXShw1Dbvt87VGLw7ZbLAKbCMUkiDF49mnWst2bP76bKFfmHHabR68ouockfcNvXHJ5xnySB_wM82FxiJreJittEI8_ocU06D1k1nTe51-DctsKezROaxShH6G7pSp_7h6Qu6DR-kRLknYwYH8cGJLlgYH9DZeNpiahkua8WPFsOi_AQ"
+      },
+      "name": "reads a web link"
+    },
+    {
+      "expected": {
+        "missing": [
+          "Serum 2",
+          "Bus",
+          "EQ Eight",
+          "Gone"
+        ],
+        "name": "Jo",
+        "payload": "{\"c\":[{\"e\":[{\"d\":\"Serüm\",\"i\":\"synth\",\"n\":\"Serum 2\",\"p\":[\"VST3\",\"Xfer Records\"]},{\"n\":\"Bus\",\"s\":\"user_library\"},{\"i\":\"folder\",\"k\":[{\"n\":\"EQ Eight\",\"s\":\"audio_effects\"}],\"n\":\"Mix\"},{\"h\":[{\"n\":\"Serum 2\"},{\"n\":\"Gone\"}],\"n\":\"V\",\"t\":{\"kind\":\"midi\",\"sends\":[]}},{\"l\":true,\"n\":\"x\"}],\"f\":true,\"n\":\"Favorites\"}],\"n\":\"Jo\",\"v\":1}",
+        "uris": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      "input": {
+        "link": "hyneasm://menu?d=dZDBTsMwDIZfJfJ5l8GNI9pAQuLAhiYkVE2lcai1NpmcZGKq-mbceDHsrtAe4JTf9mf_djo4wY1ZLgx4eeEhgMhK5Gt3ydyVp8CUMGrBSSZxRpE4Y7bIuTVXShw1Dbvt87VGLw7ZbLAKbCMUkiDF49mnWst2bP76bKFfmHHabR68ouockfcNvXHJ5xnySB_wM82FxiJreJittEI8_ocU06D1k1nTe51-DctsKezROaxShH6G7pSp_7h6Qu6DR-kRLknYwYH8cGJLlgYH9DZeNpiahkua8WPFsOi_AQ"
+      },
+      "name": "reads the app link"
+    },
+    {
+      "expected": {
+        "missing": [
+          "Bus",
+          "EQ Eight",
+          "Gone"
+        ],
+        "name": "Jo",
+        "payload": "{\"c\":[{\"e\":[{\"d\":\"Serüm\",\"n\":\"Serum 2\",\"p\":[\"VST3\",\"Xfer Records\"]},{\"n\":\"Bus\",\"s\":\"user_library\"},{\"i\":\"folder\",\"k\":[{\"n\":\"EQ Eight\",\"s\":\"audio_effects\"}],\"n\":\"Mix\"},{\"h\":[{\"n\":\"Serum 2\"},{\"n\":\"Gone\"}],\"n\":\"V\",\"t\":{\"kind\":\"midi\",\"sends\":[]}},{\"l\":true,\"n\":\"x\"}],\"f\":true,\"n\":\"Favorites\"}],\"n\":\"Jo\",\"v\":1}",
+        "uris": [
+          "u:s",
+          "",
+          "",
+          "u:s",
+          "",
+          ""
+        ]
+      },
+      "input": {
+        "installed": [
+          {
+            "name": "Serum 2",
+            "path": [
+              "VST3",
+              "Xfer Records"
+            ],
+            "source": "plugins",
+            "uri": "u:s"
+          }
+        ],
+        "link": "https://hynemusic.github.io/hyne-asm/menu/#dZHPTsMwDMZfJfJ5OwCncZwYSEgcYNOEhKapJM5qrU2m_JlgVd-MGy-G3XW0BzjF_vKzPztp4Ai36mqiwPEJjx441By-NWflvjj6QAmjXFhWUsjIIY6YJYZcq2shDiLDerm6kezVYlAvqH0wETYskODOT2PW5ZS0d0KZvsf3V31xBz2bQTtRvcE8d_ZR4hwxbCt6D0X4HCFP9AEXA-srg0HS_WjKO8TDf8hmaLR4VgvalenXsMiG_BatRZ0itCN0LUz5x0MMyIN3yDXMJU4b2JPr1q3JUOeAzsTzBENRt0nVvzUbSvnpJP_U_gA"
+      },
+      "name": "unknown keys, icons and colours"
+    },
+    {
+      "expected": null,
+      "input": {
+        "link": "https://hynemusic.github.io/hyne-asm/menu/#dZDPTsMwDMZfJfJ5F-DGETGQkDiwoQkJVVNpnNVam0xOMjFVfTNuvBh2V9Ye4BR_n3_-lw6OcGuuFga8vPAUQMJKwvfu7DyUx8CUMGrCiZM4o4Q4Y9bIuTXXShzUhs369UbVm0M2K6wC2wiFGKR4PPlUa9qOxd9frcqosg5N2HHZQr8wY_u7HC_pHJG3DX1wyacZ8kyf8NvehcYiq9zPdrxHPPyHFFOj5YtZ0q5Ol4FlthS26BxWKUI_QzfK1H98w4Q8Bo9SI1wS2cGe_HBzS5aGCehtPG8wFQ2XNONPy8Ci_wE"
+      },
+      "name": "source of a newer version"
+    },
+    {
+      "expected": null,
+      "input": {
+        "link": "https://hynemusic.github.io/hyne-asm/menu/#dZDBTsMwDIZfJfJ5p3HjiBhISBxg04Q0VVNpHGqtTSYnmTZVfTNuvBh2V2gPcMpv-7N_Ox2c4NYsFwa8vPAUQGQlctddMw_lKTAljFpwkkmcUSTOmDVybs1SiaOmYbve3Gj05pDNK1aBbYRCEqR4vPhUa9mOzV-fLfQLM067y4NXVJ0j8r6hdy75MkOe6Qw_01xoLLKGh9lK94jH_5BiGrR6MSv6qNOvYZkthT06h1WK0M_QrTL1H1dPyGPwKD3CJQk7OJAfTmzJ0uCA3sbrBlPTcEkzfqwYFv03"
+      },
+      "name": "other version"
+    },
+    {
+      "expected": null,
+      "input": {
+        "link": "https://hynemusic.github.io/hyne-asm/menu/#q1YqU7JSMNRRUMoD0kpe-UpAZjKQGR1bCwA"
+      },
+      "name": "no categories"
+    },
+    {
+      "expected": null,
+      "input": {
+        "link": "https://hynemusic.github.io/hyne-asm/menu/#dZDBTsMwDIZfJfJ5l8GNI9pAQuLAhiYkVE2lcai1NpmcZGKq-mbceDHsrtAe"
+      },
+      "name": "cut off"
+    },
+    {
+      "expected": null,
+      "input": {
+        "link": "hello world"
+      },
+      "name": "not a link"
+    },
+    {
+      "expected": null,
+      "input": {
+        "link": ""
+      },
+      "name": "empty"
+    }
+  ]
+}
