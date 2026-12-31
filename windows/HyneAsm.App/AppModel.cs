@@ -171,7 +171,7 @@ sealed class AppModel
             Usage.Record(usageKey);
         }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.NotConnected) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }
-        catch (BridgeError e) when (e.Kind == BridgeErrorKind.Remote && e.Message.Contains("unknown_cmd"))
+        catch (BridgeError e) when (e.Remote == "unknown_cmd")
         {
             Hud.Show(Loc.T("Live-Script aktualisieren (Einstellungen → Verbindung)", "Update the Live script (Settings → Connection)"));
         }
@@ -244,8 +244,8 @@ sealed class AppModel
             }
         }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.NotConnected) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }
-        catch (BridgeError e) when (e.Kind == BridgeErrorKind.Remote && e.Message.StartsWith("not_found")) { Hud.Show(Loc.T("Plugin nicht gefunden", "Plugin not found")); }
-        catch (BridgeError e) when (track != null && e.Kind == BridgeErrorKind.Remote && !e.Message.StartsWith("load_failed")) { Hud.Show(TrackProblem(e.Message)); }
+        catch (BridgeError e) when (e.Remote?.StartsWith("not_found") == true) { Hud.Show(Loc.T("Plugin nicht gefunden", "Plugin not found")); }
+        catch (BridgeError e) when (track != null && e.Remote is { } code && !code.StartsWith("load_failed")) { Hud.Show(TrackProblem(code)); }
         catch (Exception) { Hud.Show(Loc.T("Laden fehlgeschlagen", "Loading failed")); }
     }
 
@@ -260,7 +260,7 @@ sealed class AppModel
     {
         try { return await Client.ReadTrack(); }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.NotConnected) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }
-        catch (BridgeError e) when (e.Kind == BridgeErrorKind.Remote && e.Message is "unknown_cmd" or "unknown_kind") { Hud.Show(TrackProblem(e.Message)); }
+        catch (BridgeError e) when (e.Remote is "unknown_cmd" or "unknown_kind") { Hud.Show(TrackProblem(e.Remote)); }
         catch (Exception) { Hud.Show(Loc.T("Die Spur ließ sich nicht lesen", "The track couldn't be read")); }
         return null;
     }
