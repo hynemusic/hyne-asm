@@ -121,6 +121,42 @@ final class InsertStyleTests: XCTestCase {
         XCTAssertEqual(back.findEntry(folder, in: c.favoritesID)?.insertStyle, InsertStyle())
     }
 
+    // MARK: The two ticks in the menus
+
+    func testMenuTicksOneOfTheTwoAndKeepsTheOther() {
+        var (c, _, folder) = menu()
+        let row = c.findEntry(folder, in: c.favoritesID)!
+        let targets = StyleTarget.of([row, row.children![0]], index: index)
+        c.setInsertStyle(\.fold, true, for: targets)
+        c.setInsertStyle(\.keepClosed, true, for: [targets[1]])
+        c.setInsertStyle(\.fold, false, for: [targets[1]])
+        XCTAssertEqual(c.insertStyle(usageKey: key), closed)
+        XCTAssertEqual(c.findEntry(folder, in: c.favoritesID)?.insertStyle, fold)
+    }
+
+    func testMenuShowsATickOnlyWhenAllHaveIt() {
+        var (c, _, folder) = menu()
+        let row = c.findEntry(folder, in: c.favoritesID)!
+        let targets = StyleTarget.of([row, row.children![0]], index: index)
+        c.setInsertStyle(fold, usageKeys: [key])
+        XCTAssertFalse(c.hasInsertStyle(\.fold, targets))
+        c.setInsertStyle(fold, folderOrCategory: folder)
+        XCTAssertTrue(c.hasInsertStyle(\.fold, targets))
+        XCTAssertFalse(c.hasInsertStyle(\.fold, []))
+    }
+
+    func testKeepClosedIsOnlyForPluginsAndPlaces() {
+        let eq = item("EQ Eight", uri: "u:eq", source: .audioEffects)
+        let targets = StyleTarget.of([Entry(item: eq), Entry(item: diva), Entry(separatorNamed: ""), Entry(chainNamed: "C", steps: [diva])],
+                                     index: SearchIndex(items: [eq, diva], config: .makeDefault()))
+        XCTAssertEqual(targets.map(\.hasWindow), [false, true], "lines and chains have no tick of their own")
+        var c = LauncherConfig.makeDefault()
+        c.setInsertStyle(\.keepClosed, true, for: targets)
+        XCTAssertEqual(c.insertStyles?.count, 1)
+        XCTAssertTrue(c.hasInsertStyle(\.keepClosed, targets), "EQ Eight has no window, so it doesn't count")
+        XCTAssertTrue(StyleTarget.place(UUID()).hasWindow)
+    }
+
     // MARK: Chain editor
 
     func testChainDraftKeepsTicksWithTheirSteps() {

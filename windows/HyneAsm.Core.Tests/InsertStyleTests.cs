@@ -133,6 +133,36 @@ public class InsertStyleTests
     }
 
     [Fact]
+    public void Menu_ticks_one_of_the_two_and_shows_it_only_when_all_have_it()
+    {
+        var (c, category, folder) = Menu();
+        var row = c.FindEntry(folder, category)!;
+        var targets = StyleTarget.Of(new[] { row, row.Children![0] }, Index);
+        c.SetInsertStyle(StyleTick.Fold, true, targets);
+        Assert.True(c.HasInsertStyle(StyleTick.Fold, targets));
+        c.SetInsertStyle(StyleTick.KeepClosed, true, new[] { targets[1] });
+        c.SetInsertStyle(StyleTick.Fold, false, new[] { targets[1] });
+        Assert.Equal(Closed, c.InsertStyleOf(Key));
+        Assert.Equal(Fold, c.FindEntry(folder, category)!.InsertStyle);
+        Assert.False(c.HasInsertStyle(StyleTick.Fold, targets));
+        Assert.False(c.HasInsertStyle(StyleTick.Fold, Array.Empty<StyleTarget>()));
+    }
+
+    [Fact]
+    public void Keep_closed_is_only_for_plugins_and_places()
+    {
+        var eq = new PluginItem("u:eq", "EQ Eight", ItemSource.AudioEffects, Array.Empty<string>());
+        var targets = StyleTarget.Of(new[] { new Entry(eq), new Entry(Diva), Entry.SeparatorNamed(), Entry.ChainNamed("C", new() { Diva }) },
+            new SearchIndex(new[] { eq, Diva }, LauncherConfig.MakeDefault()));
+        Assert.Equal(new[] { false, true }, targets.Select(t => t.HasWindow));
+        var c = LauncherConfig.MakeDefault();
+        c.SetInsertStyle(StyleTick.KeepClosed, true, targets);
+        Assert.Single(c.InsertStyles!);
+        Assert.True(c.HasInsertStyle(StyleTick.KeepClosed, targets));
+        Assert.True(StyleTarget.Place(Guid.NewGuid()).HasWindow);
+    }
+
+    [Fact]
     public void Chain_draft_keeps_ticks_with_their_steps()
     {
         var d = new ChainDraft(new[] { Console, Diva }, new[] { Fold });

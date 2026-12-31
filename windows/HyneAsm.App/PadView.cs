@@ -6,7 +6,7 @@ using HyneAsm.Core;
 namespace HyneAsm.App;
 
 /// <summary>What a pad shows (a panel row or a menu entry in the settings preview).</summary>
-readonly record struct PadData(string Title, string IconID, string? ColorID, bool IsFolder, int ChildCount, bool IsNew, bool IsAvailable, int? Number)
+readonly record struct PadData(string Title, string IconID, string? ColorID, bool IsFolder, int ChildCount, bool IsNew, bool IsAvailable, int? Number, InsertStyle? Style = null)
 {
     public static PadData Of(PanelRow row, int? number) =>
         new(row.Title, row.IconID, row.ColorID, row.FolderID != null, row.ChildCount, row.IsNew, row.IsAvailable, number);
@@ -124,6 +124,7 @@ static class PadView
     static StackPanel Badges(PadData d)
     {
         var badges = new StackPanel { Orientation = Orientation.Horizontal };
+        if (d.Style is { } style && Settings.InsertStyleText.Mark(style, Theme.TextTertiary) is { } mark) badges.Children.Add(mark);
         if (d.IsNew) badges.Children.Add(Theme.NewBadge());
         if (d.IsFolder)
             badges.Children.Add(new Border

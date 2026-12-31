@@ -233,6 +233,11 @@ sealed class LibraryPage : Page
         var d = UI.Text(detail, 11.5, selected ? Theme.OnAccent : Theme.TextTertiary);
         DockPanel.SetDock(d, Dock.Right);
         line.Children.Add(d);
+        if (item is PluginItem own && InsertStyleText.Mark(Model.Config.InsertStyleOf(own.Uri, Model.SearchIndex), selected ? Theme.OnAccent : Theme.TextTertiary) is { } mark)
+        {
+            DockPanel.SetDock(mark, Dock.Right);
+            line.Children.Add(mark);
+        }
         var icon = new TextBlock { Text = glyph, FontFamily = Theme.Icons, FontSize = 12, Width = 24, Foreground = selected ? Theme.OnAccent : Theme.TextTertiary, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(icon, Dock.Left);
         line.Children.Add(icon);
@@ -262,6 +267,15 @@ sealed class LibraryPage : Page
             else if (!selected) { browserSelection.Clear(); browserSelection.Add(item); browserAnchor = item; }
             else return;   // keep a multi-selection so it can be dragged
             RefreshBrowser();
+        };
+        row.MouseRightButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            if (item is not PluginItem plugin) return;
+            var plugins = browserSelection.Contains(item) ? browserSelection.OfType<PluginItem>().ToList() : new List<PluginItem> { plugin };
+            var menu = new List<UI.MenuItem> { new(Loc.T($"Zu „{Selected?.Name}“ hinzufügen", $"Add to “{Selected?.Name}”"), () => Add(plugins.Cast<object>().ToList(), Selected?.Id, null)), UI.Separator };
+            menu.AddRange(StyleItems(plugins.Select(p => StyleTarget.Item(p, Model.SearchIndex)).ToList()));
+            UI.Menu(row, menu);
         };
         row.MouseMove += (_, e) =>
         {
@@ -365,6 +379,7 @@ sealed class LibraryPage : Page
             DockPanel.SetDock(bolt, Dock.Right);
             line.Children.Add(bolt);
         }
+        if (InsertStyleText.Mark(c.InsertStyle ?? new(), Theme.TextTertiary) is { } mark) { DockPanel.SetDock(mark, Dock.Right); line.Children.Add(mark); }
         var label = Theme.LabelColor(c.ColorID);
         FrameworkElement icon = c.IconID is { } own
             ? Theme.Icon(own, 13, label is { } lc ? Theme.B(lc) : selected ? Theme.Accent : Theme.TextTertiary)
@@ -408,6 +423,7 @@ sealed class LibraryPage : Page
                 new(Loc.T("Nach oben", "Move up"), index > 0 ? () => { Model.Config.MoveCategory(index, index - 1); Changed(); } : null, Glyph: ""),
                 new(Loc.T("Nach unten", "Move down"), index < count - 1 ? () => { Model.Config.MoveCategory(index, index + 1); Changed(); } : null, Glyph: ""),
             };
+            items.InsertRange(4, StyleItems(new[] { StyleTarget.Place(c.Id) }));
             if (!c.IsFavorites)
             {
                 items.Add(UI.Separator);
@@ -558,10 +574,28 @@ sealed class LibraryPage : Page
         Child = UI.Text(key, 11.5, Theme.TextPrimary, FontWeights.SemiBold),
     };
 
+    /// <summary>The entry's ticks (a chain: of its steps), for the mark on its pad.</summary>
+    InsertStyle StyleOf(Entry e) => e.IsFolder ? e.InsertStyle ?? new()
+        : e.Chain != null ? (e.ChainStyles ?? new()).Aggregate(new InsertStyle(), (a, b) => a.Union(b))
+        : e.Uri.Length == 0 ? new() : Model.Config.InsertStyleOf(Model.SearchIndex.Resolver.Resolve(e)?.Uri ?? e.Uri, Model.SearchIndex);
+
+    /// <summary>The two ticks for a right-click menu, for one or several entries.</summary>
+    IEnumerable<UI.MenuItem> StyleItems(IReadOnlyList<StyleTarget> targets)
+    {
+        if (targets.Count == 0) yield break;
+        UI.MenuItem Tick(string title, StyleTick tick)
+        {
+            var on = Model.Config.HasInsertStyle(tick, targets);
+            return new(title, () => { Model.Config.SetInsertStyle(tick, !on, targets); Changed(); }, Checked: on);
+        }
+        yield return Tick(InsertStyleText.Fold, StyleTick.Fold);
+        if (targets.Any(t => t.HasWindow)) yield return Tick(InsertStyleText.Closed, StyleTick.KeepClosed);
+    }
+
     PadData Data(Entry e, int? number)
     {
         var available = e.IsFolder || e.Action != null || e.Chain != null || Model.Catalog.Items.Count == 0 || Model.SearchIndex.Resolver.Resolve(e) != null;
-        return new PadData(e.Title, e.IconID, Model.Config.ColorID(e), e.IsFolder, e.Children?.Count(x => !x.IsSeparator) ?? 0, Model.NewUris.Contains(e.Uri), available, number);
+        return new PadData(e.Title, e.IconID, Model.Config.ColorID(e), e.IsFolder, e.Children?.Count(x => !x.IsSeparator) ?? 0, Model.NewUris.Contains(e.Uri), available, number, StyleOf(e));
     }
 
     /// <summary>The entries as the panel draws them: its page layout (grid or list), pages one under the other.</summary>
@@ -648,6 +682,7 @@ sealed class LibraryPage : Page
             icon.Width = 26;
             DockPanel.SetDock(icon, Dock.Left);
             line.Children.Add(icon);
+            if (InsertStyleText.Mark(StyleOf(e), Theme.TextTertiary) is { } mark) { DockPanel.SetDock(mark, Dock.Right); line.Children.Add(mark); }
             line.Children.Add(UI.Text(e.Title, 13.5));
             var row = new Border
             {
@@ -1009,6 +1044,7 @@ sealed class LibraryPage : Page
         if (!onlyLines) items.Add(new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPicker(at, category, ids, e.IconID), Glyph: IconGlyphs.Glyph(e.IconID)));
         if (!onlyLines) items.Add(new(Loc.T("Farbe", "Colour"), Submenu: ColorChoices.Items(Model, Window, e.ColorID, color => SetColor(category, ids, color),
             Loc.T("Keine (Regel folgen)", "None (follow the rules)")), Glyph: ""));
+        items.AddRange(StyleItems(StyleTarget.Of(category.Entries.SelectMany(x => (x.Children ?? new()).Prepend(x)).Where(x => ids.Contains(x.Id)), Model.SearchIndex)));
         if (!many && !e.IsFolder && !e.IsSeparator && e.Action == null && e.Chain == null)
             items.Add(new(Loc.T("Tastenkürzel …", "Shortcut …"), () => ShortcutDialog.Show(Window, Model, Item(e), e.Title), Glyph: ""));
         if (!many && e.IsFolder) items.Add(new(Loc.T("Öffnen", "Open"), () => FolderPopover(at, category, e), Glyph: "\uE8DA"));

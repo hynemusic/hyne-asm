@@ -185,11 +185,13 @@ struct SettingsView: View {
     private func chainSheet(_ target: ChainEditTarget) -> some View {
         let existing = target.entryID.flatMap { id in category?.entries.flatMap { [$0] + ($0.children ?? []) }.first { $0.id == id } }
         return ChainBuilderSheet(items: catalog.items, name: existing?.title ?? "", steps: existing?.chain ?? [],
-                                 onSave: { name, steps in
+                                 styles: existing?.chainStyles ?? [],
+                                 ownStyle: { model.config.insertStyle(uri: $0.uri, index: model.searchIndex) },
+                                 onSave: { name, draft in
                                      if let id = target.entryID {
-                                         model.config.updateChain(id, in: categoryID, name: name, steps: steps)
+                                         model.config.updateChain(id, in: categoryID, name: name, steps: draft.steps, styles: draft.styles)
                                      } else {
-                                         model.config.addChain(named: name, steps: steps, to: categoryID)
+                                         model.config.addChain(named: name, steps: draft.steps, styles: draft.styles, to: categoryID)
                                      }
                                      chainEditor = nil
                                  },
@@ -394,6 +396,7 @@ struct SettingsView: View {
             RoundedRectangle(cornerRadius: 1.5).fill(Color(label: model.config.colorID(for: item)) ?? .clear).frame(width: 3, height: 14)
             Text(item.name).font(DS.Font.body).foregroundColor(DS.textSecondary).lineLimit(1)
             if model.newURIs.contains(item.uri) { NewBadge() }
+            InsertStyleMark(style: model.config.insertStyle(uri: item.uri, index: model.searchIndex)).foregroundColor(DS.textTertiary)
             Spacer(minLength: DS.Space.s)
             ForEach(variants[item.uri]?.formats ?? [PluginGrouping.formatLabel(item)], id: \.self) { format in
                 let preferred = format == PluginGrouping.formatLabel(item)
@@ -432,11 +435,19 @@ struct SettingsView: View {
                 Button(Loc.t("Zu Favoriten hinzufügen", "Add to Favorites")) { add(item, to: model.config.favoritesID) }
             }
             Divider()
+            InsertStyleMenu(config: $model.config, targets: styleTargets(for: id, item))
+            Divider()
             Button(Loc.t("Stream-Deck-Link kopieren", "Copy Stream Deck Link")) { StreamDeckLink.copy(.insert(name: item.name), token: model.config.streamDeckToken) }
             Button(model.config.itemShortcut(for: item).map { Loc.t("Tastenkürzel ändern (\(KeyNames.describe($0.combo))) …", "Change Shortcut (\(KeyNames.describe($0.combo))) …") }
                    ?? Loc.t("Tastenkürzel zuweisen …", "Assign Shortcut …")) { requestShortcut(item) }
         }
         .help(item.path.joined(separator: " / "))
+    }
+
+    /// The clicked plugin, or all selected ones when it is one of them.
+    private func styleTargets(for id: String, _ item: PluginItem) -> [StyleTarget] {
+        let items = browserSel.contains(id) && browserSel.count > 1 ? selection(of: browserSel).items : [item]
+        return items.map { .item($0, index: model.searchIndex) }
     }
 
     private func add(_ item: PluginItem, to id: UUID) { model.config.addEntry(item, to: id) }
@@ -614,6 +625,7 @@ struct SettingsView: View {
                     .foregroundColor(selected ? DS.textPrimary : DS.textSecondary).lineLimit(1)
             }
             Spacer()
+            InsertStyleMark(style: c.insertStyle ?? InsertStyle()).foregroundColor(DS.textTertiary)
             let types = model.config.trackTypes(of: c.id)
             if !types.isEmpty {
                 Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundColor(DS.textTertiary)
@@ -654,6 +666,7 @@ struct SettingsView: View {
             ColorMenu(title: Loc.t("Farbe", "Color"), current: c.colorID, allowInherit: false) { picked in
                 model.config.setCategoryColor(c.id, colorID: picked == ColorPalette.noneID ? nil : picked)
             }
+            InsertStyleMenu(config: $model.config, targets: [.place(c.id)])
             Menu(Loc.t("Automatisch öffnen bei", "Open Automatically For")) {
                 ForEach(TrackType.allCases, id: \.self) { type in
                     Toggle(trackTypeLabel(type, for: c), isOn: Binding(
@@ -1306,10 +1319,22 @@ struct SettingsView: View {
             onEditChain: entry.chain == nil ? nil : { chainEditor = ChainEditTarget(entryID: entry.id) },
             onUpdateAction: entry.action?.kind.takesValue == true ? { model.config.updateAction(entry.id, in: category.id, to: $0) } : nil,
             streamDeckToken: model.config.streamDeckToken,
+            insertStyle: insertStyle(of: entry),
+            styleMenu: InsertStyleMenu(config: $model.config, targets: StyleTarget.of(multi ? selectedEntries(category) : [entry], index: model.searchIndex)),
             onShortcut: entry.isFolder || entry.chain != nil || entry.action != nil ? nil : { requestShortcut(catalog.index.resolve(entry) ?? PluginItem(uri: entry.uri, name: entry.name, source: entry.source, path: entry.path)) },
             shortcutLabel: entry.isFolder ? nil : model.config.itemShortcut(for: catalog.index.resolve(entry)
                 ?? PluginItem(uri: entry.uri, name: entry.name, source: entry.source, path: entry.path)).map { KeyNames.describe($0.combo) },
             padWidth: padWidth, padHeight: padHeight, listStyle: listStyle)
+    }
+
+    private func insertStyle(of entry: Entry) -> InsertStyle {
+        if entry.isFolder { return entry.insertStyle ?? InsertStyle() }
+        if entry.chain != nil { return (entry.chainStyles ?? []).reduce(InsertStyle()) { $0.union($1) } }
+        return entry.uri.isEmpty ? InsertStyle() : model.config.insertStyle(uri: catalog.index.resolve(entry)?.uri ?? entry.uri, index: model.searchIndex)
+    }
+
+    private func selectedEntries(_ category: HMLauncherCore.Category) -> [Entry] {
+        category.entries.flatMap { [$0] + ($0.children ?? []) }.filter { selection.contains($0.id) }
     }
 
     private func separatorRow(_ row: FlatRow, in category: HMLauncherCore.Category) -> some View {

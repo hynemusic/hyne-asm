@@ -38,6 +38,9 @@ struct EntryRow: View {
     /// Tempo / time signature entries: new values from the right-click menu.
     var onUpdateAction: ((LiveAction) -> Void)? = nil
     var streamDeckToken = ""
+    /// The ticks of this entry (a chain: of its steps), and the ones in its menu.
+    var insertStyle = InsertStyle()
+    var styleMenu: InsertStyleMenu? = nil
     var onShortcut: (() -> Void)? = nil
     var shortcutLabel: String? = nil
     /// Set: drawn as a pad of the panel's 3×3 blocks (this width) instead of a row.
@@ -126,6 +129,7 @@ struct EntryRow: View {
     }
 
     @ViewBuilder private var badges: some View {
+        InsertStyleMark(style: insertStyle).foregroundColor(.dimText)
         if entry.isFolder {
             Text("\(entry.children?.filter { !$0.isSeparator }.count ?? 0)").font(DS.Font.caption).foregroundColor(.dimText)
             Button(action: onToggle) {
@@ -146,6 +150,7 @@ struct EntryRow: View {
             Button(Loc.t("Gruppieren (⌘G)", "Group (⌘G)"), action: onGroup)
             Button(Loc.t("Icon für alle wählen …", "Choose Icon for All …")) { showIcons = true }
             ColorMenu(title: Loc.t("Farbe für alle", "Color for All"), onPick: onColor)
+            styleMenu
             if !folders.isEmpty {
                 Menu(Loc.t("In Ordner verschieben", "Move to Folder")) {
                     ForEach(folders, id: \.0) { id, title in Button(title) { onMoveTo(id) } }
@@ -179,6 +184,7 @@ struct EntryRow: View {
     @ViewBuilder private var singleMenu: some View {
         Button(Loc.t("Icon wählen …", "Choose Icon …")) { showIcons = true }
         colorMenus
+        styleMenu
         if entry.isFolder {
             Button(Loc.t("Umbenennen …", "Rename …")) { name = entry.title; renaming = true }
             Button(isExpanded ? Loc.t("Zuklappen", "Collapse") : Loc.t("Aufklappen", "Expand"), action: onToggle)

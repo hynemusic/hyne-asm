@@ -151,3 +151,50 @@ public sealed partial record LauncherConfig
         return result;
     }
 }
+
+public enum StyleTick { Fold, KeepClosed }
+
+/// <summary>What a tick in a menu applies to: a plugin (all its formats) or a folder / category.</summary>
+/// <param name="HasWindow">Live's own devices have no window to keep closed, and presets don't tell which plugin's window opens.</param>
+public sealed record StyleTarget(string? UsageKey, Guid? PlaceID, bool HasWindow)
+{
+    public static StyleTarget Place(Guid id) => new(null, id, true);
+
+    public static StyleTarget Item(PluginItem item, SearchIndex index) =>
+        new(index.UsageKeyOf(item.Uri, item.Source), null, item.Source == ItemSource.Plugins);
+
+    /// <summary>Separator lines, Live actions and chains have no tick of their own and are left out.</summary>
+    public static List<StyleTarget> Of(IEnumerable<Entry> entries, SearchIndex index) => entries
+        .Where(e => e.IsFolder || (!e.IsSeparator && e.Action == null && e.Chain == null))
+        .Select(e => e.IsFolder ? Place(e.Id)
+            : Item(index.Resolver.Resolve(e) ?? new PluginItem(e.Uri, e.Name, e.Source, e.Path), index)).ToList();
+}
+
+public sealed partial record LauncherConfig
+{
+    /// <summary>On when everything it can apply to has it.</summary>
+    public bool HasInsertStyle(StyleTick tick, IReadOnlyList<StyleTarget> targets)
+    {
+        var all = Relevant(tick, targets).ToList();
+        return all.Count > 0 && all.All(t => StyleOf(t) is var s && (tick == StyleTick.Fold ? s.Fold : s.KeepClosed));
+    }
+
+    /// <summary>Sets one of the two ticks and leaves the other as it is.</summary>
+    public void SetInsertStyle(StyleTick tick, bool on, IReadOnlyList<StyleTarget> targets)
+    {
+        foreach (var target in Relevant(tick, targets).ToList())
+        {
+            var style = StyleOf(target);
+            style = tick == StyleTick.Fold ? style with { Fold = on } : style with { KeepClosed = on };
+            if (target.PlaceID is { } id) SetInsertStyle(style, id); else SetInsertStyle(style, new[] { target.UsageKey ?? "" });
+        }
+    }
+
+    static IEnumerable<StyleTarget> Relevant(StyleTick tick, IReadOnlyList<StyleTarget> targets) =>
+        tick == StyleTick.KeepClosed ? targets.Where(t => t.HasWindow) : targets;
+
+    InsertStyle StyleOf(StyleTarget target) => target.PlaceID is { } id
+        ? Categories.FirstOrDefault(c => c.Id == id)?.InsertStyle
+            ?? Categories.SelectMany(c => c.Entries).FirstOrDefault(e => e.Id == id)?.InsertStyle ?? new InsertStyle()
+        : InsertStyleOf(target.UsageKey ?? "");
+}

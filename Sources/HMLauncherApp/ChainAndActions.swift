@@ -7,22 +7,27 @@ struct ChainBuilderSheet: View {
     let items: [PluginItem]
     let initialName: String
     let initialSteps: [PluginItem]
-    let onSave: (String, [PluginItem]) -> Void
+    /// The plugin's own ticks: they apply in every chain.
+    let ownStyle: (PluginItem) -> InsertStyle
+    let onSave: (String, ChainDraft) -> Void
     let onCancel: () -> Void
     @State private var name: String
-    @State private var steps: [PluginItem]
+    @State private var draft: ChainDraft
     @State private var picking = false
 
-    init(items: [PluginItem], name: String = "", steps: [PluginItem] = [],
-         onSave: @escaping (String, [PluginItem]) -> Void, onCancel: @escaping () -> Void) {
+    init(items: [PluginItem], name: String = "", steps: [PluginItem] = [], styles: [InsertStyle] = [],
+         ownStyle: @escaping (PluginItem) -> InsertStyle, onSave: @escaping (String, ChainDraft) -> Void, onCancel: @escaping () -> Void) {
         self.items = items
         initialName = name
         initialSteps = steps
+        self.ownStyle = ownStyle
         self.onSave = onSave
         self.onCancel = onCancel
         _name = State(initialValue: name)
-        _steps = State(initialValue: steps)
+        _draft = State(initialValue: ChainDraft(steps: steps, styles: styles))
     }
+
+    private var steps: [PluginItem] { draft.steps }
 
     private var canSave: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && !steps.isEmpty }
 
@@ -52,21 +57,21 @@ struct ChainBuilderSheet: View {
             Button { picking = true } label: { Label(Loc.t("Schritt hinzufügen …", "Add Step …"), systemImage: "plus") }
                 .popover(isPresented: $picking, arrowEdge: .bottom) {
                     ItemPicker(items: items, title: Loc.t("Schritt hinzufügen", "Add step")) { item in
-                        steps.append(item)
+                        draft.append(item)
                         picking = false
                     }
                 }
             HStack {
                 Spacer()
                 Button(Loc.t("Abbrechen", "Cancel"), action: onCancel).keyboardShortcut(.cancelAction)
-                Button(Loc.t("Sichern", "Save")) { onSave(name.trimmingCharacters(in: .whitespaces), steps) }
+                Button(Loc.t("Sichern", "Save")) { onSave(name.trimmingCharacters(in: .whitespaces), draft) }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent).tint(.brandBlue)
                     .disabled(!canSave)
             }
         }
         .padding(DS.Space.xl)
-        .frame(width: 460)
+        .frame(width: 500)
         .background(DS.canvas)
         .themedColorScheme()
     }
@@ -83,18 +88,21 @@ struct ChainBuilderSheet: View {
                 Text(PluginGrouping.formatLabel(step)).font(DS.Font.caption).foregroundColor(DS.textTertiary)
             }
             Spacer()
-            IconButton(symbol: "chevron.up", help: Loc.t("Nach oben", "Move up")) { move(i, -1) }.disabled(i == 0)
-            IconButton(symbol: "chevron.down", help: Loc.t("Nach unten", "Move down")) { move(i, 1) }.disabled(i == steps.count - 1)
-            IconButton(symbol: "xmark", help: Loc.t("Entfernen", "Remove")) { steps.remove(at: i) }
+            ChainStepTicks(style: $draft.styles[safe: i], own: ownStyle(step), hasWindow: step.source == .plugins)
+            IconButton(symbol: "chevron.up", help: Loc.t("Nach oben", "Move up")) { draft.move(i, by: -1) }.disabled(i == 0)
+            IconButton(symbol: "chevron.down", help: Loc.t("Nach unten", "Move down")) { draft.move(i, by: 1) }.disabled(i == steps.count - 1)
+            IconButton(symbol: "xmark", help: Loc.t("Entfernen", "Remove")) { draft.remove(i) }
         }
         .padding(.horizontal, DS.Space.m)
         .frame(height: 46)
     }
+}
 
-    private func move(_ i: Int, _ by: Int) {
-        let j = i + by
-        guard steps.indices.contains(j) else { return }
-        steps.swapAt(i, j)
+private extension Array where Element == InsertStyle {
+    /// SwiftUI still asks for a removed row's tick once.
+    subscript(safe i: Int) -> InsertStyle {
+        get { indices.contains(i) ? self[i] : InsertStyle() }
+        set { if indices.contains(i) { self[i] = newValue } }
     }
 }
 

@@ -15,7 +15,8 @@ namespace HyneAsm.App.Settings;
 sealed class ChainEditor : Window
 {
     readonly AppModel model;
-    readonly List<PluginItem> steps;
+    readonly ChainDraft draft;
+    IReadOnlyList<PluginItem> steps => draft.Steps;
     readonly TextBox name;
     readonly StackPanel stepList = new();
     readonly StackPanel picker = new() { Visibility = Visibility.Collapsed };
@@ -26,26 +27,26 @@ sealed class ChainEditor : Window
 
     public static void Create(Window owner, AppModel model, Guid category, List<PluginItem> preset)
     {
-        var editor = new ChainEditor(model, Loc.T("Neue Kette", "New Chain"), "", preset) { Owner = owner };
+        var editor = new ChainEditor(model, Loc.T("Neue Kette", "New Chain"), "", new ChainDraft(preset)) { Owner = owner };
         editor.ShowDialog();
         if (!editor.saved) return;
-        model.Config.AddChain(editor.name.Text.Trim(), editor.steps, category);
+        model.Config.AddChain(editor.name.Text.Trim(), editor.steps, category, styles: editor.draft.Styles);
         model.ConfigChanged();
     }
 
     public static void Edit(Window owner, AppModel model, Guid category, Entry chain)
     {
-        var editor = new ChainEditor(model, Loc.T("Kette bearbeiten", "Edit Chain"), chain.Title, chain.Chain?.ToList() ?? new()) { Owner = owner };
+        var editor = new ChainEditor(model, Loc.T("Kette bearbeiten", "Edit Chain"), chain.Title, new ChainDraft(chain.Chain, chain.ChainStyles)) { Owner = owner };
         editor.ShowDialog();
         if (!editor.saved) return;
-        model.Config.UpdateChain(chain.Id, category, editor.name.Text.Trim(), editor.steps);
+        model.Config.UpdateChain(chain.Id, category, editor.name.Text.Trim(), editor.steps, editor.draft.Styles);
         model.ConfigChanged();
     }
 
-    ChainEditor(AppModel model, string title, string initialName, List<PluginItem> initialSteps)
+    ChainEditor(AppModel model, string title, string initialName, ChainDraft draft)
     {
         this.model = model;
-        steps = initialSteps;
+        this.draft = draft;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -125,13 +126,15 @@ sealed class ChainEditor : Window
             var index = i;
             var item = steps[i];
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            var up = UI.IconButton("", () => { if (index > 0) { (steps[index - 1], steps[index]) = (steps[index], steps[index - 1]); FillSteps(); } }, Loc.T("Früher", "Earlier"));
+            buttons.Children.Add(Tick(index, StyleTick.Fold));
+            buttons.Children.Add(Tick(index, StyleTick.KeepClosed));
+            var up = UI.IconButton("", () => { draft.Move(index, -1); FillSteps(); }, Loc.T("Früher", "Earlier"));
             up.Opacity = index > 0 ? 1 : 0.3;
             buttons.Children.Add(up);
-            var down = UI.IconButton("", () => { if (index < steps.Count - 1) { (steps[index + 1], steps[index]) = (steps[index], steps[index + 1]); FillSteps(); } }, Loc.T("Später", "Later"));
+            var down = UI.IconButton("", () => { draft.Move(index, 1); FillSteps(); }, Loc.T("Später", "Later"));
             down.Opacity = index < steps.Count - 1 ? 1 : 0.3;
             buttons.Children.Add(down);
-            buttons.Children.Add(UI.IconButton("", () => { steps.RemoveAt(index); FillSteps(); }, Loc.T("Entfernen", "Remove")));
+            buttons.Children.Add(UI.IconButton("", () => { draft.Remove(index); FillSteps(); }, Loc.T("Entfernen", "Remove")));
             var lead = new StackPanel { Orientation = Orientation.Horizontal };
             var n = UI.Text((i + 1).ToString(), 12.5, Theme.Accent, FontWeights.Bold);
             n.Width = 20;
@@ -140,6 +143,27 @@ sealed class ChainEditor : Window
             stepList.Children.Add(UI.Row(item.Name, PluginGrouping.FormatLabel(item), buttons, lead, 46));
         }
         UpdateSave();
+    }
+
+    /// <summary>One of a step's two ticks; locked where the plugin itself already has it.</summary>
+    Border Tick(int index, StyleTick tick)
+    {
+        bool Has(InsertStyle s) => tick == StyleTick.Fold ? s.Fold : s.KeepClosed;
+        var style = draft.Styles[index];
+        var locked = Has(model.Config.InsertStyleOf(steps[index].Uri, model.SearchIndex));
+        var title = tick == StyleTick.Fold ? InsertStyleText.Fold : InsertStyleText.Closed;
+        var button = UI.IconButton(tick == StyleTick.Fold ? InsertStyleText.FoldGlyph : InsertStyleText.ClosedGlyph, () =>
+        {
+            if (locked) return;
+            draft.SetStyle(index, tick == StyleTick.Fold ? style with { Fold = !style.Fold } : style with { KeepClosed = !style.KeepClosed });
+            FillSteps();
+        }, locked ? title + Loc.T(" (schon beim Plugin gesetzt)", " (already set for the plugin)") : title, locked || Has(style) ? Theme.Accent : Theme.TextTertiary);
+        if (locked || Has(style)) button.Background = UI.AccentTint(0.16);
+        button.CornerRadius = new CornerRadius(Theme.Radius(6));
+        if (locked) button.Opacity = 0.55;
+        // Live's own devices have no window; the button keeps its place, so the steps line up.
+        if (tick == StyleTick.KeepClosed && steps[index].Source != ItemSource.Plugins) button.Visibility = Visibility.Hidden;
+        return button;
     }
 
     void FillResults()
@@ -165,7 +189,7 @@ sealed class ChainEditor : Window
 
     void Add(PluginItem item)
     {
-        steps.Add(item);
+        draft.Append(item);
         if (name.Text.Trim().Length == 0 && steps.Count == 1) name.Text = item.Name;
         FillSteps();
         search.SelectAll();

@@ -130,3 +130,54 @@ public extension LauncherConfig {
         return result
     }
 }
+
+/// What a tick in a menu applies to: a plugin (all its formats) or a folder / category.
+public struct StyleTarget: Equatable, Sendable {
+    let usageKey: String?
+    let place: UUID?
+    /// Live's own devices have no window to keep closed, and presets don't tell which plugin's window opens.
+    public let hasWindow: Bool
+
+    public static func place(_ id: UUID) -> StyleTarget { StyleTarget(usageKey: nil, place: id, hasWindow: true) }
+
+    public static func item(_ item: PluginItem, index: SearchIndex) -> StyleTarget {
+        StyleTarget(usageKey: index.usageKey(uri: item.uri, source: item.source), place: nil, hasWindow: item.source == .plugins)
+    }
+
+    /// Separator lines, Live actions and chains have no tick of their own and are left out.
+    public static func of(_ entries: [Entry], index: SearchIndex) -> [StyleTarget] {
+        entries.compactMap { e in
+            if e.isFolder { return place(e.id) }
+            guard !e.isSeparator, e.action == nil, e.chain == nil else { return nil }
+            let item = PluginItem(uri: e.uri, name: e.name, source: e.source, path: e.path)
+            return .item(index.resolver.resolve(e) ?? item, index: index)
+        }
+    }
+}
+
+public extension LauncherConfig {
+    /// On when everything it can apply to has it.
+    func hasInsertStyle(_ tick: KeyPath<InsertStyle, Bool>, _ targets: [StyleTarget]) -> Bool {
+        let targets = relevant(tick, targets)
+        return !targets.isEmpty && targets.allSatisfy { style(of: $0)[keyPath: tick] }
+    }
+
+    /// Sets one of the two ticks and leaves the other as it is.
+    mutating func setInsertStyle(_ tick: WritableKeyPath<InsertStyle, Bool>, _ on: Bool, for targets: [StyleTarget]) {
+        for target in relevant(tick, targets) {
+            var style = style(of: target)
+            style[keyPath: tick] = on
+            if let id = target.place { setInsertStyle(style, folderOrCategory: id) } else { setInsertStyle(style, usageKeys: [target.usageKey ?? ""]) }
+        }
+    }
+
+    private func relevant(_ tick: KeyPath<InsertStyle, Bool>, _ targets: [StyleTarget]) -> [StyleTarget] {
+        tick == \.keepClosed ? targets.filter(\.hasWindow) : targets
+    }
+
+    private func style(of target: StyleTarget) -> InsertStyle {
+        guard let id = target.place else { return insertStyle(usageKey: target.usageKey ?? "") }
+        return categories.first { $0.id == id }?.insertStyle
+            ?? categories.lazy.compactMap { $0.entries.first { $0.id == id } }.first?.insertStyle ?? InsertStyle()
+    }
+}
