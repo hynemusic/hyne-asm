@@ -43,6 +43,8 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Settings: Appearance (theme, layouts, size, colours) | ✅ | ✅ | |
 | Settings: Insert & Windows (insert target, multi-track, folded and closed, plugin window keys, X-Y field) | ✅ | ✅ | |
 | Insert folded / keep the plugin window closed: ticks on plugins, folders, categories and chain steps (`InsertStyle`, `NewWindows`) | ✅ | ✅ | needs Live script version 9; no tick = as before. The window tick is not offered for presets (Live titles the window after the plugin) |
+| Track templates (`TrackTemplate`): a chain that creates its own track with name, colour and sends; can be read from the track selected in Live | ✅ | ✅ | needs Live script version 10. Live names a track's devices, not their settings, and can't create group tracks; Windows UI not tried on a PC yet |
+| Share the menu or one category by link (`MenuLink`): web page `docs/menu`, `hyneasm://menu?d=…`, preview before anything changes | ✅ | ✅ | the menu is in the part after `#`, so nothing is uploaded; the page needs GitHub Pages (main, `/docs`); Windows UI not tried on a PC yet |
 | Quick search: Live sets from the chosen project folders (`Projects`), by typing the trigger in the empty field or with an own key | ✅ | ✅ | without a folder it offers to choose one; Windows UI not tried on a PC yet |
 | Settings: Search & Projects (search rules, abbreviations, project folders, Live presets) | ✅ | ✅ | Windows also has the folders for own presets here |
 | Settings: version number at the bottom of the sidebar | ✅ | ✅ | |
@@ -59,6 +61,7 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Install the Live script (ASMbridge) | ✅ | ✅ | User Library from Live's `Library.cfg` |
 | German / English | ✅ | ✅ | |
 | `hyneasm://` links, Stream Deck endpoint | ✅ | ✅ | |
+| Updates from inside the app (`Updates`): looks once a day (can be switched off), shows what's new, installs with one click | ✅ | ✅ | checks GitHub's SHA-256; the Mac also checks our signature and swaps the app from the release's zip, Windows runs the setup silently, which starts the app again. Not tried on a PC yet |
 | Download and install | DMG | setup (about 1 MB), adds the .NET Desktop Runtime when missing | `win-vX.Y.Z` tags, never marked "latest" |
 
 ## Platform-only behaviour and facts learned

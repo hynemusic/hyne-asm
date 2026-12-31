@@ -39,14 +39,15 @@
     <a class="button main" id="open" href="hyneasm://panel">Open in HYNE ASM</a>
     <button id="copy" type="button">Copy Link</button>
   </div>
-  <p class="small" id="hint">Nothing happens? Copy the link, then choose “Open Copied Link” in HYNE ASM under Profiles (version 1.4.0 or newer).
-    <br>No HYNE ASM yet? <a href="https://github.com/hynemusic/hyne-asm#install">Get it for free</a>, for Mac and Windows.</p>
+  <p class="small"><span id="hint">Nothing happens? Copy the link, then choose “Open Copied Link” in HYNE ASM under Profiles (version 1.4.0 or newer).<br></span>
+    No HYNE ASM yet? <a href="https://github.com/hynemusic/hyne-asm#install">Get it for free</a>, for Mac and Windows.</p>
   <div id="menu"></div>
 </main>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
   const data = location.hash.slice(1);
+  addEventListener("hashchange", () => location.reload());
   $("copy").onclick = async () => {
     try { await navigator.clipboard.writeText(location.href); $("copy").textContent = "Copied"; }
     catch { $("copy").textContent = "Copy it from the address bar"; }
@@ -54,7 +55,7 @@
   const broken = () => {
     $("title").textContent = "This link isn't complete";
     $("text").textContent = "Some chat apps cut off long links. Ask for the link again, or for the menu file.";
-    $("actions").hidden = true; $("actions").style.display = "none";
+    $("actions").style.display = $("hint").style.display = "none";
   };
   if (!/^[A-Za-z0-9_-]+$/.test(data)) return broken();
   $("open").href = "hyneasm://menu?d=" + data;

@@ -36,7 +36,7 @@ instead.
 ### Settings
 
 Drag plugins into categories, choose a layout, set your shortcuts. The search field at the top left finds any setting. You can export your menu and import it on another
-computer, also between Mac and Windows (Settings → Profiles).
+computer, also between Mac and Windows, or share it with friends as a link (Settings → Profiles).
 
 <img width="2000" height="500" alt="The settings window" src="https://github.com/user-attachments/assets/e9fa819a-34e4-44cc-87e1-5de22c9f9f05" />
 
@@ -92,7 +92,8 @@ The welcome window guides you through this:
 
 ### Update
 
-Download the new version and install it over the old one. Your settings stay. If the settings then say **Update the Live
+The app looks for a new version once a day and tells you in its menu and settings. Click **Update Now** on the
+**Connection** page. Up to 1.3.9, download the new version and install it over the old one. Your settings stay. If the settings then say **Update the Live
 script**, click it and restart Live.
 
 ## Feedback
@@ -116,6 +117,11 @@ I want to shape the app further with you <3
 
 After updating, click **Update** on the Connection page of the settings and restart Live.
 
+- **Track templates:** one click creates a track with its name, colour, sends and plugins. Make one in the settings →
+  **Library**, or select a track in Live and choose **Save Selected Track as Template** in the app's menu.
+- **Share your menu as a link:** the whole menu under **Profiles**, or right-click a single category. Whoever opens the link
+  sees what's in it and which plugins they don't have, before anything changes.
+- **Updates in the app:** it looks once a day, shows what's new and installs it with one click. You can switch that off.
 - **Insert folded, keep the window closed:** right-click a plugin, folder or category in the settings and switch on **Insert
   Folded** or **Keep Plugin Window Closed**. In a chain, every plugin has its own switches. Without them, nothing changes.
 - **Clearer right-click menus in the settings:** colours to pick directly, and the menu stays open while you switch things on.
