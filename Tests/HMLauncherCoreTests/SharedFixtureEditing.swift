@@ -353,6 +353,7 @@ extension SharedFixtureTests {
                 case .some(PanelAction.none): actionJSON = .string("none")
                 case .close?: actionJSON = .string("close")
                 case .insert(let row)?: actionJSON = .string("insert \(row.usageKey)")
+                case .openSet?, .chooseProjectFolder?: actionJSON = .string("quick search only")
                 }
                 return ["event": .string(event), "action": actionJSON, "tab": .number(Double(state.selectedTab)),
                         "filter": .string(state.filter), "filterSelected": .bool(state.isFilterSelected),

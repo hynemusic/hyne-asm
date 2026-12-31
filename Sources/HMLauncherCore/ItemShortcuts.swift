@@ -39,6 +39,7 @@ public extension LauncherConfig {
         if shortcuts.closeFocused == combo { return Loc.t("Fokussiertes Plugin-Fenster schließen", "Close focused plugin window") }
         if shortcuts.closeAll.contains(combo) { return Loc.t("Alle Plugin-Fenster schließen", "Close all plugin windows") }
         if shortcuts.quickSearch.contains(combo) { return Loc.t("Schnellsuche öffnen", "Open quick search") }
+        if projectSettings.keys.contains(combo) { return Loc.t("Projekte durchsuchen", "Search projects") }
         if shortcuts.nextProfile.contains(combo) { return Loc.t("Nächstes Profil", "Next profile") }
         if pluginWindowSettings.openAll.contains(combo) { return Loc.t("Alle Plugin-Fenster der Spur öffnen", "Open all plugin windows of the track") }
         return itemShortcuts.first { $0.combo == combo && $0.id != itemID }?.name

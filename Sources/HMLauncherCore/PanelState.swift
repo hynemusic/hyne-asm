@@ -70,6 +70,8 @@ public enum PanelKey: Equatable, Sendable {
 public enum PanelAction: Equatable, Sendable {
     case none, close
     case insert(PanelRow)
+    /// Quick search only: open a set in Live / there is no project folder yet.
+    case openSet(LiveSet), chooseProjectFolder
 }
 
 public struct PanelState {

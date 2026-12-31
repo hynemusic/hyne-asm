@@ -56,6 +56,7 @@ public sealed partial record LauncherConfig
         if (Shortcuts.CloseFocused == combo) return Loc.T("Fokussiertes Plugin-Fenster schließen", "Close focused plugin window");
         if (Shortcuts.CloseAll.Contains(combo)) return Loc.T("Alle Plugin-Fenster schließen", "Close all plugin windows");
         if (Shortcuts.QuickSearch.Contains(combo)) return Loc.T("Schnellsuche öffnen", "Open quick search");
+        if (ProjectSettings.Keys.Contains(combo)) return Loc.T("Projekte durchsuchen", "Search projects");
         if (Shortcuts.NextProfile.Contains(combo)) return Loc.T("Nächstes Profil", "Next profile");
         if (PluginWindowSettings.OpenAll.Contains(combo)) return Loc.T("Alle Plugin-Fenster der Spur öffnen", "Open all plugin windows of the track");
         return ItemShortcuts.FirstOrDefault(s => s.Combo == combo && s.Id != ignoring)?.Name;

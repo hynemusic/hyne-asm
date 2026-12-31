@@ -303,6 +303,7 @@ final class PanelWindowController {
         case .none: break
         case .close: hide()
         case .insert(let row): insert(row)
+        case .openSet, .chooseProjectFolder: break // quick search only
         }
     }
 

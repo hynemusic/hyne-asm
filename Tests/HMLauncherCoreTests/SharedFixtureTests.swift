@@ -531,6 +531,8 @@ final class SharedFixtureTests: XCTestCase {
             case .none: action = "none"
             case .close: action = "close"
             case .insert(let row): action = "insert \(row.usageKey)"
+            case .openSet(let set): action = "open \(set.path)"
+            case .chooseProjectFolder: action = "choose folder"
             }
             steps.append(snapshot(action))
         }

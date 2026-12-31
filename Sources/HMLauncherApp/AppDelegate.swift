@@ -23,6 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         eventTap = EventTapController(monitor: monitor)
         settings = SettingsWindowController(model: model)
         quickSearch = QuickSearchWindowController(model: model)
+        quickSearch.onChooseProjectFolder = { [weak self] in
+            self?.model.settingsPageRequest = 5
+            self?.settings.show()
+        }
         menuBar.onOpenSettings = { [weak self] in self?.settings.show() }
         panel.onOpenSettings = { [weak self] in self?.settings.show() }
         onboarding = OnboardingWindowController(model: model) { [weak self] page in
@@ -86,6 +90,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return true
         }
         guard let action = ShortcutMatcher(settings: model.config.shortcuts).match(keyCode: keyCode, modifiers: mods) else {
+            if model.config.isSearchProjectsShortcut(keyCode: keyCode, modifiers: mods) {
+                panel.hide()
+                quickSearch.toggle(.projects)
+                return true
+            }
             if model.config.isOpenPluginWindowsShortcut(keyCode: keyCode, modifiers: mods) {
                 openPluginWindows(pid: pid)
                 return true

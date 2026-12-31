@@ -80,7 +80,7 @@ sealed class Shell : IDisposable
         this.model = model;
         model.LivePid = () => monitor.LivePid;
         panel = new PanelWindow(model);
-        quickSearch = new QuickSearchWindow(model);
+        quickSearch = new QuickSearchWindow(model) { OnChooseProjectFolder = () => ShowSettings(5) };
         tray = new TrayIcon(model) { OnShowIntroduction = ShowIntro, OnOpenSettings = () => ShowSettings(), OnQuit = () => Application.Current.Shutdown() };
         panel.OnOpenSettings = () => { panel.Hide(); ShowSettings(); };
         tray.OnStreamDeckChanged = on => streamDeck.SetEnabled(on);
@@ -216,6 +216,11 @@ sealed class Shell : IDisposable
                     model.Hud.Show(Loc.T("Profil: ", "Profile: ") + model.Config.ActiveProfile.Name);
                 });
                 return true;
+        }
+        if (model.Config.IsSearchProjectsShortcut(combo.KeyCode, combo.Modifiers))
+        {
+            ui.BeginInvoke(() => { panel.Hide(); quickSearch.Toggle(QuickSearchMode.Projects); });
+            return true;
         }
         if (model.Config.IsOpenPluginWindowsShortcut(combo.KeyCode, combo.Modifiers))
         {

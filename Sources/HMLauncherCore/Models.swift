@@ -241,6 +241,9 @@ public struct LauncherConfig: Codable, Sendable {
         set { openMenu = newValue == .default ? nil : newValue }
     }
 
+    /// Searching Live sets; nil = defaults, left out of the file (see `projectSettings`).
+    public var projects: ProjectSettings?
+
     /// Ticks of single plugins, by usage key (shared by a plugin's formats); nil = none, left out of the file.
     public var insertStyles: [String: InsertStyle]?
 
@@ -286,6 +289,7 @@ public struct LauncherConfig: Codable, Sendable {
         activeProfileID = try c.decodeIfPresent(UUID.self, forKey: .activeProfileID) ?? UUID()
         pluginWindows = try? c.decodeIfPresent(PluginWindowSettings.self, forKey: .pluginWindows)
         openMenu = try? c.decodeIfPresent(OpenMenuSettings.self, forKey: .openMenu)
+        projects = try? c.decodeIfPresent(ProjectSettings.self, forKey: .projects)
         insertStyles = try? c.decodeIfPresent([String: InsertStyle].self, forKey: .insertStyles)
         ensureProfile()
     }

@@ -164,7 +164,24 @@ extension AppDelegate {
                                 _ = self.quickSearch.handle(.wordLeft)
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                                     self.quickSearch.snapshot(to: out.appendingPathComponent("quicksearch-cursor.png"))
-                                    NSApp.terminate(nil)
+                                    self.quickSearch.show()
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                        self.quickSearch.snapshot(to: out.appendingPathComponent("quicksearch-empty.png"))
+                                        self.quickSearch.show(.projects)
+                                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                                            self.quickSearch.snapshot(to: out.appendingPathComponent("projects.png"))
+                                            for ch in "zzz" { _ = self.quickSearch.handle(.character(ch)) }
+                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                self.quickSearch.snapshot(to: out.appendingPathComponent("projects-none.png"))
+                                                self.model.config.projectSettings.folders = []
+                                                self.quickSearch.show(.projects)
+                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                                                    self.quickSearch.snapshot(to: out.appendingPathComponent("projects-nofolder.png"))
+                                                    NSApp.terminate(nil)
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

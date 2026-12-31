@@ -121,11 +121,14 @@ public sealed class QuickSearch
     }
 }
 
+/// <summary>What the quick search looks through.</summary>
+public enum QuickSearchMode { Plugins, Projects }
+
 /// <summary>Typing and keys of the quick search window.</summary>
 public sealed class QuickSearchState
 {
     readonly QuickSearch search;
-    readonly TextInput input = new();
+    TextInput input = new();
     public string Query => input.Text;
     /// <summary>Select-all selected the whole query (drawn highlighted; the next key replaces it).</summary>
     public bool IsQuerySelected => input.IsAllSelected;
@@ -134,11 +137,58 @@ public sealed class QuickSearchState
     public int Highlighted { get; private set; }
     public List<QuickResult> Results { get; private set; }
 
-    public QuickSearchState(QuickSearch search)
+    ProjectIndex projects;
+    readonly ProjectSettings settings;
+    public QuickSearchMode Mode { get; private set; }
+    /// <summary>The sets found while <see cref="Mode"/> is Projects.</summary>
+    public List<LiveSet> SetResults { get; private set; } = new();
+
+    public QuickSearchState(QuickSearch search, ProjectIndex? projects = null, ProjectSettings? settings = null, QuickSearchMode mode = QuickSearchMode.Plugins)
     {
         this.search = search;
+        this.projects = projects ?? new();
+        this.settings = settings ?? new();
+        Mode = mode;
         Results = search.Results("");
+        Refresh();
     }
+
+    /// <summary>Projects are searched, but no folder is set up yet.</summary>
+    public bool NeedsProjectFolder => Mode == QuickSearchMode.Projects && settings.Folders.Count == 0;
+
+    /// <summary>What to type to get to the projects, for the empty field.</summary>
+    public string? Hint => Mode == QuickSearchMode.Plugins && Query.Length == 0 && settings.Trigger.Length > 0
+        ? settings.TriggerLabel : null;
+
+    public bool NeedsPath(LiveSet set) => projects.NeedsPath(set);
+
+    /// <summary>The folders were read again while the window is open.</summary>
+    public void Update(ProjectIndex projects)
+    {
+        this.projects = projects;
+        Refresh();
+        Highlighted = Math.Min(Highlighted, Math.Max(Count - 1, 0));
+    }
+
+    int Count => Mode == QuickSearchMode.Plugins ? Results.Count : SetResults.Count;
+
+    void Refresh()
+    {
+        if (Mode == QuickSearchMode.Plugins) Results = search.Results(Query);
+        else SetResults = settings.Folders.Count == 0 ? new() : projects.Search(Query, settings.ShowBackups);
+    }
+
+    void Go(QuickSearchMode mode)
+    {
+        Mode = mode;
+        input = new();
+        Highlighted = 0;
+        Refresh();
+    }
+
+    /// <summary>Only typing can complete the trigger, and only when nothing else is in the field.</summary>
+    bool CompletesTrigger(PanelKey key) => key.Kind is PanelKeyKind.Character or PanelKeyKind.Digit &&
+        Mode == QuickSearchMode.Plugins && settings.Trigger.Length > 0 && Text.Equal(Query, settings.Trigger);
 
     public PanelAction Handle(PanelKey key)
     {
@@ -146,11 +196,17 @@ public sealed class QuickSearchState
         {
             case PanelKeyKind.Down:
                 input.Deselect();
-                Highlighted = Math.Min(Highlighted + 1, Math.Max(Results.Count - 1, 0));
+                Highlighted = Math.Min(Highlighted + 1, Math.Max(Count - 1, 0));
                 break;
             case PanelKeyKind.Up:
                 input.Deselect();
                 Highlighted = Math.Max(Highlighted - 1, 0);
+                break;
+            case PanelKeyKind.ReturnKey when Mode == QuickSearchMode.Projects:
+                if (NeedsProjectFolder) return PanelAction.ChooseProjectFolder;
+                return Highlighted < SetResults.Count ? PanelAction.OpenSet(SetResults[Highlighted]) : PanelAction.None;
+            case PanelKeyKind.Backspace when Mode == QuickSearchMode.Projects && Query.Length == 0:
+                Go(QuickSearchMode.Plugins);
                 break;
             case PanelKeyKind.ReturnKey:
                 if (Highlighted < 0 || Highlighted >= Results.Count || !Results[Highlighted].Row.IsAvailable) return PanelAction.None;
@@ -161,7 +217,8 @@ public sealed class QuickSearchState
                 var before = Query;
                 if (input.Apply(key) && !Text.Equal(Query, before))
                 {
-                    Results = search.Results(Query);
+                    if (CompletesTrigger(key)) { Go(QuickSearchMode.Projects); break; }
+                    Refresh();
                     Highlighted = 0;
                 }
                 break;
@@ -174,6 +231,6 @@ public sealed class QuickSearchState
 
     public void Highlight(int index)
     {
-        if (index >= 0 && index < Results.Count) Highlighted = index;
+        if (index >= 0 && index < Count) Highlighted = index;
     }
 }

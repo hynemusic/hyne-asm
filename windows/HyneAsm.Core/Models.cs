@@ -334,6 +334,9 @@ public sealed partial record LauncherConfig
         set => OpenMenu = value == OpenMenuSettings.Default ? null : value;
     }
 
+    /// <summary>Searching Live sets; null = defaults, left out of the file (see <see cref="ProjectSettings"/>).</summary>
+    public ProjectSettings? Projects { get; set; }
+
     /// <summary>Ticks of single plugins, by usage key (shared by a plugin's formats); null = none, left out of the file.</summary>
     public Dictionary<string, InsertStyle>? InsertStyles { get; set; }
 
@@ -397,6 +400,7 @@ public sealed partial record LauncherConfig
                 ActiveProfileID = SwiftJson.IfPresent(c, "activeProfileID", o, Guid.NewGuid),
                 PluginWindows = SwiftJson.Lenient<PluginWindowSettings?>(c, "pluginWindows", o, () => null),
                 OpenMenu = SwiftJson.Lenient<OpenMenuSettings?>(c, "openMenu", o, () => null),
+                Projects = SwiftJson.Lenient<ProjectSettings?>(c, "projects", o, () => null),
                 InsertStyles = SwiftJson.Lenient<Dictionary<string, InsertStyle>?>(c, "insertStyles", o, () => null),
             };
             SwiftJson.RejectNullElements(nameof(LauncherConfig), config.Categories, config.ColorRules.Values,

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import HMLauncherCore
 
@@ -14,6 +15,9 @@ final class QuickSearchWindowController {
     private let panel: NSPanel
     private let viewModel = QuickSearchViewModel()
     private var outsideClickMonitor: Any?
+    private var projectsWatch: AnyCancellable?
+    /// No project folder yet: leads to the settings.
+    var onChooseProjectFolder: (() -> Void)?
 
     init(model: AppModel) {
         self.model = model
@@ -26,10 +30,17 @@ final class QuickSearchWindowController {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = QuickSearchHostingView(rootView: QuickSearchView(
-            viewModel: viewModel,
+            viewModel: viewModel, projects: model.projects,
             onInsert: { [weak self] in self?.insert($0) },
+            onOpenSet: { [weak self] in self?.open($0) },
+            onChooseFolder: { [weak self] in self?.chooseFolder() },
             onHover: { [weak self] in self?.viewModel.state?.highlight($0) },
             onPlaceCursor: { [weak self] in self?.viewModel.state?.placeCursor(at: $0) }))
+        projectsWatch = model.projects.$index.dropFirst().sink { [weak self] index in
+            guard let self, self.isVisible, self.viewModel.state?.mode == .projects else { return }
+            self.viewModel.state?.update(projects: index)
+            self.layout()
+        }
     }
 
     /// Developer aid: saves what the window shows as a PNG.
@@ -43,11 +54,17 @@ final class QuickSearchWindowController {
 
     func contains(_ point: CGPoint) -> Bool { panel.isVisible && panel.frame.contains(point) }
 
-    func toggle() { isVisible ? hide() : show() }
+    /// Pressed again, a shortcut closes the window; the one for the other mode switches over.
+    func toggle(_ mode: QuickSearchMode = .plugins) {
+        if isVisible, mode == .plugins || viewModel.state?.mode == mode { hide() } else { show(mode) }
+    }
 
-    func show() {
+    func show(_ mode: QuickSearchMode = .plugins) {
+        hide()
         viewModel.state = QuickSearchState(search: QuickSearch(config: model.config, index: model.searchIndex,
-                                                               usage: model.usage.counts))
+                                                               usage: model.usage.counts),
+                                           projects: model.projects.index, settings: model.config.projectSettings, mode: mode)
+        if mode == .projects { model.projects.refresh() }
         layout()
         panel.orderFrontRegardless()
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -63,14 +80,28 @@ final class QuickSearchWindowController {
     /// Every key belongs to the window while it is open.
     func handle(_ key: PanelKey) -> Bool {
         guard var state = viewModel.state else { return false }
+        let mode = state.mode
         let action = state.handle(key)
         viewModel.state = state
+        if mode == .plugins, state.mode == .projects { model.projects.refresh() }
         switch action {
         case .none: layout()
         case .close: hide()
         case .insert(let row): insert(row)
+        case .openSet(let set): open(set)
+        case .chooseProjectFolder: chooseFolder()
         }
         return true
+    }
+
+    private func open(_ set: LiveSet) {
+        hide()
+        model.open(set)
+    }
+
+    private func chooseFolder() {
+        hide()
+        onChooseProjectFolder?()
     }
 
     private func insert(_ row: PanelRow) {
@@ -81,7 +112,7 @@ final class QuickSearchWindowController {
 
     /// Centered horizontally on the screen with the mouse, a quarter from the top; grows downwards with results.
     private func layout() {
-        let count = viewModel.state?.results.count ?? 0
+        let count = viewModel.state.map { $0.mode == .plugins ? $0.results.count : max($0.setResults.count, 1) } ?? 0
         let list = count == 0 ? 0 : CGFloat(min(count, Self.visibleResults)) * PanelView.rowHeight + PanelView.padding * 2 + 1
         let height = Self.fieldHeight + list
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
@@ -107,35 +138,51 @@ final class QuickSearchViewModel: ObservableObject {
 
 private struct QuickSearchView: View {
     @ObservedObject var viewModel: QuickSearchViewModel
+    @ObservedObject var projects: ProjectStore
     let onInsert: (PanelRow) -> Void
+    let onOpenSet: (LiveSet) -> Void
+    let onChooseFolder: () -> Void
     let onHover: (Int) -> Void
     let onPlaceCursor: (Int) -> Void
 
     var body: some View {
         let state = viewModel.state
         let typing = !(state?.query ?? "").isEmpty
+        let inProjects = state?.mode == .projects
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Image(systemName: "magnifyingglass")
                     .font(.themed(18, .semibold))
                     .foregroundColor(typing ? .accent : DS.textTertiary)
+                if inProjects {
+                    Text(Loc.t("Projekte", "Projects"))
+                        .font(DS.Font.caption.weight(.semibold)).foregroundColor(.accent)
+                        .padding(.horizontal, 9).frame(height: 24)
+                        .background(RoundedRectangle(cornerRadius: CGFloat(6).themedRadius).fill(Color.accent.opacity(0.16)))
+                }
                 if let state, typing {
                     QueryText(text: state.query, cursor: state.cursor, isSelected: state.isQuerySelected, onPlaceCursor: onPlaceCursor)
                 } else {
                     // Caret before the placeholder, like a real empty field.
                     HStack(spacing: 1) {
                         TextCaret(height: 26)
-                        Text(Loc.t("Plugins und Presets suchen …", "Search plugins and presets …"))
+                        Text(inProjects ? Loc.t("Live-Sets suchen …", "Search Live sets …")
+                                        : Loc.t("Plugins & Presets suchen …", "Search plugins and presets …"))
                             .font(DS.Font.field).foregroundColor(DS.textTertiary)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
-                keyHint("↩", Loc.t("einfügen", "insert"))
+                if let hint = state?.hint { keyHint(hint, Loc.t("Projekte", "Projects")) }
+                keyHint("↩", inProjects ? Loc.t("öffnen", "open") : Loc.t("einfügen", "insert"))
                 keyHint("esc", Loc.t("schließen", "close"))
             }
             .padding(.horizontal, 18)
             .frame(height: QuickSearchWindowController.fieldHeight)
-            if let results = state?.results, !results.isEmpty {
+            if let state, inProjects {
+                Rectangle().fill(Color.panelStroke).frame(height: 1)
+                sets(state)
+            } else if let results = state?.results, !results.isEmpty {
                 Rectangle().fill(Color.panelStroke).frame(height: 1)
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: results.count > QuickSearchWindowController.visibleResults) {
@@ -154,15 +201,73 @@ private struct QuickSearchView: View {
         .id(Palette.theme)
     }
 
+    @ViewBuilder private func sets(_ state: QuickSearchState) -> some View {
+        if state.needsProjectFolder {
+            Button(action: onChooseFolder) {
+                listRow("folder.badge.plus", Loc.t("Projektordner wählen …", "Choose a project folder …"),
+                        Loc.t("Einmal festlegen, dann findest du hier deine Sets.", "Set it once and your sets show up here."), highlighted: true)
+            }
+            .buttonStyle(.plain).padding(PanelView.padding)
+        } else if state.setResults.isEmpty {
+            Text(projects.isReading ? Loc.t("Ordner werden gelesen …", "Reading the folders …")
+                 : state.query.isEmpty ? Loc.t("Keine Sets in deinen Projektordnern.", "No sets in your project folders.")
+                 : Loc.t("Kein Set gefunden.", "No set found."))
+                .font(DS.Font.body).foregroundColor(DS.textTertiary)
+                .frame(maxWidth: .infinity, minHeight: PanelView.rowHeight).padding(PanelView.padding)
+        } else {
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: state.setResults.count > QuickSearchWindowController.visibleResults) {
+                    VStack(spacing: 4) {
+                        ForEach(Array(state.setResults.enumerated()), id: \.offset) { index, set in
+                            Button { onOpenSet(set) } label: {
+                                listRow("music.note", set.name, place(set, withPath: state.needsPath(set)), highlighted: index == state.highlighted)
+                            }
+                            .buttonStyle(.plain)
+                            .onHover { if $0 { onHover(index) } }
+                            .id(index)
+                        }
+                    }
+                    .padding(PanelView.padding)
+                }
+                .onChange(of: state.highlighted) { proxy.scrollTo($0) }
+            }
+        }
+    }
+
+    private func listRow(_ symbol: String, _ title: String, _ subtitle: String, highlighted: Bool) -> some View {
+        LauncherListRow(number: nil, symbol: symbol, title: title, height: PanelView.rowHeight - 4, active: highlighted,
+                        subtitle: subtitle, showsNumber: false) {
+            if highlighted { enterKey }
+        }
+    }
+
+    /// "Summer Project · Yesterday"; sets with the same name show their folder instead.
+    private func place(_ set: LiveSet, withPath: Bool) -> String {
+        let dates = DateFormatter()
+        dates.locale = Locale(identifier: Loc.language == .de ? "de" : "en")
+        dates.dateStyle = .medium
+        dates.doesRelativeDateFormatting = true
+        let folder = withPath ? ((set.path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath : set.project
+        return dates.string(from: set.changed) + " · " + folder
+    }
+
+    private var enterKey: some View {
+        Text("↩")
+            .font(DS.Font.keycap).foregroundColor(Palette.current.onLitPad)
+            .frame(width: 22, height: 20)
+            .background(RoundedRectangle(cornerRadius: CGFloat(5).themedRadius).fill(Palette.current.onLitPad.opacity(0.15)))
+    }
+
     private func keyHint(_ key: String, _ text: String) -> some View {
         HStack(spacing: 5) {
             Text(key)
-                .font(DS.Font.keycap)
+                .font(DS.Font.keycap).kerning(key.contains("␣") ? 2 : 0)
                 .foregroundColor(DS.textSecondary)
                 .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
                 .background(RoundedRectangle(cornerRadius: CGFloat(5).themedRadius).fill(Color.ink.opacity(0.07)))
             Text(text).font(DS.Font.caption).foregroundColor(DS.textTertiary)
         }
+        .fixedSize()
     }
 
     private func row(_ result: QuickResult, index: Int, highlighted: Bool) -> some View {
@@ -176,12 +281,7 @@ private struct QuickSearchView: View {
                                 PluginItem(uri: r.uri, name: r.name, source: r.source, path: r.path)),
                             showsNumber: false) {
                 if r.isNew { NewBadge() }
-                if highlighted {
-                    Text("↩")
-                        .font(DS.Font.keycap).foregroundColor(Palette.current.onLitPad)
-                        .frame(width: 22, height: 20)
-                        .background(RoundedRectangle(cornerRadius: CGFloat(5).themedRadius).fill(Palette.current.onLitPad.opacity(0.15)))
-                }
+                if highlighted { enterKey }
             }
         }
         .buttonStyle(.plain)

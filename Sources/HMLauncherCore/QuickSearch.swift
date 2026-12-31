@@ -107,6 +107,9 @@ public struct QuickSearch {
     }
 }
 
+/// What the quick search looks through.
+public enum QuickSearchMode: Equatable, Sendable { case plugins, projects }
+
 /// Typing and keys of the quick search window.
 public struct QuickSearchState {
     private let search: QuickSearch
@@ -119,19 +122,77 @@ public struct QuickSearchState {
     public private(set) var highlighted = 0
     public private(set) var results: [QuickResult]
 
-    public init(search: QuickSearch) {
+    private var projects: ProjectIndex
+    private let settings: ProjectSettings
+    public private(set) var mode: QuickSearchMode
+    /// The sets found while `mode` is `.projects`.
+    public private(set) var setResults: [LiveSet] = []
+
+    public init(search: QuickSearch, projects: ProjectIndex = ProjectIndex(), settings: ProjectSettings = ProjectSettings(),
+                mode: QuickSearchMode = .plugins) {
         self.search = search
+        self.projects = projects
+        self.settings = settings
+        self.mode = mode
         results = search.results("")
+        refresh()
+    }
+
+    /// Projects are searched, but no folder is set up yet.
+    public var needsProjectFolder: Bool { mode == .projects && settings.folders.isEmpty }
+
+    /// What to type to get to the projects, for the empty field.
+    public var hint: String? {
+        guard mode == .plugins, query.isEmpty, !settings.trigger.isEmpty else { return nil }
+        return settings.triggerLabel
+    }
+
+    public func needsPath(_ set: LiveSet) -> Bool { projects.needsPath(set) }
+
+    /// The folders were read again while the window is open.
+    public mutating func update(projects: ProjectIndex) {
+        self.projects = projects
+        refresh()
+        highlighted = min(highlighted, max(count - 1, 0))
+    }
+
+    private var count: Int { mode == .plugins ? results.count : setResults.count }
+
+    private mutating func refresh() {
+        switch mode {
+        case .plugins: results = search.results(query)
+        case .projects: setResults = settings.folders.isEmpty ? [] : projects.search(query, showBackups: settings.showBackups)
+        }
+    }
+
+    private mutating func go(to mode: QuickSearchMode) {
+        self.mode = mode
+        input = TextInput()
+        highlighted = 0
+        refresh()
+    }
+
+    /// Only typing can complete the trigger, and only when nothing else is in the field.
+    private func completesTrigger(_ key: PanelKey) -> Bool {
+        switch key {
+        case .character, .digit: return mode == .plugins && !settings.trigger.isEmpty && query == settings.trigger
+        default: return false
+        }
     }
 
     public mutating func handle(_ key: PanelKey) -> PanelAction {
         switch key {
         case .down:
             input.deselect()
-            highlighted = min(highlighted + 1, max(results.count - 1, 0))
+            highlighted = min(highlighted + 1, max(count - 1, 0))
         case .up:
             input.deselect()
             highlighted = max(highlighted - 1, 0)
+        case .returnKey where mode == .projects:
+            if needsProjectFolder { return .chooseProjectFolder }
+            return setResults.indices.contains(highlighted) ? .openSet(setResults[highlighted]) : .none
+        case .backspace where mode == .projects && query.isEmpty:
+            go(to: .plugins)
         case .returnKey:
             guard results.indices.contains(highlighted), results[highlighted].row.isAvailable else { return .none }
             return .insert(results[highlighted].row)
@@ -140,7 +201,8 @@ public struct QuickSearchState {
         default:
             let before = query
             if input.apply(key), query != before {
-                results = search.results(query)
+                if completesTrigger(key) { go(to: .projects); break }
+                refresh()
                 highlighted = 0
             }
         }
@@ -151,7 +213,7 @@ public struct QuickSearchState {
     public mutating func placeCursor(at position: Int) { input.placeCursor(at: position) }
 
     public mutating func highlight(_ index: Int) {
-        if results.indices.contains(index) { highlighted = index }
+        if (0..<count).contains(index) { highlighted = index }
     }
 
 }

@@ -35,10 +35,13 @@ sealed class AppModel
     public event Action? Changed;
     public Hud Hud { get; } = new();
     public StreamDeckServer StreamDeck { get; } = new();
+    /// <summary>The sets of the project folders, for the quick search.</summary>
+    public ProjectStore Projects { get; }
 
     public AppModel(Dispatcher ui, LauncherConfig loaded, ConfigStore store, bool existed)
     {
         this.ui = ui;
+        Projects = new ProjectStore(ui);
         this.store = store;
         ConfigExistedAtLaunch = existed;
         Config = loaded;
@@ -55,6 +58,7 @@ sealed class AppModel
     public void Start()
     {
         Catalog.LoadCache();
+        Projects.Use(Config.ProjectSettings.Folders);
         InvalidateSearchIndex();
         Client.SetConnectionHandler(c => ui.BeginInvoke(() => ConnectionChanged(c)));
         Client.SetTrackHandler(t => ui.BeginInvoke(() => TrackType = t));
@@ -103,6 +107,7 @@ sealed class AppModel
             Catalog.ShowsLivePresets = Config.ShowLivePresets;
             RefreshLivePresets();
         }
+        Projects.Use(Config.ProjectSettings.Folders);
         InvalidateSearchIndex();
         Save();
         Changed?.Invoke();
@@ -169,6 +174,32 @@ sealed class AppModel
             Hud.Show(Loc.T("Live-Script aktualisieren (Tray-Menü → Live-Script installieren)", "Update the Live script (tray menu → Install Live Script)"));
         }
         catch (Exception) { Hud.Show(Loc.T("Aktion fehlgeschlagen", "Action failed")); }
+    }
+
+    /// <summary>Opens a set in the Live that is running, by starting that Live's program with the file, as Explorer does.
+    /// Live itself asks about unsaved changes.</summary>
+    public async void Open(LiveSet set)
+    {
+        var pid = LivePid();
+        // Off the UI thread: a drive that went to sleep answers late.
+        if (!await Task.Run(() => File.Exists(set.Path)))
+        {
+            Hud.Show(Loc.T("Set nicht gefunden", "Set not found"));
+            Projects.Refresh();
+            return;
+        }
+        if (pid == null) { Hud.Show(Loc.T("Live läuft nicht", "Live isn't running")); return; }
+        try
+        {
+            await Task.Run(() =>
+            {
+                using var live = System.Diagnostics.Process.GetProcessById((int)pid.Value);
+                var start = new System.Diagnostics.ProcessStartInfo(live.MainModule!.FileName) { UseShellExecute = false };
+                start.ArgumentList.Add(set.Path);
+                using var _ = System.Diagnostics.Process.Start(start);
+            });
+        }
+        catch (Exception) { Hud.Show(Loc.T("Set konnte nicht geöffnet werden", "Couldn't open the set")); }
     }
 
     /// <summary>One plugin by its address; <paramref name="place"/>: the ticks of the folder and category it is picked from.</summary>

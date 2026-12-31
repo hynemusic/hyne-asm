@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 import HMLauncherCore
@@ -14,10 +15,13 @@ final class AppModel: ObservableObject {
                 catalog.showsLivePresets = config.showLivePresets
                 refreshLivePresets()
             }
+            projects.use(folders: config.projectSettings.folders)
             invalidateSearchIndex()
             saveConfig()
         }
     }
+    /// The sets of the project folders, for the quick search.
+    let projects = ProjectStore()
     @Published private(set) var isConnected = false
     @Published private(set) var liveVersion: String?
     /// What the running Live script supports (insert after the selected device, all selected tracks).
@@ -114,6 +118,7 @@ final class AppModel: ObservableObject {
 
     func start() {
         catalog.loadCache()
+        projects.use(folders: config.projectSettings.folders)
         Task {
             await client.setConnectionHandler { connected in
                 Task { @MainActor [weak self] in self?.connectionChanged(connected) }
@@ -249,6 +254,23 @@ final class AppModel: ObservableObject {
     }
 
     func showMessage(_ text: String) { hud.show(text) }
+
+    /// Opens a set in the Live that is running. Live itself asks about unsaved changes.
+    func open(_ set: LiveSet) {
+        let live = livePID().flatMap { NSRunningApplication(processIdentifier: $0)?.bundleURL }
+        let url = URL(fileURLWithPath: set.path)
+        Task { @MainActor in
+            // Off the main thread: a drive that went to sleep answers late.
+            guard await Task.detached(operation: { FileManager.default.fileExists(atPath: url.path) }).value else {
+                showMessage(Loc.t("Set nicht gefunden", "Set not found"))
+                projects.refresh()
+                return
+            }
+            guard let live else { return showMessage(Loc.t("Live läuft nicht", "Live isn't running")) }
+            do { _ = try await NSWorkspace.shared.open([url], withApplicationAt: live, configuration: NSWorkspace.OpenConfiguration()) }
+            catch { showMessage(Loc.t("Set konnte nicht geöffnet werden", "Couldn't open the set")) }
+        }
+    }
 
     /// The ↻ button: Live rescans its browser.
     func refreshCatalog() {

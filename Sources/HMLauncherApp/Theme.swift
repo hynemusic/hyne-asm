@@ -183,7 +183,7 @@ struct LauncherListRow<Badges: View>: View {
                     Text(subtitle)
                         .font(DS.Font.caption)
                         .foregroundColor(active ? Self.onLit.opacity(0.7) : (available ? DS.textTertiary : DS.warning))
-                        .lineLimit(1)
+                        .lineLimit(1).truncationMode(.middle)
                 }
             }
             Spacer(minLength: 4)

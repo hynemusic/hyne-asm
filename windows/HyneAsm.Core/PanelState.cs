@@ -87,14 +87,17 @@ public readonly record struct PanelKey(PanelKeyKind Kind, int Digit = 0, string 
     public static PanelKey Of(PanelKeyKind kind) => new(kind);
 }
 
-public enum PanelActionKind { None, Close, Insert }
+/// <summary><c>OpenSet</c> (open it in Live) and <c>ChooseProjectFolder</c> (none is set up yet) come from the quick search only.</summary>
+public enum PanelActionKind { None, Close, Insert, OpenSet, ChooseProjectFolder }
 
 /// <summary>What a key press asks the window to do (Swift <c>PanelAction</c>).</summary>
-public sealed record PanelAction(PanelActionKind Kind, PanelRow? Row = null)
+public sealed record PanelAction(PanelActionKind Kind, PanelRow? Row = null, LiveSet? Set = null)
 {
     public static readonly PanelAction None = new(PanelActionKind.None);
     public static readonly PanelAction Close = new(PanelActionKind.Close);
+    public static readonly PanelAction ChooseProjectFolder = new(PanelActionKind.ChooseProjectFolder);
     public static PanelAction Insert(PanelRow row) => new(PanelActionKind.Insert, row);
+    public static PanelAction OpenSet(LiveSet set) => new(PanelActionKind.OpenSet, Set: set);
 }
 
 /// <summary>One tab per category. (An "All" tab drew every installed plugin at once and froze the panel;
