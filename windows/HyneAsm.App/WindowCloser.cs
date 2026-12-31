@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using HyneAsm.Core;
 
 namespace HyneAsm.App;
@@ -46,5 +47,39 @@ static class WindowCloser
         var all = Windows(pid);
         var screen = Screen(all);
         return all.Where(w => IsPluginWindow(w, screen)).Count(w => Native.PostMessage(w.Hwnd, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero));
+    }
+
+    /// <summary>Closes the windows Live opens for inserted plugins that have the tick. Made before inserting, so windows
+    /// that were already open stay open.</summary>
+    public sealed class Watch
+    {
+        readonly uint pid;
+        readonly HashSet<string> done;
+
+        public Watch(uint pid)
+        {
+            this.pid = pid;
+            done = Windows(pid).Select(w => w.Hwnd.ToString()).ToHashSet();
+        }
+
+        /// <summary>Looks for new windows for a few seconds; <paramref name="limit"/>: how many can come at most.</summary>
+        public Task CloseNew(IReadOnlyList<NewWindows.Item> inserted, int limit) => Task.Run(async () =>
+        {
+            var end = DateTime.UtcNow.AddSeconds(4);
+            var closed = 0;
+            while (DateTime.UtcNow < end && closed < limit)
+            {
+                var all = Windows(pid);
+                var screen = Screen(all);
+                var now = all.Where(w => IsPluginWindow(w, screen)).ToDictionary(w => w.Hwnd.ToString());
+                foreach (var id in NewWindows.ToClose(done, now.Select(p => new NewWindows.Window(p.Key, p.Value.Title)), inserted))
+                {
+                    if (!Native.PostMessage(now[id].Hwnd, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero)) continue;
+                    done.Add(id);
+                    closed++;
+                }
+                await Task.Delay(100);
+            }
+        });
     }
 }

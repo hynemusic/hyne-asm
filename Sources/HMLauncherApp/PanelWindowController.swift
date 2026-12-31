@@ -147,7 +147,7 @@ final class PanelWindowController {
                              alternatives: { [weak self] row in self?.model.searchIndex.alternatives(forKey: row.usageKey) ?? [] },
                              onInsertVersion: { [weak self] row, version in
                                  if !NSEvent.modifierFlags.contains(.shift) { self?.hide() }
-                                 self?.model.insert(uri: version.uri, usageKey: row.usageKey)
+                                 self?.model.insert(uri: version.uri, usageKey: row.usageKey, place: row.placeStyle)
                              },
                              onReorder: { [weak self] in self?.reorder(from: $0, to: $1) },
                              onResize: { [weak self] in self?.resize(active: $0) },

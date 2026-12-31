@@ -78,6 +78,7 @@ sealed class Shell : IDisposable
     {
         this.ui = ui;
         this.model = model;
+        model.LivePid = () => monitor.LivePid;
         panel = new PanelWindow(model);
         quickSearch = new QuickSearchWindow(model);
         tray = new TrayIcon(model) { OnShowIntroduction = ShowIntro, OnOpenSettings = () => ShowSettings(), OnQuit = () => Application.Current.Shutdown() };

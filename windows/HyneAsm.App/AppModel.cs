@@ -153,7 +153,7 @@ sealed class AppModel
     public void Insert(PanelRow row)
     {
         if (row.Action is { } action) Run(action, row.UsageKey);
-        else InsertUris(row.Chain ?? new[] { row.Uri }, row.UsageKey);
+        else InsertUris(row.Chain ?? new[] { row.Uri }, row.UsageKey, Config.InsertStylesFor(row, SearchIndex));
     }
 
     public async void Run(LiveAction action, string usageKey)
@@ -171,16 +171,40 @@ sealed class AppModel
         catch (Exception) { Hud.Show(Loc.T("Aktion fehlgeschlagen", "Action failed")); }
     }
 
-    /// <summary>One plugin or a chain, where the Behavior settings say.</summary>
-    public async void InsertUris(IReadOnlyList<string> uris, string usageKey)
+    /// <summary>One plugin by its address; <paramref name="place"/>: the ticks of the folder and category it is picked from.</summary>
+    public void InsertUri(string uri, string usageKey, InsertStyle? place = null) =>
+        InsertUris(new[] { uri }, usageKey, new[] { Config.InsertStyleOf(uri, SearchIndex).Union(place) });
+
+    /// <summary>Live's process, for closing plugin windows (set by the program).</summary>
+    public Func<uint?> LivePid { get; set; } = () => null;
+    bool toldAboutFolding;
+
+    /// <summary>One plugin or a chain, where the settings say.</summary>
+    async void InsertUris(IReadOnlyList<string> uris, string usageKey, IReadOnlyList<InsertStyle> styles)
     {
         var options = Config.Insert;
-        var oldScript = (int.TryParse(Hello?.ScriptVersion, out var v) ? v : 4) < 4;
+        var version = int.TryParse(Hello?.ScriptVersion, out var v) ? v : 4;
+        var oldScript = version < 4;
+        var fold = styles.Select(s => s.Fold).ToList();
         try
         {
+            WindowCloser.Watch? watch = null;
+            var items = new List<NewWindows.Item>();
+            if (styles.Any(s => s.KeepClosed) && LivePid() is { } pid)
+            {
+                items = uris.Zip(styles, (u, s) => new NewWindows.Item(SearchIndex.NameOf(u), s.KeepClosed)).ToList();
+                watch = new WindowCloser.Watch(pid);
+            }
             if (oldScript && uris.Count > 1) foreach (var uri in uris) await Client.Load(new[] { uri }, options);
-            else await Client.Load(uris, options);
+            else await Client.Load(uris, options, fold);
             Usage.Record(usageKey);
+            if (watch != null) _ = watch.CloseNew(items, options.AllSelectedTracks ? int.MaxValue : items.Count(i => i.KeepClosed));
+            if (fold.Contains(true) && version < 9 && !toldAboutFolding)
+            {
+                toldAboutFolding = true;
+                Hud.Show(Loc.T("Zum Einklappen das Live-Script aktualisieren (Einstellungen → Verbindung)",
+                    "Update the Live script to insert folded (Settings → Connection)"));
+            }
         }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.NotConnected) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.Remote && e.Message.StartsWith("not_found")) { Hud.Show(Loc.T("Plugin nicht gefunden", "Plugin not found")); }
@@ -195,7 +219,7 @@ sealed class AppModel
             ?? PluginVariants.Collapse(items.Where(i => i.Name == shortcut.Name && i.Source == shortcut.Source).ToList()).FirstOrDefault()?.Preferred
             ?? Catalog.Index.Resolve(new Entry(new PluginItem(shortcut.Uri, shortcut.Name, shortcut.Source, Array.Empty<string>())));
         if (target == null) { Hud.Show(Loc.T($"„{shortcut.Name}“ nicht gefunden", $"“{shortcut.Name}” not found")); return; }
-        InsertUris(new[] { target.Uri }, SearchIndex.UsageKeyOf(target.Uri, target.Source));
+        InsertUri(target.Uri, SearchIndex.UsageKeyOf(target.Uri, target.Source));
     }
 
     public async void RefreshCatalog()

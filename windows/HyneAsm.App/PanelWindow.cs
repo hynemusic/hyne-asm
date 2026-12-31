@@ -660,7 +660,7 @@ sealed class PanelWindow : Overlay
             {
                 var uri = v.Uri;
                 var item = new MenuItem { Header = Loc.T($"Als {PluginVariants.Label(v)} einfügen", $"Insert as {PluginVariants.Label(v)}") };
-                item.Click += (_, _) => { Hide(); model.InsertUris(new[] { uri }, row.UsageKey); };
+                item.Click += (_, _) => { Hide(); model.InsertUri(uri, row.UsageKey, row.PlaceStyle); };
                 menu.Items.Add(item);
             }
         }

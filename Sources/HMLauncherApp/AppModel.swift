@@ -181,11 +181,18 @@ final class AppModel: ObservableObject {
         if let action = row.action {
             run(action, usageKey: row.usageKey)
         } else {
-            insert(uris: row.chain ?? [row.uri], usageKey: row.usageKey)
+            insert(uris: row.chain ?? [row.uri], usageKey: row.usageKey, styles: config.insertStyles(for: row, index: searchIndex))
         }
     }
 
-    func insert(uri: String, usageKey: String) { insert(uris: [uri], usageKey: usageKey) }
+    /// One plugin by its address; `place`: the ticks of the folder and category it is picked from.
+    func insert(uri: String, usageKey: String, place: InsertStyle = InsertStyle()) {
+        insert(uris: [uri], usageKey: usageKey, styles: [config.insertStyle(uri: uri, index: searchIndex).union(place)])
+    }
+
+    /// Live's process, for closing plugin windows (set by the app delegate).
+    var livePID: () -> pid_t? = { nil }
+    private var toldAboutFolding = false
 
     func run(_ action: LiveAction, usageKey: String) {
         let client = client, usage = usage, hud = hud
@@ -205,18 +212,32 @@ final class AppModel: ObservableObject {
 
     /// One plugin or a chain, where the Behavior settings say (end of chain / after the selected device,
     /// selected track / all selected tracks).
-    func insert(uris: [String], usageKey: String) {
+    private func insert(uris: [String], usageKey: String, styles: [InsertStyle]) {
         let client = client, usage = usage, hud = hud, options = config.insert
-        let oldScript = (scriptVersion.flatMap { Int($0) } ?? 4) < 4
+        let version = scriptVersion.flatMap { Int($0) } ?? 4, oldScript = version < 4
+        let fold = styles.map(\.fold)
+        let keepsClosed = styles.contains(where: \.keepClosed)
+        let items = keepsClosed ? zip(uris, styles).map { NewWindows.Item(name: searchIndex.name(ofURI: $0), keepClosed: $1.keepClosed) } : []
+        let pid = keepsClosed ? livePID() : nil
         Task { @MainActor in
             do {
+                let watch = await Task.detached { pid.flatMap { WindowCloser.Watch(pid: $0) } }.value
                 if oldScript, uris.count > 1 {
                     // Scripts before version 4 load one item per request: send a chain step by step.
                     for uri in uris { try await client.load(uris: [uri], options: options) }
                 } else {
-                    try await client.load(uris: uris, options: options)
+                    try await client.load(uris: uris, options: options, fold: fold)
                 }
                 usage.record(usageKey)
+                if let watch {
+                    let limit = options.allSelectedTracks ? nil : items.filter(\.keepClosed).count
+                    Task.detached { await watch.closeNew(items, limit: limit) }
+                }
+                if fold.contains(true), version < 9, !toldAboutFolding {
+                    toldAboutFolding = true
+                    hud.show(Loc.t("Zum Einklappen das Live-Script aktualisieren (Einstellungen → Verbindung)",
+                                   "Update the Live script to insert folded (Settings → Connection)"))
+                }
             } catch BridgeError.notConnected {
                 hud.show(Loc.t("Nicht mit Live verbunden", "Not connected to Live"))
             } catch BridgeError.remote(let code) where code.hasPrefix("not_found") {

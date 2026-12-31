@@ -61,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         eventTap.shortcutHandler = { [weak self] keyCode, mods in self?.handleShortcut(keyCode, mods) ?? false }
         monitor.onChange = { [weak self] liveFront in if !liveFront { self?.panel.hide(); self?.quickSearch.hide() } }
 
+        model.livePID = { [weak self] in self?.monitor.livePID }
         model.start()
         #if DEBUG
         if Dev.env("HM_BENCH") != nil { runBenchmark(); return } // before asking for Accessibility

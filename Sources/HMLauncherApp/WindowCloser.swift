@@ -28,6 +28,52 @@ enum WindowCloser {
         return windows.filter { !isMainWindow($0, app: app, screen: screen) && close($0) }.count
     }
 
+    /// Live's plugin windows on screen; nil when Live doesn't answer.
+    fileprivate static func pluginWindows(pid: pid_t) -> [(window: AXUIElement, title: String)]? {
+        let app = liveApp(pid)
+        guard let windows: [AXUIElement] = attribute(app, kAXWindowsAttribute) else { return nil }
+        let screen = screenWindows(pid)
+        return windows.filter { !isMainWindow($0, app: app, screen: screen) }.map { ($0, attribute($0, kAXTitleAttribute) ?? "") }
+    }
+
+    /// Closes the windows Live opens for inserted plugins that have the tick. Made before inserting, so windows that
+    /// were already open stay open. Runs off the main thread: Live answers slowly while it loads a plugin.
+    final class Watch: @unchecked Sendable {
+        private let pid: pid_t
+        /// Every window seen so far; a window's id is its place in this list.
+        private var known: [AXUIElement]
+        private var done: Set<String>
+
+        /// Nil when Live doesn't tell its windows: nothing is closed then.
+        init?(pid: pid_t) {
+            guard let open = WindowCloser.pluginWindows(pid: pid) else { return nil }
+            self.pid = pid
+            known = open.map(\.window)
+            done = Set(known.indices.map(String.init))
+        }
+
+        /// Looks for new windows for a few seconds; `limit`: how many can come at most, if that is known.
+        func closeNew(_ inserted: [NewWindows.Item], limit: Int?) async {
+            let end = Date().addingTimeInterval(4)
+            var closed = 0
+            while Date() < end, limit.map({ closed < $0 }) ?? true {
+                let now = (WindowCloser.pluginWindows(pid: pid) ?? []).map { NewWindows.Window(id: id(of: $0.window), title: $0.title) }
+                for id in NewWindows.toClose(before: done, now: now, inserted: inserted) {
+                    guard let i = Int(id), WindowCloser.close(known[i]) else { continue }
+                    done.insert(id)
+                    closed += 1
+                }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+        }
+
+        private func id(of window: AXUIElement) -> String {
+            if let i = known.firstIndex(where: { CFEqual($0, window) }) { return String(i) }
+            known.append(window)
+            return String(known.count - 1)
+        }
+    }
+
     private static func isMainWindow(_ window: AXUIElement, app: AXUIElement, screen: [MainWindowGuard.ScreenWindow]) -> Bool {
         let main: AXUIElement? = attribute(app, kAXMainWindowAttribute)
         return MainWindowGuard.isMain(
