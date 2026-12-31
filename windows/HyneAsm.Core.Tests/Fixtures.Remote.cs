@@ -122,7 +122,8 @@ public static partial class Fixtures
                     output["result"] = SwiftNode(await client.ListItems(args["refresh"]?.GetValue<bool>() ?? false));
                     break;
                 case "load":
-                    await client.Load(StrList(args["uris"]), Decode<InsertOptions>(args["options"]));
+                    await client.Load(StrList(args["uris"]), Decode<InsertOptions>(args["options"]),
+                        args["fold"] is null ? null : Decode<List<bool>>(args["fold"]));
                     output["result"] = "done";
                     break;
                 case "load_uri":

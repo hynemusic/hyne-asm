@@ -54,5 +54,80 @@ class LoaderTests(unittest.TestCase):
         self.assertFalse(Loader(song, None).capabilities()["move_device"])
 
 
+def folded(track):
+    return [d.name for d in track.devices if d.view.is_collapsed]
+
+
+class FoldTests(unittest.TestCase):
+    def load(self, track, items, browser=None, **options):
+        song = FakeSong([track] if not isinstance(track, list) else track)
+        Loader(song, browser(song) if browser else LoadingBrowser(song)).load(items, **options)
+
+    def test_no_fold_list_changes_nothing(self):
+        t = FakeTrack("A", ["EQ"])
+        self.load(t, [FakeItem("Lim", "u:l")])
+        self.assertEqual(folded(t), [])
+
+    def test_folds_only_ticked_items(self):
+        t = FakeTrack("A", ["EQ"])
+        self.load(t, [FakeItem("Sat", "u:s"), FakeItem("Lim", "u:l"), FakeItem("Verb", "u:v")], fold=[False, True])
+        self.assertEqual(folded(t), ["Lim"])
+
+    def test_folds_after_moving_behind_selected(self):
+        t = FakeTrack("A", ["EQ", "Comp"])
+        t.view.selected_device = t.devices[0]
+        self.load(t, [FakeItem("Sat", "u:s"), FakeItem("Verb", "u:v")], position="after_selected", fold=[True, False])
+        self.assertEqual((names(t), folded(t)), (["EQ", "Sat", "Verb", "Comp"], ["Sat"]))
+
+    def test_folds_on_every_selected_track(self):
+        a, b = FakeTrack("A", selected=True), FakeTrack("B", selected=True)
+        self.load([a, b], [FakeItem("Sat", "u:s")], all_selected=True, fold=[True])
+        self.assertEqual((folded(a), folded(b)), (["Sat"], ["Sat"]))
+
+    def test_nothing_new_on_track_folds_nothing(self):
+        class Nothing(object):
+            def __init__(self, song):
+                pass
+
+            def load_item(self, item):
+                pass
+        t = FakeTrack("A", ["EQ"])
+        t.view.selected_device = t.devices[0]
+        self.load(t, [FakeItem("Preset", "u:p")], browser=Nothing, fold=[True])
+        self.assertEqual(folded(t), [])
+
+    def test_new_device_that_is_not_selected_is_folded(self):
+        class Unselected(LoadingBrowser):
+            def load_item(self, item):
+                track = self.song.view.selected_track
+                before = track.view.selected_device
+                LoadingBrowser.load_item(self, item)
+                track.view.selected_device = before
+        t = FakeTrack("A", ["EQ"])
+        t.view.selected_device = t.devices[0]
+        self.load(t, [FakeItem("Lim", "u:l")], browser=Unselected, fold=[True])
+        self.assertEqual(folded(t), ["Lim"])
+
+    def test_device_loaded_into_a_rack_is_folded(self):
+        class IntoRack(LoadingBrowser):
+            def load_item(self, item):
+                LoadingBrowser.load_item(self, item)
+                self.song.view.selected_track.devices.pop()
+        t = FakeTrack("A", ["Rack"])
+        t.view.selected_device = t.devices[0]
+        self.load(t, [FakeItem("Lim", "u:l")], browser=IntoRack, fold=[True])
+        self.assertTrue(t.view.selected_device.view.is_collapsed)
+        self.assertEqual(folded(t), [])
+
+    def test_fold_error_still_counts_as_loaded(self):
+        class NoView(LoadingBrowser):
+            def load_item(self, item):
+                LoadingBrowser.load_item(self, item)
+                del self.song.view.selected_track.devices[-1].view
+        t = FakeTrack("A")
+        self.load(t, [FakeItem("Lim", "u:l")], browser=NoView, fold=[True])
+        self.assertEqual(names(t), ["Lim"])
+
+
 if __name__ == "__main__":
     unittest.main()

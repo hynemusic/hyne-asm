@@ -29,6 +29,10 @@ public sealed record PanelRow
     public bool IsNew { get; init; }
     /// <summary>A separator line (title = its text, may be empty): never picked, highlighted or inserted.</summary>
     public bool IsSeparator { get; init; }
+    /// <summary>Ticks of the category and folder this row is picked from; empty for search hits.</summary>
+    public InsertStyle PlaceStyle { get; init; } = new();
+    /// <summary>A chain: the ticks of its steps.</summary>
+    public IReadOnlyList<InsertStyle> StepStyles { get; init; } = Array.Empty<InsertStyle>();
 
     /// <summary>Row for a separator, chain or Live action entry; null for plugins and folders.</summary>
     internal static PanelRow? Special(Entry e, SearchIndex index, string? colorID)
@@ -52,7 +56,7 @@ public sealed record PanelRow
             {
                 Uri = "", Name = e.Name, Source = e.Source, IconID = e.IconID, Title = e.Title,
                 IsAvailable = uris.Count > 0 && !uris.Contains(null), UsageKey = "chain|" + Text.Lower(e.Title),
-                ColorID = colorID, Chain = uris.OfType<string>().ToList(),
+                ColorID = colorID, Chain = uris.OfType<string>().ToList(), StepStyles = e.ChainStyles?.ToArray() ?? Array.Empty<InsertStyle>(),
             };
         }
         return null;
@@ -62,7 +66,8 @@ public sealed record PanelRow
         Path.SequenceEqual(o.Path) && IconID == o.IconID && Title == o.Title && IsAvailable == o.IsAvailable &&
         FolderID == o.FolderID && ChildCount == o.ChildCount && IsGlobal == o.IsGlobal && UsageKey == o.UsageKey &&
         ColorID == o.ColorID && (Chain is null ? o.Chain is null : o.Chain is not null && Chain.SequenceEqual(o.Chain)) &&
-        Equals(Action, o.Action) && IsNew == o.IsNew && IsSeparator == o.IsSeparator;
+        Equals(Action, o.Action) && IsNew == o.IsNew && IsSeparator == o.IsSeparator &&
+        PlaceStyle == o.PlaceStyle && StepStyles.SequenceEqual(o.StepStyles);
 
     public override int GetHashCode() => HashCode.Combine(Uri, Title, UsageKey);
 }
@@ -178,10 +183,11 @@ public sealed class PanelState
     {
         var entries = CategoryEntries;
         List<PanelRow> candidates;
+        if (openFolderID is { } open && Filter.Length == 0) return FolderRows(open);
         if (openFolderID is { } folderID)
             candidates = (entries.FirstOrDefault(e => e.Id == folderID)?.Children ?? new()).Select(Row).ToList();
         else
-            candidates = Filter.Length == 0 ? entries.Select(Row).ToList()
+            candidates = Filter.Length == 0 ? entries.Select(e => Placed(Row(e), null)).ToList()
                 : entries.SelectMany(e => e.IsFolder ? new[] { Row(e) }.Concat((e.Children ?? new()).Select(Row)) : new[] { Row(e) }).ToList();
         if (Filter.Length == 0) return candidates;
         candidates.RemoveAll(r => r.IsSeparator);
@@ -222,19 +228,22 @@ public sealed class PanelState
         search.GlobalHits(new SearchMatcher.Prepared(filter), SearchVocabulary.Icons(filter), shown, Uses, limit ?? int.MaxValue);
 
     /// <summary>The plugins of a folder in the current category, for the side list that opens on hover.</summary>
-    public List<PanelRow> FolderRows(Guid folderID) =>
-        (CategoryEntries.FirstOrDefault(e => e.Id == folderID)?.Children ?? new()).Select(Row).ToList();
+    public List<PanelRow> FolderRows(Guid folderID)
+    {
+        var folder = CategoryEntries.FirstOrDefault(e => e.Id == folderID);
+        return (folder?.Children ?? new()).Select(e => Placed(Row(e), folder)).ToList();
+    }
+
+    /// <summary>The row with the ticks of the place it is picked from. Search hits don't get them: they come from the search.</summary>
+    PanelRow Placed(PanelRow row, Entry? folder) =>
+        row with { PlaceStyle = new InsertStyle().Union(CurrentCategory?.InsertStyle).Union(folder?.InsertStyle) };
 
     public string? OpenFolderName => openFolderID is { } id ? CategoryEntries.FirstOrDefault(e => e.Id == id)?.Title : null;
 
-    List<Entry> CategoryEntries
-    {
-        get
-        {
-            if (selectedTab < 0 || selectedTab >= Tabs.Count || Tabs[selectedTab] is not PanelTab.Category tab) return new();
-            return config.Categories.FirstOrDefault(c => c.Id == tab.Id)?.Entries ?? new();
-        }
-    }
+    Category? CurrentCategory => selectedTab >= 0 && selectedTab < Tabs.Count && Tabs[selectedTab] is PanelTab.Category tab
+        ? config.Categories.FirstOrDefault(c => c.Id == tab.Id) : null;
+
+    List<Entry> CategoryEntries => CurrentCategory?.Entries ?? new();
 
     PanelRow Row(Entry e)
     {

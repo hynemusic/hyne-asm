@@ -5,7 +5,8 @@ from .track_type import has_instrument, track_type
 # 6: tells which kind of track is selected (in "hello", then as an event line without id on every change).
 # 7: lists the presets that ship with Live ("live_presets"), read in small steps.
 # 8: also tells whether the selected MIDI track has an instrument ("instrument" next to the kind of track).
-SCRIPT_VERSION = "8"
+# 9: folds the devices ticked in "fold" right after loading them.
+SCRIPT_VERSION = "9"
 
 # Returned instead of a reply when the answer follows later.
 LATER = object()
@@ -82,7 +83,8 @@ def _load(req, req_id, index, browser, loader, live_presets=None):
         return _reply(req_id, False, error="not_found")
     try:
         if loader is not None:
-            loader.load(items, position=req.get("position") or "end", all_selected=bool(req.get("all_selected")))
+            loader.load(items, position=req.get("position") or "end", all_selected=bool(req.get("all_selected")),
+                        fold=req["fold"] if isinstance(req.get("fold"), list) else ())
         else:
             for item in items:
                 browser.load_item(item)

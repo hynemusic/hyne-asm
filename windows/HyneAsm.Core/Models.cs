@@ -76,6 +76,10 @@ public sealed record Entry : IJsonOnDeserialized
     public LiveAction? Action { get; set; }
     /// <summary>True makes this entry a separator line in the menu; its name (may be empty) is written on the line.</summary>
     public bool? Separator { get; set; }
+    /// <summary>Folders only: applies to what is inserted from this folder; null = no tick.</summary>
+    public InsertStyle? InsertStyle { get; set; }
+    /// <summary>Chains only: one tick per step; null = none.</summary>
+    public List<InsertStyle>? ChainStyles { get; set; }
 
     [JsonIgnore] public string Title => DisplayName ?? Name;
     [JsonIgnore] public bool IsFolder => Children != null;
@@ -120,20 +124,21 @@ public sealed record Entry : IJsonOnDeserialized
     void IJsonOnDeserialized.OnDeserialized()
     {
         SwiftJson.RejectNull(nameof(Entry), Uri, Name, Path, IconID);
-        SwiftJson.RejectNullElements(nameof(Entry), Path, Children, Chain);
+        SwiftJson.RejectNullElements(nameof(Entry), Path, Children, Chain, ChainStyles);
     }
 
     public bool Equals(Entry? o) => o is not null && Id == o.Id && Uri == o.Uri && Name == o.Name && Source == o.Source &&
         ValueEquality.Lists(Path, o.Path) && IconID == o.IconID && DisplayName == o.DisplayName &&
         ValueEquality.Lists(Children, o.Children) && ColorID == o.ColorID && ValueEquality.Lists(Chain, o.Chain) &&
-        Equals(Action, o.Action) && Separator == o.Separator;
+        Equals(Action, o.Action) && Separator == o.Separator &&
+        InsertStyle == o.InsertStyle && ValueEquality.Lists(ChainStyles, o.ChainStyles);
 
     public override int GetHashCode()
     {
         var h = new HashCode();
         h.Add(Id); h.Add(Uri); h.Add(Name); h.Add(Source); h.Add(ValueEquality.Hash(Path)); h.Add(IconID);
         h.Add(DisplayName); h.Add(ValueEquality.Hash(Children)); h.Add(ColorID); h.Add(ValueEquality.Hash(Chain)); h.Add(Action);
-        h.Add(Separator);
+        h.Add(Separator); h.Add(InsertStyle); h.Add(ValueEquality.Hash(ChainStyles));
         return h.ToHashCode();
     }
 }
@@ -166,6 +171,8 @@ public sealed record Category : IJsonOnDeserialized
     public string? ColorID { get; set; }
     /// <summary>The panel opens on this category when a track of one of these kinds is selected in Live; null = none.</summary>
     public List<TrackType>? TrackTypes { get; set; }
+    /// <summary>Applies to what is inserted from this category and its folders; null = no tick.</summary>
+    public InsertStyle? InsertStyle { get; set; }
 
     public Category() { }
 
@@ -327,6 +334,9 @@ public sealed partial record LauncherConfig
         set => OpenMenu = value == OpenMenuSettings.Default ? null : value;
     }
 
+    /// <summary>Ticks of single plugins, by usage key (shared by a plugin's formats); null = none, left out of the file.</summary>
+    public Dictionary<string, InsertStyle>? InsertStyles { get; set; }
+
     public const int CurrentVersion = 4;
 
     /// <summary>For the JSON reader, which calls <see cref="EnsureProfile"/> itself.</summary>
@@ -387,6 +397,7 @@ public sealed partial record LauncherConfig
                 ActiveProfileID = SwiftJson.IfPresent(c, "activeProfileID", o, Guid.NewGuid),
                 PluginWindows = SwiftJson.Lenient<PluginWindowSettings?>(c, "pluginWindows", o, () => null),
                 OpenMenu = SwiftJson.Lenient<OpenMenuSettings?>(c, "openMenu", o, () => null),
+                InsertStyles = SwiftJson.Lenient<Dictionary<string, InsertStyle>?>(c, "insertStyles", o, () => null),
             };
             SwiftJson.RejectNullElements(nameof(LauncherConfig), config.Categories, config.ColorRules.Values,
                 config.SearchRules, config.ItemShortcuts, config.Profiles, config.SearchAliases, config.SavedPalettes);

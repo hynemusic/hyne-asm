@@ -25,7 +25,7 @@ class ProtocolV4Tests(unittest.TestCase):
 
     def test_hello_reports_capabilities(self):
         r = self.call({"id": 1, "cmd": "hello"})
-        self.assertEqual(r["result"]["script_version"], "8")
+        self.assertEqual(r["result"]["script_version"], "9")
         self.assertEqual(r["result"]["capabilities"], {"move_device": True, "multi_select": True})
 
     def test_load_several_uris_with_position(self):
@@ -38,6 +38,16 @@ class ProtocolV4Tests(unittest.TestCase):
         r = self.call({"id": 3, "cmd": "load", "uris": ["u:c"], "position": "after_selected"})
         self.assertTrue(r["ok"])
         self.assertEqual([d.name for d in self.track.devices], ["EQ", "Comp", "Verb"])
+
+    def test_load_folds_what_is_ticked(self):
+        r = self.call({"id": 8, "cmd": "load", "uris": ["u:c", "u:l"], "fold": [False, True]})
+        self.assertTrue(r["ok"])
+        self.assertEqual([d.view.is_collapsed for d in self.track.devices], [False, False, True])
+
+    def test_bad_fold_value_still_loads(self):
+        r = self.call({"id": 9, "cmd": "load", "uris": ["u:c"], "fold": 1})
+        self.assertTrue(r["ok"])
+        self.assertEqual([d.view.is_collapsed for d in self.track.devices], [False, False])
 
     def test_old_single_uri_request_still_works(self):
         r = self.call({"id": 4, "cmd": "load", "uri": "u:l"})

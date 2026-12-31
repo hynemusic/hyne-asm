@@ -25,6 +25,10 @@ public struct PanelRow: Equatable, Sendable {
     public var isNew: Bool = false
     /// A separator line (title = its text, may be empty): never picked, highlighted or inserted.
     public var isSeparator: Bool = false
+    /// Ticks of the category and folder this row is picked from; empty for search hits.
+    public var placeStyle = InsertStyle()
+    /// A chain: the ticks of its steps.
+    public var stepStyles: [InsertStyle] = []
 }
 
 extension PanelRow {
@@ -42,7 +46,7 @@ extension PanelRow {
             let uris = steps.map { index.resolver.resolve(Entry(item: $0))?.uri }
             return PanelRow(uri: "", name: e.name, source: e.source, path: [], iconID: e.iconID, title: e.title,
                             isAvailable: !uris.isEmpty && !uris.contains(nil), usageKey: "chain|" + e.title.lowercased(),
-                            colorID: colorID, chain: uris.compactMap { $0 })
+                            colorID: colorID, chain: uris.compactMap { $0 }, stepStyles: e.chainStyles ?? [])
         }
         return nil
     }
@@ -109,9 +113,10 @@ public struct PanelState {
         let entries = categoryEntries
         var candidates: [PanelRow]
         if let openFolderID {
+            guard !filter.isEmpty else { return folderRows(openFolderID) }
             candidates = (entries.first { $0.id == openFolderID }?.children ?? []).map(row)
         } else {
-            candidates = filter.isEmpty ? entries.map(row)
+            candidates = filter.isEmpty ? entries.map { placed(row($0), in: nil) }
                 : entries.flatMap { e in e.isFolder ? [row(e)] + (e.children ?? []).map(row) : [row(e)] }
         }
         guard !filter.isEmpty else { return candidates }
@@ -159,7 +164,15 @@ public struct PanelState {
 
     /// The plugins of a folder in the current category, for the side list that opens on hover.
     public func folderRows(_ folderID: UUID) -> [PanelRow] {
-        (categoryEntries.first { $0.id == folderID }?.children ?? []).map(row)
+        guard let folder = categoryEntries.first(where: { $0.id == folderID }) else { return [] }
+        return (folder.children ?? []).map { placed(row($0), in: folder) }
+    }
+
+    /// The row with the ticks of the place it is picked from. Search hits don't get them: they come from the search.
+    private func placed(_ row: PanelRow, in folder: Entry?) -> PanelRow {
+        var row = row
+        row.placeStyle = InsertStyle().union(category?.insertStyle).union(folder?.insertStyle)
+        return row
     }
 
     public var openFolderName: String? {
@@ -167,10 +180,12 @@ public struct PanelState {
         return categoryEntries.first { $0.id == openFolderID }?.title
     }
 
-    private var categoryEntries: [Entry] {
-        guard tabs.indices.contains(selectedTab), case .category(let id, _) = tabs[selectedTab] else { return [] }
-        return config.categories.first { $0.id == id }?.entries ?? []
+    private var category: Category? {
+        guard tabs.indices.contains(selectedTab), case .category(let id, _) = tabs[selectedTab] else { return nil }
+        return config.categories.first { $0.id == id }
     }
+
+    private var categoryEntries: [Entry] { category?.entries ?? [] }
 
     private func row(_ e: Entry) -> PanelRow {
         if e.isFolder {

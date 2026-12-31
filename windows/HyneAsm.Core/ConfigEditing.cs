@@ -66,18 +66,21 @@ public sealed partial record LauncherConfig
         UpdateEntry(id, categoryID, e => { if (e.IsSeparator) e.Name = Text.TrimWhitespaces(name); });
 
     /// <summary>A chain of items inserted one after the other; returns its entry id.</summary>
-    public Guid AddChain(string name, IReadOnlyList<PluginItem> steps, Guid categoryID, Guid? folder = null)
+    public Guid AddChain(string name, IReadOnlyList<PluginItem> steps, Guid categoryID, Guid? folder = null, IReadOnlyList<InsertStyle>? styles = null)
     {
         var entry = Entry.ChainNamed(name, steps.ToList());
+        entry.ChainStyles = InsertStyle.StoredSteps(styles, steps.Count);
         WithContainer(categoryID, folder, list => list.Add(entry));
         return entry.Id;
     }
 
-    public void UpdateChain(Guid id, Guid categoryID, string name, IReadOnlyList<PluginItem> steps) => UpdateEntry(id, categoryID, e =>
+    public void UpdateChain(Guid id, Guid categoryID, string name, IReadOnlyList<PluginItem> steps,
+        IReadOnlyList<InsertStyle>? styles = null) => UpdateEntry(id, categoryID, e =>
     {
         e.Name = name;
         e.DisplayName = null;
         e.Chain = steps.ToList();
+        e.ChainStyles = InsertStyle.StoredSteps(styles, steps.Count);
     });
 
     /// <summary>New values for an action entry ("Tempo 120" → "Tempo 128"); a name the user typed stays.</summary>

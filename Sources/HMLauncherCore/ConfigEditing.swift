@@ -60,17 +60,19 @@ public extension LauncherConfig {
 
     /// A chain of items inserted one after the other; returns its entry id.
     @discardableResult
-    mutating func addChain(named name: String, steps: [PluginItem], to categoryID: UUID, folder: UUID? = nil) -> UUID {
-        let entry = Entry(chainNamed: name, steps: steps)
+    mutating func addChain(named name: String, steps: [PluginItem], styles: [InsertStyle] = [], to categoryID: UUID, folder: UUID? = nil) -> UUID {
+        var entry = Entry(chainNamed: name, steps: steps)
+        entry.chainStyles = InsertStyle.stored(styles, count: steps.count)
         withContainer(categoryID, folder) { $0.append(entry) }
         return entry.id
     }
 
-    mutating func updateChain(_ id: UUID, in categoryID: UUID, name: String, steps: [PluginItem]) {
+    mutating func updateChain(_ id: UUID, in categoryID: UUID, name: String, steps: [PluginItem], styles: [InsertStyle] = []) {
         updateEntry(id, in: categoryID) { e in
             e.name = name
             e.displayName = nil
             e.chain = steps
+            e.chainStyles = InsertStyle.stored(styles, count: steps.count)
         }
     }
 

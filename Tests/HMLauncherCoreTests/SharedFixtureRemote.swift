@@ -143,7 +143,8 @@ extension SharedFixtureTests {
                     out["result"] = try encoded(try await client.listLivePresets(refresh: refresh))
                 case "load":
                     let options = try decode(InsertOptions.self, args["options"])
-                    try await client.load(uris: try strings(args["uris"]), options: options)
+                    try await client.load(uris: try strings(args["uris"]), options: options,
+                                          fold: args["fold"].map { try decode([Bool].self, $0) } ?? [])
                     out["result"] = .string("done")
                 case "load_uri":
                     try await client.load(uri: try string(args["uri"]))

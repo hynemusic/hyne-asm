@@ -546,6 +546,86 @@
     {
       "expected": {
         "request": {
+          "all_selected": true,
+          "cmd": "load",
+          "fold": [
+            false,
+            true
+          ],
+          "position": "after_selected",
+          "uri": "u:a",
+          "uris": [
+            "u:a",
+            "u:b"
+          ]
+        },
+        "result": "done"
+      },
+      "input": {
+        "args": {
+          "fold": [
+            false,
+            true
+          ],
+          "options": {
+            "allSelectedTracks": true,
+            "position": "after_selected"
+          },
+          "uris": [
+            "u:a",
+            "u:b"
+          ]
+        },
+        "call": "load",
+        "reply": {
+          "error": null,
+          "ok": true,
+          "result": null
+        }
+      },
+      "name": "load chain folded"
+    },
+    {
+      "expected": {
+        "request": {
+          "all_selected": true,
+          "cmd": "load",
+          "position": "after_selected",
+          "uri": "u:a",
+          "uris": [
+            "u:a",
+            "u:b"
+          ]
+        },
+        "result": "done"
+      },
+      "input": {
+        "args": {
+          "fold": [
+            false,
+            false
+          ],
+          "options": {
+            "allSelectedTracks": true,
+            "position": "after_selected"
+          },
+          "uris": [
+            "u:a",
+            "u:b"
+          ]
+        },
+        "call": "load",
+        "reply": {
+          "error": null,
+          "ok": true,
+          "result": null
+        }
+      },
+      "name": "load chain nothing folded"
+    },
+    {
+      "expected": {
+        "request": {
           "all_selected": false,
           "cmd": "load",
           "position": "end",

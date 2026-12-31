@@ -45,6 +45,10 @@ public struct Entry: Codable, Hashable, Identifiable, Sendable {
     public var action: LiveAction?
     /// True makes this entry a separator line in the menu; its name (may be empty) is written on the line.
     public var separator: Bool?
+    /// Folders only: applies to what is inserted from this folder; nil = no tick.
+    public var insertStyle: InsertStyle?
+    /// Chains only: one tick per step; nil = none.
+    public var chainStyles: [InsertStyle]?
 
     public var title: String { displayName ?? name }
     public var isFolder: Bool { children != nil }
@@ -109,6 +113,8 @@ public struct Category: Codable, Identifiable, Sendable {
     public var colorID: String?
     /// The panel opens on this category when a track of one of these kinds is selected in Live; nil = none.
     public var trackTypes: [TrackType]?
+    /// Applies to what is inserted from this category and its folders; nil = no tick.
+    public var insertStyle: InsertStyle?
 
     public init(name: String, isFavorites: Bool = false, entries: [Entry] = []) {
         id = UUID(); self.name = name; self.isFavorites = isFavorites; self.entries = entries
@@ -235,6 +241,9 @@ public struct LauncherConfig: Codable, Sendable {
         set { openMenu = newValue == .default ? nil : newValue }
     }
 
+    /// Ticks of single plugins, by usage key (shared by a plugin's formats); nil = none, left out of the file.
+    public var insertStyles: [String: InsertStyle]?
+
     public init(version: Int, categories: [Category], shortcuts: ShortcutSettings, panelKeys: PanelKeyBindings = .default) {
         self.version = version
         self.categories = categories
@@ -277,6 +286,7 @@ public struct LauncherConfig: Codable, Sendable {
         activeProfileID = try c.decodeIfPresent(UUID.self, forKey: .activeProfileID) ?? UUID()
         pluginWindows = try? c.decodeIfPresent(PluginWindowSettings.self, forKey: .pluginWindows)
         openMenu = try? c.decodeIfPresent(OpenMenuSettings.self, forKey: .openMenu)
+        insertStyles = try? c.decodeIfPresent([String: InsertStyle].self, forKey: .insertStyles)
         ensureProfile()
     }
 

@@ -1,9 +1,15 @@
 """Fake Live song/tracks/devices for the loader and action tests."""
 
 
+class _DeviceView:
+    def __init__(self):
+        self.is_collapsed = False
+
+
 class FakeDevice:
     def __init__(self, name):
         self.name = name
+        self.view = _DeviceView()
 
 
 class _TrackView:

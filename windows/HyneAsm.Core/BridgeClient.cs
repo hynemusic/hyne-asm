@@ -137,7 +137,8 @@ public sealed class BridgeClient : IDisposable
     }
 
     /// <summary>One item or a chain, loaded in order where the options say.</summary>
-    public async Task Load(IReadOnlyList<string> uris, InsertOptions options)
+    /// <param name="fold">One per item; script version 9 folds those in the device view, older ones ignore it.</param>
+    public async Task Load(IReadOnlyList<string> uris, InsertOptions options, IReadOnlyList<bool>? fold = null)
     {
         var line = await Request(w =>
         {
@@ -149,6 +150,10 @@ public sealed class BridgeClient : IDisposable
             w.WriteBoolean("all_selected", options.AllSelectedTracks);
             // Scripts before version 4 only read "uri": they still load the (first) item.
             if (uris.Count > 0) w.WriteString("uri", uris[0]);
+            if (fold?.Contains(true) != true) return;
+            w.WriteStartArray("fold");
+            foreach (var f in fold) w.WriteBooleanValue(f);
+            w.WriteEndArray();
         }, LoadTimeout * Math.Max(uris.Count, 1)).ConfigureAwait(false);
         BridgeProtocol.DecodeEmpty(line);
     }
