@@ -116,8 +116,9 @@ I want to shape the app further with you <3
 
 After updating, click **Update** on the Connection page of the settings and restart Live.
 
-- **Insert folded, keep the window closed:** right-click a plugin, folder or category in the settings and tick **Insert
-  Folded** or **Keep Plugin Window Closed**. In a chain, every plugin has its own ticks. Without a tick, nothing changes.
+- **Insert folded, keep the window closed:** right-click a plugin, folder or category in the settings and switch on **Insert
+  Folded** or **Keep Plugin Window Closed**. In a chain, every plugin has its own switches. Without them, nothing changes.
+- **Clearer right-click menus in the settings:** colours to pick directly, and the menu stays open while you switch things on.
 - **Search your Live sets:** choose your project folders in the settings → **Search & Projects**. Then press Space twice in
   the empty quick search, or set a shortcut that goes straight there. You can change what to type.
 - **Tidier settings:** eight pages sorted by what you want to do, and a search field that finds any setting and shows you

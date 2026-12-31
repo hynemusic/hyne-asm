@@ -45,6 +45,11 @@ extension AppDelegate {
                 NSApp.terminate(nil)
             }
         }
+        // Developer aid: HM_SNAPSHOT_MENU=<path without .png> + HM_MENU_ROW=<n> saves the right-click menu of the Library's nth row, then quits.
+        if let path = Dev.env("HM_SNAPSHOT_MENU") {
+            settings.show()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { RowMenuView.snapshotMenu(row: Dev.env("HM_MENU_ROW").flatMap { Int($0) } ?? 0, to: path) }
+        }
         // Developer aid: HM_ONBOARDING_STEP=<0-4> + HM_ONBOARDING_SNAPSHOT=<file.png> saves that welcome step, then quits.
         if let raw = Dev.env("HM_ONBOARDING_STEP"), let step = OnboardingStep(rawValue: Int(raw) ?? 0),
            let path = Dev.env("HM_ONBOARDING_SNAPSHOT") {

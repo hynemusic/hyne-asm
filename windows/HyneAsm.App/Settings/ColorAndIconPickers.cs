@@ -224,19 +224,15 @@ static class ColorWheel
 /// "New colour …" (colour picker; the colour joins the menu and is used).</summary>
 static class ColorChoices
 {
-    public static List<UI.MenuItem> Items(AppModel model, Window owner, string? current, Action<string?> pick, string noneTitle)
+    public static UI.MenuItem Row(AppModel model, Window owner, string? current, Action<string?> pick, string noneTitle) => new(Loc.T("Farbe", "Colour"))
     {
-        var items = new List<UI.MenuItem> { new(noneTitle, () => pick(null), Checked: current == null) };
-        items.AddRange(model.Config.LabelList.Select(l => new UI.MenuItem(l.Name, () => pick(l.Id), Checked: current == l.Id, Swatch: Theme.Hex(l.Hex))));
-        items.Add(UI.Separator);
-        items.Add(new(Loc.T("Neue Farbe …", "New colour …"), () =>
+        Colors = new(current, noneTitle, model.Config.LabelList.Select(l => (l.Id, l.Name, Theme.Hex(l.Hex))).ToList(), pick, () =>
         {
             var start = ColorPalette.Color(current) is { } d ? ColorHex.Format((d.Red, d.Green, d.Blue)) : null;
             if (ColorWheel.Pick(owner, Loc.T("Neue Farbe", "New colour"), start, recent: Recent(model)) is { } hex && model.Config.AddColorLabel(hex) is { } id)
                 pick(id);
-        }, Glyph: ""));
-        return items;
-    }
+        }),
+    };
 
     /// <summary>The menu's colours for the picker's "Recent" row (no duplicates).</summary>
     public static List<string> Recent(AppModel model) =>

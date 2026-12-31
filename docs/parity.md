@@ -23,6 +23,7 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Panel: folders as a side list on hover | ✅ | ✅ | |
 | Panel: typing filters all plugins, rebindable keys, digits by position | ✅ | ✅ | |
 | Panel: drag pads to reorder, right-click (favorite, category, other formats) | ✅ | ✅ | |
+| Settings, right-click menus: colour dots, groups, switches that leave the menu open | ✅ | ✅ | Windows: moving a category up/down is in the menu; Windows UI not tried on a PC yet |
 | Double right-click opens the panel; other click (triple, Alt/⌥, middle, side buttons), own key, or off (Open & Shortcuts → Open the Menu) | ✅ | ✅ | low-level mouse hook; one press reported twice counts once; Windows UI not tried on a PC yet |
 | Panel opens on the category for the selected kind of track (audio, MIDI, MIDI with an instrument, group, return, master) | ✅ | ✅ | needs Live script version 6, for the instrument 8; Windows UI not tried on a PC yet |
 | Separator lines in categories, Favorites and folders (named or plain), kept by the LES import | ✅ | ✅ | `PanelLayout`; Windows UI not tried on a PC yet |

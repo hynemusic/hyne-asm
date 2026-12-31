@@ -8,23 +8,6 @@ extension InsertStyle {
     static let closedSymbol = "xmark.rectangle"
 }
 
-/// The two ticks in a right-click menu, for one or several entries.
-struct InsertStyleMenu: View {
-    @Binding var config: LauncherConfig
-    let targets: [StyleTarget]
-
-    var body: some View {
-        if !targets.isEmpty {
-            Toggle(InsertStyle.foldTitle, isOn: binding(\.fold))
-            if targets.contains(where: \.hasWindow) { Toggle(InsertStyle.closedTitle, isOn: binding(\.keepClosed)) }
-        }
-    }
-
-    private func binding(_ tick: WritableKeyPath<InsertStyle, Bool>) -> Binding<Bool> {
-        Binding(get: { config.hasInsertStyle(tick, targets) }, set: { config.setInsertStyle(tick, $0, for: targets) })
-    }
-}
-
 /// Shows in the settings that something is inserted folded / with its window closed.
 struct InsertStyleMark: View {
     let style: InsertStyle

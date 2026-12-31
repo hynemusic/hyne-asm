@@ -38,9 +38,9 @@ struct EntryRow: View {
     /// Tempo / time signature entries: new values from the right-click menu.
     var onUpdateAction: ((LiveAction) -> Void)? = nil
     var streamDeckToken = ""
-    /// The ticks of this entry (a chain: of its steps), and the ones in its menu.
+    /// The ticks of this entry (a chain: of its steps), and the lines for its menu.
     var insertStyle = InsertStyle()
-    var styleMenu: InsertStyleMenu? = nil
+    var styleLines: () -> [MenuLine] = { [] }
     var onShortcut: (() -> Void)? = nil
     var shortcutLabel: String? = nil
     /// Set: drawn as a pad of the panel's 3×3 blocks (this width) instead of a row.
@@ -94,7 +94,7 @@ struct EntryRow: View {
             if start { name = entry.title; renaming = true; startRenaming = false }
         }
         .onAppear { if startRenaming { name = entry.title; renaming = true; startRenaming = false } }
-        .contextMenu { menu }
+        .rowMenu { menu }
         .popover(isPresented: $editingValue, arrowEdge: .leading) {
             if let action = entry.action {
                 LiveActionValueEditor(kind: action.kind, initial: action) { updated in
@@ -144,89 +144,70 @@ struct EntryRow: View {
         }
     }
 
-    @ViewBuilder private var menu: some View {
-        if selectionCount > 1 {
-            Text(Loc.t("\(selectionCount) ausgewählt", "\(selectionCount) selected"))
-            Button(Loc.t("Gruppieren (⌘G)", "Group (⌘G)"), action: onGroup)
-            Button(Loc.t("Icon für alle wählen …", "Choose Icon for All …")) { showIcons = true }
-            ColorMenu(title: Loc.t("Farbe für alle", "Color for All"), onPick: onColor)
-            styleMenu
-            if !folders.isEmpty {
-                Menu(Loc.t("In Ordner verschieben", "Move to Folder")) {
-                    ForEach(folders, id: \.0) { id, title in Button(title) { onMoveTo(id) } }
-                }
-            }
-            Button(Loc.t("Aus Ordnern nehmen", "Take Out of Folders")) { onMoveTo(nil) }
-            categoryMenu
-            Divider()
-            Button(Loc.t("Alle entfernen", "Remove All"), role: .destructive, action: onRemove)
-        } else {
-            singleMenu
+    private var menu: [MenuLine] {
+        let inheritsColor = !entry.isFolder
+        guard selectionCount == 1 else {
+            var lines: [MenuLine] = [
+                .header(Loc.t("\(selectionCount) ausgewählt", "\(selectionCount) selected")),
+                .colors(Loc.t("Farbe für alle", "Color for All"), current: nil, allowInherit: true, pick: onColor),
+                .separator,
+                .action(Loc.t("Gruppieren (⌘G)", "Group (⌘G)"), "folder.badge.plus", onGroup),
+                .action(Loc.t("Icon für alle wählen …", "Choose Icon for All …"), "photo") { showIcons = true },
+            ]
+            lines += styleLines() + [.separator] + folderLines
+            lines.append(.action(Loc.t("Aus Ordnern nehmen", "Take Out of Folders"), "arrow.up.right.square") { onMoveTo(nil) })
+            return lines + categoryLines + [.separator, .action(Loc.t("Alle entfernen", "Remove All"), "trash", destructive: true, onRemove)]
         }
-    }
-
-    @ViewBuilder private var colorMenus: some View {
-        ColorMenu(title: Loc.t("Farbe", "Color"), current: ownColor, allowInherit: !entry.isFolder, onPick: onColor)
-        ForEach(rules, id: \.self) { rule in
-            ColorMenu(title: ruleTitle(rule), current: ruleColor(rule), allowInherit: false) { picked in
-                onRuleColor(rule, picked == ColorPalette.noneID ? nil : picked)
-            }
-        }
-    }
-
-    private func ruleTitle(_ rule: ColorRule) -> String {
-        switch rule {
-        case .liveDevices: return Loc.t("Farbe für alle Live-Devices", "Color for All Live Devices")
-        case .vendor(let v): return Loc.t("Farbe für alle von \(v)", "Color for All by \(v)")
-        }
-    }
-
-    @ViewBuilder private var singleMenu: some View {
-        Button(Loc.t("Icon wählen …", "Choose Icon …")) { showIcons = true }
-        colorMenus
-        styleMenu
+        var lines: [MenuLine] = [.colors(Loc.t("Farbe", "Color"), current: ownColor, allowInherit: inheritsColor) { id in
+            onColor(!inheritsColor && id == ColorPalette.noneID ? nil : id)
+        }, .separator]
         if entry.isFolder {
-            Button(Loc.t("Umbenennen …", "Rename …")) { name = entry.title; renaming = true }
-            Button(isExpanded ? Loc.t("Zuklappen", "Collapse") : Loc.t("Aufklappen", "Expand"), action: onToggle)
-            Divider()
-            categoryMenu
-            Divider()
-            Button(Loc.t("Ordner auflösen", "Dissolve Folder"), action: onDissolve)
-            Button(Loc.t("Ordner löschen", "Delete Folder"), role: .destructive, action: onRemove)
-        } else {
-            if let onEditChain { Button(Loc.t("Kette bearbeiten …", "Edit Chain …"), action: onEditChain) }
-            if onUpdateAction != nil, let kind = entry.action?.kind, kind.takesValue {
-                Button(kind == .setTempo ? Loc.t("Tempo ändern …", "Change Tempo …")
-                                         : Loc.t("Taktart ändern …", "Change Time Signature …")) { editingValue = true }
-                Divider()
-            }
-            Button(Loc.t("Stream-Deck-Link kopieren", "Copy Stream Deck Link")) { StreamDeckLink.copy(.insert(name: entry.title), token: streamDeckToken) }
-            Button(Loc.t("Anzeigename ändern …", "Change Display Name …")) { name = entry.displayName ?? entry.name; renaming = true }
-            if entry.displayName != nil { Button(Loc.t("Originalnamen verwenden", "Use Original Name")) { onName(nil) } }
-            if let onShortcut {
-                Button(shortcutLabel.map { Loc.t("Tastenkürzel ändern (\($0)) …", "Change Shortcut (\($0)) …") } ?? Loc.t("Tastenkürzel zuweisen …", "Assign Shortcut …"), action: onShortcut)
-            }
-            Divider()
-            let targets = folders
-            if !targets.isEmpty {
-                Menu(Loc.t("In Ordner verschieben", "Move to Folder")) {
-                    ForEach(targets, id: \.0) { id, title in Button(title) { onMoveTo(id) } }
-                }
-            }
-            if inFolder { Button(Loc.t("Aus Ordner nehmen", "Take Out of Folder")) { onMoveTo(nil) } }
-            categoryMenu
-            Divider()
-            Button(Loc.t("Entfernen", "Remove"), role: .destructive, action: onRemove)
+            lines += [
+                .action(isExpanded ? Loc.t("Zuklappen", "Collapse") : Loc.t("Aufklappen", "Expand"), isExpanded ? "chevron.up" : "chevron.down", onToggle),
+                .action(Loc.t("Umbenennen …", "Rename …"), "pencil") { name = entry.title; renaming = true },
+                .action(Loc.t("Icon wählen …", "Choose Icon …"), "photo") { showIcons = true },
+            ]
+            lines += styleLines() + [.separator] + categoryLines
+            return lines + [
+                .action(Loc.t("Ordner auflösen", "Dissolve Folder"), "rectangle.3.group", onDissolve),
+                .separator,
+                .action(Loc.t("Ordner löschen", "Delete Folder"), "trash", destructive: true, onRemove),
+            ]
         }
+        if let onEditChain { lines.append(.action(Loc.t("Kette bearbeiten …", "Edit Chain …"), "link", onEditChain)) }
+        if onUpdateAction != nil, let kind = entry.action?.kind, kind.takesValue {
+            lines.append(.action(kind == .setTempo ? Loc.t("Tempo ändern …", "Change Tempo …") : Loc.t("Taktart ändern …", "Change Time Signature …"), "metronome") { editingValue = true })
+        }
+        lines += [
+            .action(Loc.t("Umbenennen …", "Rename …"), "pencil") { name = entry.displayName ?? entry.name; renaming = true },
+            .action(Loc.t("Icon wählen …", "Choose Icon …"), "photo") { showIcons = true },
+        ]
+        if let onShortcut {
+            lines.append(.action(shortcutLabel.map { Loc.t("Tastenkürzel ändern (\($0)) …", "Change Shortcut (\($0)) …") } ?? Loc.t("Tastenkürzel zuweisen …", "Assign Shortcut …"), "keyboard", onShortcut))
+        }
+        lines += styleLines() + [.separator] + folderLines
+        if inFolder { lines.append(.action(Loc.t("Aus Ordner nehmen", "Take Out of Folder"), "arrow.up.right.square") { onMoveTo(nil) }) }
+        return lines + categoryLines + [
+            .submenu(Loc.t("Mehr", "More"), "ellipsis.circle", moreLines),
+            .separator,
+            .action(Loc.t("Entfernen", "Remove"), "trash", destructive: true, onRemove),
+        ]
     }
 
-    @ViewBuilder private var categoryMenu: some View {
-        if !categories.isEmpty {
-            Menu(Loc.t("In Kategorie verschieben", "Move to Category")) {
-                ForEach(categories, id: \.0) { id, name in Button(name) { onMoveToCategory(id) } }
-            }
-        }
+    /// Rarely needed: what applies to more than this entry, and going back to the original.
+    private var moreLines: [MenuLine] {
+        var lines = rules.map { rule in MenuLine.ruleColor(rule, current: ruleColor(rule)) { onRuleColor(rule, $0) } } + [.separator]
+        if entry.displayName != nil { lines.append(.action(Loc.t("Originalnamen verwenden", "Use Original Name"), "arrow.uturn.backward") { onName(nil) }) }
+        if ownColor != nil { lines.append(.action(Loc.t("Farbe zurücksetzen (Regel)", "Reset Color (use rule)"), "paintbrush") { onColor(nil) }) }
+        lines.append(.action(Loc.t("Stream-Deck-Link kopieren", "Copy Stream Deck Link"), "link") { StreamDeckLink.copy(.insert(name: entry.title), token: streamDeckToken) })
+        return lines
     }
+
+    private var folderLines: [MenuLine] {
+        folders.isEmpty ? [] : [.submenu(Loc.t("In Ordner verschieben", "Move to Folder"), "folder", folders.map { id, title in .action(title, "folder") { onMoveTo(id) } })]
+    }
+
+    private var categoryLines: [MenuLine] { MenuLine.moveToCategory(categories, onMoveToCategory) }
 
     private var subtitle: String? {
         if entry.isFolder { return Loc.t("Ordner", "Folder") }
@@ -274,18 +255,14 @@ struct SeparatorRow: View {
             .onTapGesture(count: 2) { renaming = true }
             .simultaneousGesture(TapGesture().onEnded { onSelect() })
             .help(Loc.t("Trennlinie: ziehen verschiebt, Doppelklick gibt ihr einen Namen", "Separator line: drag to move, double-click to name it"))
-            .contextMenu {
+            .rowMenu {
+                var lines: [MenuLine] = []
                 if selectionCount == 1 {
-                    Button(title.isEmpty ? Loc.t("Name geben …", "Name …") : Loc.t("Umbenennen …", "Rename …")) { renaming = true }
-                    if !title.isEmpty { Button(Loc.t("Name entfernen", "Remove Name")) { onName("") } }
+                    lines.append(.action(title.isEmpty ? Loc.t("Name geben …", "Name …") : Loc.t("Umbenennen …", "Rename …"), "pencil") { renaming = true })
+                    if !title.isEmpty { lines.append(.action(Loc.t("Name entfernen", "Remove Name"), "arrow.uturn.backward") { onName("") }) }
                 }
-                if !categories.isEmpty {
-                    Menu(Loc.t("In Kategorie verschieben", "Move to Category")) {
-                        ForEach(categories, id: \.0) { id, name in Button(name) { onMoveToCategory(id) } }
-                    }
-                }
-                Divider()
-                Button(selectionCount > 1 ? Loc.t("Alle entfernen", "Remove All") : Loc.t("Entfernen", "Remove"), role: .destructive, action: onRemove)
+                return lines + MenuLine.moveToCategory(categories, onMoveToCategory)
+                    + [.separator, .action(selectionCount > 1 ? Loc.t("Alle entfernen", "Remove All") : Loc.t("Entfernen", "Remove"), "trash", destructive: true, onRemove)]
             }
     }
 }

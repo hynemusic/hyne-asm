@@ -409,14 +409,10 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .onDrag { browserDragPayload(for: id) } preview: { DragCountBadge(count: dragSelection(for: id).pluginCount) }
-        .contextMenu {
-            addMenu(for: id)
-            Divider()
-            if let rule = folderRule(group) {
-                ColorMenu(title: folderRuleTitle(rule), current: model.config.colorRule(rule), allowInherit: false) { picked in
-                    model.config.setColorRule(picked == ColorPalette.noneID ? nil : picked, for: rule)
-                }
-            }
+        .rowMenu {
+            addLines(for: id) + (folderRule(group).map { rule in
+                [.separator, .ruleColor(rule, current: model.config.colorRule(rule)) { model.config.setColorRule($0, for: rule) }]
+            } ?? [])
         }
     }
 
@@ -427,13 +423,6 @@ struct SettingsView: View {
             return group.title == PluginGrouping.otherVST2 ? nil : .vendor(group.title)
         }
         return ColorRule.forItem(first).first
-    }
-
-    private func folderRuleTitle(_ rule: ColorRule) -> String {
-        switch rule {
-        case .liveDevices: return Loc.t("Farbe für alle Live-Devices", "Color for All Live Devices")
-        case .vendor(let v): return Loc.t("Farbe für alle von \(v)", "Color for All by \(v)")
-        }
     }
 
     private func pluginRow(_ item: PluginItem) -> some View {
@@ -467,28 +456,32 @@ struct SettingsView: View {
         .onDrag {
             browserSel.contains(id) && browserSel.count > 1 ? browserDragPayload(for: id) : NSItemProvider(object: item.uri as NSString)
         } preview: { DragCountBadge(count: browserSel.contains(id) ? dragSelection(for: id).pluginCount : 1) }
-        .contextMenu {
-            if browserSel.contains(id) && browserSel.count > 1 {
-                addMenu(for: id)
-                Divider()
-            }
-            Button(Loc.t("Zu „\(category?.name ?? "")“ hinzufügen", "Add to “\(category?.name ?? "")”")) { add(item, to: categoryID) }
-            if let others = variants[item.uri]?.variants.dropFirst(), !others.isEmpty {
-                ForEach(Array(others), id: \.uri) { v in
-                    Button(Loc.t("Als \(PluginVariants.label(v)) hinzufügen", "Add as \(PluginVariants.label(v))")) { add(v, to: categoryID) }
-                }
-            }
-            if categoryID != model.config.favoritesID {
-                Button(Loc.t("Zu Favoriten hinzufügen", "Add to Favorites")) { add(item, to: model.config.favoritesID) }
-            }
-            Divider()
-            InsertStyleMenu(config: $model.config, targets: styleTargets(for: id, item))
-            Divider()
-            Button(Loc.t("Stream-Deck-Link kopieren", "Copy Stream Deck Link")) { StreamDeckLink.copy(.insert(name: item.name), token: model.config.streamDeckToken) }
-            Button(model.config.itemShortcut(for: item).map { Loc.t("Tastenkürzel ändern (\(KeyNames.describe($0.combo))) …", "Change Shortcut (\(KeyNames.describe($0.combo))) …") }
-                   ?? Loc.t("Tastenkürzel zuweisen …", "Assign Shortcut …")) { requestShortcut(item) }
-        }
+        .rowMenu { pluginMenu(item, id: id) }
         .help(item.path.joined(separator: " / "))
+    }
+
+    private func pluginMenu(_ item: PluginItem, id: String) -> [MenuLine] {
+        var lines: [MenuLine] = []
+        if browserSel.contains(id) && browserSel.count > 1 {
+            lines = addLines(for: id)
+        } else {
+            lines = [.action(Loc.t("Zu „\(category?.name ?? "")“ hinzufügen", "Add to “\(category?.name ?? "")”"), "plus") { add(item, to: categoryID) }]
+            if categoryID != model.config.favoritesID {
+                lines.append(.action(Loc.t("Zu Favoriten hinzufügen", "Add to Favorites"), "star") { add(item, to: model.config.favoritesID) })
+            }
+            if let others = variants[item.uri]?.variants.dropFirst(), !others.isEmpty {
+                lines.append(.submenu(Loc.t("Anderes Format", "Other Format"), "square.on.square", others.map { v in
+                    .action(Loc.t("Als \(PluginVariants.label(v)) hinzufügen", "Add as \(PluginVariants.label(v))"), "plus") { add(v, to: categoryID) }
+                }))
+            }
+        }
+        lines += MenuLine.insertStyle(model, styleTargets(for: id, item))
+        let shortcut = model.config.itemShortcut(for: item).map { KeyNames.describe($0.combo) }
+        return lines + [
+            .separator,
+            .action(shortcut.map { Loc.t("Tastenkürzel ändern (\($0)) …", "Change Shortcut (\($0)) …") } ?? Loc.t("Tastenkürzel zuweisen …", "Assign Shortcut …"), "keyboard") { requestShortcut(item) },
+            .action(Loc.t("Stream-Deck-Link kopieren", "Copy Stream Deck Link"), "link") { StreamDeckLink.copy(.insert(name: item.name), token: model.config.streamDeckToken) },
+        ]
     }
 
     /// The clicked plugin, or all selected ones when it is one of them.
@@ -579,20 +572,22 @@ struct SettingsView: View {
     }
 
     /// "Add to …" menu for a row: the selection if the row is part of it, else the row alone.
-    @ViewBuilder
-    private func addMenu(for id: String) -> some View {
+    private func addLines(for id: String) -> [MenuLine] {
         let sel = dragSelection(for: id)
         let n = sel.folders.count + sel.items.count + sel.actions.count
         let label = n > 1
             ? Loc.t("\(n) ausgewählte", "\(n) selected")
             : (sel.folders.first?.title ?? sel.items.first?.name ?? sel.actions.first?.title ?? "")
-        Button(Loc.t("„\(label)“ zu „\(category?.name ?? "")“ hinzufügen", "Add “\(label)” to “\(category?.name ?? "")”")) { addSelection(sel, to: categoryID) }
-        Menu(Loc.t("Zu Kategorie hinzufügen", "Add to Category")) {
-            ForEach(model.config.categories) { c in Button(c.name) { addSelection(sel, to: c.id) } }
-        }
+        var lines: [MenuLine] = [
+            .action(Loc.t("„\(label)“ zu „\(category?.name ?? "")“ hinzufügen", "Add “\(label)” to “\(category?.name ?? "")”"), "plus") { addSelection(sel, to: categoryID) },
+            .submenu(Loc.t("Zu Kategorie hinzufügen", "Add to Category"), "square.grid.2x2", model.config.categories.map { c in
+                .action(c.name, c.isFavorites ? "star" : "folder") { addSelection(sel, to: c.id) }
+            }),
+        ]
         if !sel.folders.isEmpty {
-            Button(Loc.t("Ohne Ordner hinzufügen (einzeln)", "Add Without Folders (loose)")) { addSelection(sel, to: categoryID, asFolders: false) }
+            lines.append(.action(Loc.t("Ohne Ordner hinzufügen (einzeln)", "Add Without Folders (loose)"), "list.bullet") { addSelection(sel, to: categoryID, asFolders: false) })
         }
+        return lines
     }
 
     private var browserSelectionBar: some View {
@@ -711,32 +706,33 @@ struct SettingsView: View {
             moveCategory: { moveDraggedCategory(before: $0) },
             dropEntries: { dropOnCategory($0, c.id) },
             nextCategory: categoryAfter(c.id)))
-        .contextMenu {
-            Button(Loc.t("Umbenennen", "Rename")) { startRenaming(c.id) }.disabled(c.isFavorites)
-            Button(Loc.t("Icon wählen …", "Choose Icon …")) { categoryIconFor = c.id }
-            if c.iconID != nil { Button(Loc.t("Icon entfernen", "Remove Icon")) { model.config.setCategoryIcon(c.id, iconID: nil) } }
-            ColorMenu(title: Loc.t("Farbe", "Color"), current: c.colorID, allowInherit: false) { picked in
-                model.config.setCategoryColor(c.id, colorID: picked == ColorPalette.noneID ? nil : picked)
-            }
-            InsertStyleMenu(config: $model.config, targets: [.place(c.id)])
-            Menu(Loc.t("Automatisch öffnen bei", "Open Automatically For")) {
-                ForEach(TrackType.allCases, id: \.self) { type in
-                    Toggle(trackTypeLabel(type, for: c), isOn: Binding(
-                        get: { model.config.category(for: type)?.id == c.id },
-                        set: { model.config.setTrackType(type, category: c.id, on: $0) }))
-                }
-                if model.config.categoryPlacement == .hidden {
-                    Divider()
-                    Text(Loc.t("Wirkt nicht im LES-Modus (Kategorien aus)", "No effect in LES mode (categories off)"))
-                }
-            }
-            Divider()
-            Button(Loc.t("Neuer Ordner", "New Folder")) { selectedCategory = c.id; newFolder(in: c.id) }
-            Button(entryCount(c) > 0 ? Loc.t("Löschen …", "Delete …") : Loc.t("Löschen", "Delete"), role: .destructive) {
-                if entryCount(c) > 0 { deletingCategory = c } else { delete(c) }
-            }
-            .disabled(c.isFavorites)
+        .rowMenu { categoryMenu(c) }
+    }
+
+    private func categoryMenu(_ c: HMLauncherCore.Category) -> [MenuLine] {
+        var lines: [MenuLine] = [
+            .colors(Loc.t("Farbe", "Color"), current: c.colorID, allowInherit: false) { model.config.setCategoryColor(c.id, colorID: $0 == ColorPalette.noneID ? nil : $0) },
+            .separator,
+            .action(Loc.t("Umbenennen", "Rename"), "pencil", enabled: !c.isFavorites) { startRenaming(c.id) },
+            .action(Loc.t("Icon wählen …", "Choose Icon …"), "photo") { categoryIconFor = c.id },
+        ]
+        if c.iconID != nil { lines.append(.action(Loc.t("Icon entfernen", "Remove Icon"), "photo.badge.minus") { model.config.setCategoryIcon(c.id, iconID: nil) }) }
+        lines.append(.action(Loc.t("Neuer Ordner", "New Folder"), "folder.badge.plus") { selectedCategory = c.id; newFolder(in: c.id) })
+        lines += MenuLine.insertStyle(model, [.place(c.id)])
+        var types: [MenuLine] = TrackType.allCases.map { type in
+            .tick({ trackTypeLabel(type, for: c) }, nil, isOn: { model.config.category(for: type)?.id == c.id }, set: { model.config.setTrackType(type, category: c.id, on: $0) })
         }
+        if model.config.categoryPlacement == .hidden {
+            types += [.separator, .header(Loc.t("Wirkt nicht im LES-Modus (Kategorien aus)", "No effect in LES mode (categories off)"))]
+        }
+        return lines + [
+            .separator,
+            .submenu(Loc.t("Automatisch öffnen bei", "Open Automatically For"), "bolt", types),
+            .separator,
+            .action(entryCount(c) > 0 ? Loc.t("Löschen …", "Delete …") : Loc.t("Löschen", "Delete"), "trash", destructive: true, enabled: !c.isFavorites) {
+                if entryCount(c) > 0 { deletingCategory = c } else { delete(c) }
+            },
+        ]
     }
 
     /// Plugins, chains and actions, the ones in folders included.
@@ -1391,7 +1387,7 @@ struct SettingsView: View {
             onUpdateAction: entry.action?.kind.takesValue == true ? { model.config.updateAction(entry.id, in: category.id, to: $0) } : nil,
             streamDeckToken: model.config.streamDeckToken,
             insertStyle: insertStyle(of: entry),
-            styleMenu: InsertStyleMenu(config: $model.config, targets: StyleTarget.of(multi ? selectedEntries(category) : [entry], index: model.searchIndex)),
+            styleLines: { MenuLine.insertStyle(model, StyleTarget.of(multi ? selectedEntries(category) : [entry], index: model.searchIndex)) },
             onShortcut: entry.isFolder || entry.chain != nil || entry.action != nil ? nil : { requestShortcut(catalog.index.resolve(entry) ?? PluginItem(uri: entry.uri, name: entry.name, source: entry.source, path: entry.path)) },
             shortcutLabel: entry.isFolder ? nil : model.config.itemShortcut(for: catalog.index.resolve(entry)
                 ?? PluginItem(uri: entry.uri, name: entry.name, source: entry.source, path: entry.path)).map { KeyNames.describe($0.combo) },

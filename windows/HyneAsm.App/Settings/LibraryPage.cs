@@ -285,7 +285,7 @@ sealed class LibraryPage : Page
             e.Handled = true;
             if (item is not PluginItem plugin) return;
             var plugins = browserSelection.Contains(item) ? browserSelection.OfType<PluginItem>().ToList() : new List<PluginItem> { plugin };
-            var menu = new List<UI.MenuItem> { new(Loc.T($"Zu „{Selected?.Name}“ hinzufügen", $"Add to “{Selected?.Name}”"), () => Add(plugins.Cast<object>().ToList(), Selected?.Id, null)), UI.Separator };
+            var menu = new List<UI.MenuItem> { new(Loc.T($"Zu „{Selected?.Name}“ hinzufügen", $"Add to “{Selected?.Name}”"), () => Add(plugins.Cast<object>().ToList(), Selected?.Id, null), Glyph: "\uE710") };
             menu.AddRange(StyleItems(plugins.Select(p => StyleTarget.Item(p, Model.SearchIndex)).ToList()));
             UI.Menu(row, menu);
         };
@@ -427,15 +427,20 @@ sealed class LibraryPage : Page
             e.Handled = true;
             var items = new List<UI.MenuItem>
             {
+                ColorChoices.Row(Model, Window, c.ColorID, color => { Model.Config.SetCategoryColor(c.Id, color); Changed(); }, Loc.T("Keine", "None")),
+                UI.Separator,
                 new(Loc.T("Umbenennen …", "Rename …"), () => { if (UI.Ask(Window, Loc.T("Kategorie umbenennen", "Rename category"), c.Name) is { Length: > 0 } name) { Model.Config.RenameCategory(c.Id, name); Changed(); } }, Glyph: ""),
-                new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPickerPopup.Show(row, c.IconID ?? "", icon => { Model.Config.SetCategoryIcon(c.Id, icon); Changed(); }), Glyph: IconGlyphs.Glyph(c.IconID ?? "generic")),
-                new(Loc.T("Icon entfernen", "Remove icon"), c.IconID != null ? () => { Model.Config.SetCategoryIcon(c.Id, null); Changed(); } : null),
-                new(Loc.T("Farbe", "Colour"), Submenu: ColorChoices.Items(Model, Window, c.ColorID, color => { Model.Config.SetCategoryColor(c.Id, color); Changed(); }, Loc.T("Keine", "None")), Glyph: ""),
+                new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPickerPopup.Show(Window, c.IconID ?? "", icon => { Model.Config.SetCategoryIcon(c.Id, icon); Changed(); }), Glyph: IconGlyphs.Glyph(c.IconID ?? "generic")),
+            };
+            if (c.IconID != null) items.Add(new(Loc.T("Icon entfernen", "Remove icon"), () => { Model.Config.SetCategoryIcon(c.Id, null); Changed(); }, Glyph: "\uE711"));
+            items.AddRange(StyleItems(new[] { StyleTarget.Place(c.Id) }));
+            items.AddRange(new UI.MenuItem[]
+            {
+                UI.Separator,
                 new(Loc.T("Automatisch öffnen bei", "Open automatically for"), Submenu: TrackTypeItems(c), Glyph: "\uE945"),
                 new(Loc.T("Nach oben", "Move up"), index > 0 ? () => { Model.Config.MoveCategory(index, index - 1); Changed(); } : null, Glyph: ""),
                 new(Loc.T("Nach unten", "Move down"), index < count - 1 ? () => { Model.Config.MoveCategory(index, index + 1); Changed(); } : null, Glyph: ""),
-            };
-            items.InsertRange(4, StyleItems(new[] { StyleTarget.Place(c.Id) }));
+            });
             if (!c.IsFavorites)
             {
                 items.Add(UI.Separator);
@@ -443,7 +448,7 @@ sealed class LibraryPage : Page
                 {
                     if (UI.Confirm(Window, Loc.T($"„{c.Name}“ löschen?", $"Delete “{c.Name}”?"), Loc.T($"Die Kategorie mit {EntryCount(c)} Einträgen wird entfernt.", $"The category and its {EntryCount(c)} entries are removed."), Loc.T("Löschen", "Delete")))
                     { Model.Config.DeleteCategory(c.Id); selectedCategory = null; Changed(); }
-                }, Glyph: ""));
+                }, Glyph: "") { Danger = true });
             }
             UI.Menu(row, items);
         };
@@ -485,15 +490,18 @@ sealed class LibraryPage : Page
     {
         var items = Enum.GetValues<TrackType>().Select(type =>
         {
-            var owner = Model.Config.CategoryFor(type);
-            var on = owner?.Id == c.Id;
-            var title = type.Label() + (owner == null || on ? "" : Loc.T($" (jetzt „{owner.Name}“)", $" (now “{owner.Name}”)"));
-            return new UI.MenuItem(title, () => { Model.Config.SetTrackType(type, c.Id, !on); Changed(); }, Checked: on);
+            (string, bool) State()
+            {
+                var owner = Model.Config.CategoryFor(type);
+                var on = owner?.Id == c.Id;
+                return (type.Label() + (owner == null || on ? "" : Loc.T($" (jetzt „{owner.Name}“)", $" (now “{owner.Name}”)")), on);
+            }
+            return new UI.MenuItem(type.Label(), () => { Model.Config.SetTrackType(type, c.Id, !State().Item2); Changed(); }) { Switch = State };
         }).ToList();
         if (Model.Config.CategoryPlacement == CategoryPlacement.Hidden)
         {
             items.Add(UI.Separator);
-            items.Add(new(Loc.T("Wirkt nicht im LES-Modus (Kategorien aus)", "No effect in LES mode (categories off)")));
+            items.Add(UI.Header(Loc.T("Wirkt nicht im LES-Modus (Kategorien aus)", "No effect in LES mode (categories off)")));
         }
         return items;
     }
@@ -591,17 +599,19 @@ sealed class LibraryPage : Page
         : e.Chain != null ? (e.ChainStyles ?? new()).Aggregate(new InsertStyle(), (a, b) => a.Union(b))
         : e.Uri.Length == 0 ? new() : Model.Config.InsertStyleOf(Model.SearchIndex.Resolver.Resolve(e)?.Uri ?? e.Uri, Model.SearchIndex);
 
-    /// <summary>The two ticks for a right-click menu, for one or several entries.</summary>
+    /// <summary>The two switches for a right-click menu, for one or several entries, as a group of their own.</summary>
     IEnumerable<UI.MenuItem> StyleItems(IReadOnlyList<StyleTarget> targets)
     {
         if (targets.Count == 0) yield break;
-        UI.MenuItem Tick(string title, StyleTick tick)
+        UI.MenuItem Tick(string title, string glyph, StyleTick tick)
         {
-            var on = Model.Config.HasInsertStyle(tick, targets);
-            return new(title, () => { Model.Config.SetInsertStyle(tick, !on, targets); Changed(); }, Checked: on);
+            bool On() => Model.Config.HasInsertStyle(tick, targets);
+            return new(title, () => { Model.Config.SetInsertStyle(tick, !On(), targets); Changed(); }, Glyph: glyph) { Switch = () => (title, On()) };
         }
-        yield return Tick(InsertStyleText.Fold, StyleTick.Fold);
-        if (targets.Any(t => t.HasWindow)) yield return Tick(InsertStyleText.Closed, StyleTick.KeepClosed);
+        yield return UI.Separator;
+        yield return UI.Header(Loc.T("Beim Einfügen", "When Inserting"));
+        yield return Tick(InsertStyleText.Fold, InsertStyleText.FoldGlyph, StyleTick.Fold);
+        if (targets.Any(t => t.HasWindow)) yield return Tick(InsertStyleText.Closed, InsertStyleText.ClosedGlyph, StyleTick.KeepClosed);
     }
 
     PadData Data(Entry e, int? number)
@@ -815,7 +825,9 @@ sealed class LibraryPage : Page
         if (openPopover != null) openPopover.IsOpen = false;
         var popup = new System.Windows.Controls.Primitives.Popup
         {
-            PlacementTarget = at, Placement = System.Windows.Controls.Primitives.PlacementMode.Right, StaysOpen = true, AllowsTransparency = true,
+            // After a switch in the menu the pad has been drawn anew: then beside the mouse.
+            PlacementTarget = at.IsLoaded ? at : Window, StaysOpen = true,
+            Placement = at.IsLoaded ? System.Windows.Controls.Primitives.PlacementMode.Right : System.Windows.Controls.Primitives.PlacementMode.MousePoint, AllowsTransparency = true,
             HorizontalOffset = 6,
         };
         var list = new StackPanel { Width = 280 };
@@ -1045,22 +1057,25 @@ sealed class LibraryPage : Page
         var ids = selectedEntries.ToList();
         var many = ids.Count > 1;
         var items = new List<UI.MenuItem>();
+        var separators = category.Entries.SelectMany(x => (x.Children ?? new()).Append(x)).Where(x => x.IsSeparator).Select(x => x.Id).ToHashSet();
+        var onlyLines = ids.All(separators.Contains);   // no icon, colour or folder of their own
+        if (!onlyLines)
+        {
+            items.Add(ColorChoices.Row(Model, Window, e.ColorID, color => SetColor(category, ids, color), Loc.T("Keine (Regel folgen)", "None (follow the rules)")));
+            items.Add(UI.Separator);
+        }
         if (!many)
         {
             items.Add(new(Loc.T("Umbenennen …", "Rename …"), () => Rename(category, e), Glyph: ""));
         }
-        var separators = category.Entries.SelectMany(x => (x.Children ?? new()).Append(x)).Where(x => x.IsSeparator).Select(x => x.Id).ToHashSet();
-        var onlyLines = ids.All(separators.Contains);   // no icon, colour or folder of their own
         if (!many && e.IsSeparator && e.Name.Length > 0)
-            items.Add(new(Loc.T("Text entfernen", "Remove text"), () => { Model.Config.RenameSeparator(e.Id, category.Id, ""); Changed(); }));
-        if (!onlyLines) items.Add(new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPicker(at, category, ids, e.IconID), Glyph: IconGlyphs.Glyph(e.IconID)));
-        if (!onlyLines) items.Add(new(Loc.T("Farbe", "Colour"), Submenu: ColorChoices.Items(Model, Window, e.ColorID, color => SetColor(category, ids, color),
-            Loc.T("Keine (Regel folgen)", "None (follow the rules)")), Glyph: ""));
-        items.AddRange(StyleItems(StyleTarget.Of(category.Entries.SelectMany(x => (x.Children ?? new()).Prepend(x)).Where(x => ids.Contains(x.Id)), Model.SearchIndex)));
+            items.Add(new(Loc.T("Text entfernen", "Remove text"), () => { Model.Config.RenameSeparator(e.Id, category.Id, ""); Changed(); }, Glyph: "\uE711"));
+        if (!onlyLines) items.Add(new(Loc.T("Icon wählen …", "Choose icon …"), () => IconPicker(Window, category, ids, e.IconID), Glyph: IconGlyphs.Glyph(e.IconID)));
         if (!many && !e.IsFolder && !e.IsSeparator && e.Action == null && e.Chain == null)
             items.Add(new(Loc.T("Tastenkürzel …", "Shortcut …"), () => ShortcutDialog.Show(Window, Model, Item(e), e.Title), Glyph: ""));
         if (!many && e.IsFolder) items.Add(new(Loc.T("Öffnen", "Open"), () => FolderPopover(at, category, e), Glyph: "\uE8DA"));
         if (!many && e.Chain != null) items.Add(new(Loc.T("Kette bearbeiten …", "Edit chain …"), () => ChainEditor.Edit(Window, Model, category.Id, e), Glyph: "\uE71B"));
+        items.AddRange(StyleItems(StyleTarget.Of(category.Entries.SelectMany(x => (x.Children ?? new()).Prepend(x)).Where(x => ids.Contains(x.Id)), Model.SearchIndex)));
         items.Add(UI.Separator);
         var folders = category.Entries.Where(x => x.IsFolder && x.Id != folder?.Id && !ids.Contains(x.Id)).ToList();
         if (!e.IsFolder && folders.Count > 0)
@@ -1072,7 +1087,7 @@ sealed class LibraryPage : Page
         if (others.Count > 0)
             items.Add(new(Loc.T("In Kategorie verschieben", "Move to category"), Submenu: others.Select(c => new UI.MenuItem(c.Name, () => MoveToCategory(category.Id, ids, c.Id))).ToList(), Glyph: ""));
         items.Add(UI.Separator);
-        items.Add(new(many ? Loc.T($"{ids.Count} entfernen", $"Remove {ids.Count}") : Loc.T("Entfernen", "Remove"), () => RemoveSelected(category), Glyph: ""));
+        items.Add(new(many ? Loc.T($"{ids.Count} entfernen", $"Remove {ids.Count}") : Loc.T("Entfernen", "Remove"), () => RemoveSelected(category), Glyph: "") { Danger = true });
         UI.Menu(at, items);
     }
 

@@ -239,12 +239,10 @@ struct LiveActionsGroup: View {
         .onTapGesture(count: 2) { add(kind) }
         .simultaneousGesture(TapGesture().onEnded { onClick(id) })
         .onDrag { dragPayload(id) } preview: { DragCountBadge(count: dragCount(id)) }
-        .contextMenu {
-            if isSelected && selected.count > 1 {
-                Button(Loc.t("\(selected.count) ausgewählte zu „\(categoryName)“ hinzufügen", "Add \(selected.count) Selected to “\(categoryName)”")) { onAddSelection(id) }
-                Divider()
-            }
-            Button(Loc.t("Zu „\(categoryName)“ hinzufügen …", "Add to “\(categoryName)” …")) { add(kind) }
+        .rowMenu {
+            (isSelected && selected.count > 1
+                ? [.action(Loc.t("\(selected.count) ausgewählte zu „\(categoryName)“ hinzufügen", "Add \(selected.count) Selected to “\(categoryName)”"), "plus") { onAddSelection(id) }, .separator] : [])
+                + [.action(Loc.t("Zu „\(categoryName)“ hinzufügen …", "Add to “\(categoryName)” …"), "plus") { add(kind) }]
         }
         .popover(isPresented: Binding(get: { editing == kind }, set: { if !$0 { editing = nil } }), arrowEdge: .trailing) {
             LiveActionValueEditor(kind: kind) { action in

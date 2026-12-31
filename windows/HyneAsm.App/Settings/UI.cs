@@ -357,7 +357,22 @@ static class UI
     // MARK: Themed menu
 
     /// <summary>One line of a menu: a title with an action, a submenu, a separator ("-"), or a check mark.</summary>
-    public sealed record MenuItem(string Title, Action? Action = null, IReadOnlyList<MenuItem>? Submenu = null, bool Checked = false, string? Glyph = null, Color? Swatch = null);
+    public sealed record MenuItem(string Title, Action? Action = null, IReadOnlyList<MenuItem>? Submenu = null, bool Checked = false, string? Glyph = null, Color? Swatch = null)
+    {
+        /// <summary>A switch: asked again after every click, which leaves the menu open so several can be set in one go.</summary>
+        public Func<(string Title, bool On)>? Switch { get; init; }
+        /// <summary>A row of colour dots under the title; it stays open too.</summary>
+        public ColorRow? Colors { get; init; }
+        /// <summary>The small title above a group.</summary>
+        public bool IsHeader { get; init; }
+        /// <summary>Red: takes something away.</summary>
+        public bool Danger { get; init; }
+    }
+
+    /// <summary>The dots of a menu's colour row. <c>New</c> closes the menu and asks for a colour.</summary>
+    public sealed record ColorRow(string? Current, string NoneTitle, IReadOnlyList<(string ID, string Name, Color? Color)> Colors, Action<string?> Pick, Action New);
+
+    public static MenuItem Header(string title) => new(title) { IsHeader = true };
 
     public static MenuItem Separator => new("-");
 
@@ -366,7 +381,8 @@ static class UI
     {
         var popup = new Popup
         {
-            PlacementTarget = at, Placement = atMouse ? PlacementMode.MousePoint : PlacementMode.Bottom, StaysOpen = false,
+            // At the mouse it hangs on the window: a switch redraws the page and with it the row that was clicked.
+            PlacementTarget = atMouse ? Window.GetWindow(at) ?? at : at, Placement = atMouse ? PlacementMode.MousePoint : PlacementMode.Bottom, StaysOpen = false,
             AllowsTransparency = true, PopupAnimation = PopupAnimation.Fade,
         };
         var subs = new List<Popup>();
@@ -378,19 +394,24 @@ static class UI
     static FrameworkElement MenuPanel(IReadOnlyList<MenuItem> items, Action close, List<Popup> subs)
     {
         var stack = new StackPanel { MinWidth = 210 };
+        var refresh = new List<Action>();   // one switch can change the others (a track type belongs to one category)
         foreach (var item in items)
         {
-            if (item.Title == "-") { stack.Children.Add(new Border { Height = 1, Background = Theme.Stroke, Margin = new Thickness(6, 4, 6, 4) }); continue; }
+            if (item.Title == "-" && (stack.Children.Count == 0 || stack.Children[^1] is Border { Tag: "-" })) continue;   // none at the top, never two
+            if (item.Title == "-") { stack.Children.Add(new Border { Tag = "-", Height = 1, Background = Theme.Stroke, Margin = new Thickness(6, 4, 6, 4) }); continue; }
+            if (item.IsHeader) { stack.Children.Add(MenuHeader(item.Title)); continue; }
+            if (item.Colors is { } colors) { stack.Children.Add(MenuColors(item.Title, colors, close)); continue; }
+            if (item.Switch != null) { stack.Children.Add(MenuSwitch(item, refresh)); continue; }
             var line = new DockPanel { LastChildFill = true };
             if (item.Submenu != null) { var chev = Icon("", 9, Theme.TextTertiary); DockPanel.SetDock(chev, Dock.Right); line.Children.Add(chev); }
             var lead = new Border { Width = 22 };
             if (item.Checked) lead.Child = Icon("", 11, Theme.Accent);
             else if (item.Swatch is { } sw) lead.Child = Dot(sw, 10);
-            else if (item.Glyph != null) lead.Child = Icon(item.Glyph, 12, Theme.TextSecondary);
+            else if (item.Glyph != null) lead.Child = Icon(item.Glyph, 12, item.Danger ? DangerText : Theme.TextSecondary);
             DockPanel.SetDock(lead, Dock.Left);
             line.Children.Add(lead);
             var enabled = item.Action != null || item.Submenu != null;
-            line.Children.Add(Text(item.Title, 13, enabled ? Theme.TextPrimary : Theme.TextTertiary));
+            line.Children.Add(Text(item.Title, 13, !enabled ? Theme.TextTertiary : item.Danger ? DangerText : Theme.TextPrimary));
             var row = new Border { Child = line, Padding = new Thickness(8, 6, 10, 6), CornerRadius = new CornerRadius(Theme.Radius(5)), Background = Brushes.Transparent };
             if (enabled)
             {
@@ -413,8 +434,7 @@ static class UI
                 row.MouseLeave += (_, e) =>
                 {
                     row.Background = Brushes.Transparent;
-                    foreach (var t in line.Children.OfType<TextBlock>()) t.Foreground = Theme.TextPrimary;
-
+                    foreach (var t in line.Children.OfType<TextBlock>()) t.Foreground = item.Danger ? DangerText : Theme.TextPrimary;
                 };
                 if (item.Action != null) row.MouseLeftButtonUp += (_, e) => { e.Handled = true; close(); item.Action(); };
             }
@@ -426,6 +446,86 @@ static class UI
             CornerRadius = new CornerRadius(Theme.Radius(9)), Margin = new Thickness(0, 0, 10, 10),
             Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 4, Opacity = 0.45, Color = Colors.Black },
         };
+    }
+
+    static readonly Brush DangerText = Theme.B(Color.FromRgb(0xE5, 0x48, 0x4D));
+
+    static TextBlock MenuHeader(string title)
+    {
+        var text = Text(title, 11, Theme.TextTertiary, FontWeights.SemiBold);
+        text.Margin = new Thickness(8, 5, 10, 3);
+        return text;
+    }
+
+    static FrameworkElement MenuSwitch(MenuItem item, List<Action> refresh)
+    {
+        var knob = new Border { Width = 11, Height = 11, CornerRadius = new CornerRadius(5.5), Background = Brushes.White, Margin = new Thickness(2) };
+        var track = new Border { Width = 26, Height = 15, CornerRadius = new CornerRadius(7.5), Child = knob, Margin = new Thickness(24, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        var title = Text(item.Title, 13);
+        var icon = item.Glyph == null ? null : Icon(item.Glyph, 12, Theme.TextSecondary);
+        var line = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(track, Dock.Right);
+        line.Children.Add(track);
+        if (icon != null)
+        {
+            var lead = new Border { Width = 22, Child = icon };
+            DockPanel.SetDock(lead, Dock.Left);
+            line.Children.Add(lead);
+        }
+        line.Children.Add(title);
+        void Show()
+        {
+            var (text, on) = item.Switch!();
+            title.Text = text;
+            knob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            track.Background = on ? Theme.Accent : Theme.Ink(0.2);
+            if (icon != null) icon.Foreground = on ? Theme.Accent : Theme.TextSecondary;
+        }
+        Show();
+        refresh.Add(Show);
+        var row = new Border { Child = line, Padding = new Thickness(8, 6, 10, 6), CornerRadius = new CornerRadius(Theme.Radius(5)), Background = Brushes.Transparent, Cursor = Cursors.Hand };
+        row.MouseEnter += (_, _) => row.Background = Theme.Ink(0.08);
+        row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
+        row.MouseLeftButtonUp += (_, e) => { e.Handled = true; item.Action!(); foreach (var show in refresh) show(); };
+        return row;
+    }
+
+    static FrameworkElement MenuColors(string title, ColorRow row, Action close)
+    {
+        var header = MenuHeader(title);
+        var dots = new WrapPanel { Margin = new Thickness(5, 0, 5, 3), MaxWidth = 264, HorizontalAlignment = HorizontalAlignment.Left };
+        var rings = new List<(string? ID, Border Ring)>();
+        var current = row.Current;
+        void Show() { foreach (var (id, ring) in rings) ring.BorderBrush = id == current ? Theme.Accent : Brushes.Transparent; }
+        void Add(string? id, string name, UIElement dot, Action click, bool ringed = true)
+        {
+            var ring = new Border { Child = dot, Width = 23, Height = 23, CornerRadius = new CornerRadius(11.5), BorderThickness = new Thickness(2), BorderBrush = Brushes.Transparent, Background = Brushes.Transparent, Cursor = Cursors.Hand };
+            ring.MouseEnter += (_, _) => header.Text = name;
+            ring.MouseLeave += (_, _) => header.Text = title;
+            ring.MouseLeftButtonUp += (_, e) => { e.Handled = true; click(); };
+            if (ringed) rings.Add((id, ring));
+            dots.Children.Add(ring);
+        }
+        void Choose(string? id) { current = id; row.Pick(id); Show(); }
+        Border Round(UIElement? inside) => new()
+        {
+            Width = 15, Height = 15, CornerRadius = new CornerRadius(7.5), BorderBrush = Theme.TextSecondary, BorderThickness = new Thickness(1.2), Child = inside,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        };
+        System.Windows.Shapes.Path Stroke(string data) => new() { Data = Geometry.Parse(data), Stroke = Theme.TextSecondary, StrokeThickness = 1.2 };
+        Add(null, title + ": " + row.NoneTitle, Round(Stroke("M 2.5,10 L 10,2.5")), () => Choose(null));
+        foreach (var (id, name, color) in row.Colors)
+        {
+            var dot = Dot(color, 15);
+            dot.HorizontalAlignment = HorizontalAlignment.Center;
+            Add(id, title + ": " + name, dot, () => Choose(id));
+        }
+        Add(null, Loc.T("Neue Farbe …", "New colour …"), Round(Stroke("M 6.3,3 V 9.6 M 3,6.3 H 9.6")), () => { close(); row.New(); }, ringed: false);
+        Show();
+        var stack = new StackPanel();
+        stack.Children.Add(header);
+        stack.Children.Add(dots);
+        return stack;
     }
 
     // MARK: Themed dialogs
