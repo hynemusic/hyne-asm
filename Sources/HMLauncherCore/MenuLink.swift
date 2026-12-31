@@ -24,7 +24,7 @@ public struct SharedMenu: Sendable {
             e.id = UUID()
             e.children = e.children?.map(own)
             e.chain = e.chain?.map { items.resolve(Entry(item: $0)) ?? $0 }
-            if !SharedMenu.isMissing(e, in: items), let item = items.resolve(e) { e.uri = item.uri; e.path = item.path }
+            if !e.isFolder, !e.isSeparator, e.chain == nil, e.action == nil, let item = items.resolve(e) { e.uri = item.uri; e.path = item.path }
             return e
         }
         return categories.map { var c = $0; c.id = UUID(); c.entries = c.entries.map(own); return c }

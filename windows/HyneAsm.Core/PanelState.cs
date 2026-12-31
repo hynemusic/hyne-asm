@@ -23,6 +23,8 @@ public sealed record PanelRow
     public string? ColorID { get; init; }
     /// <summary>A chain: the URIs to insert, in order.</summary>
     public IReadOnlyList<string>? Chain { get; init; }
+    /// <summary>A track template: creates this track for the chain.</summary>
+    public TrackTemplate? Track { get; init; }
     /// <summary>A Live action to run instead of inserting.</summary>
     public LiveAction? Action { get; init; }
     /// <summary>Not yet filed or inserted, first seen recently.</summary>
@@ -55,8 +57,9 @@ public sealed record PanelRow
             return new PanelRow
             {
                 Uri = "", Name = e.Name, Source = e.Source, IconID = e.IconID, Title = e.Title,
-                IsAvailable = uris.Count > 0 && !uris.Contains(null), UsageKey = "chain|" + Text.Lower(e.Title),
+                IsAvailable = (e.Track != null || uris.Count > 0) && !uris.Contains(null), UsageKey = "chain|" + Text.Lower(e.Title),
                 ColorID = colorID, Chain = uris.OfType<string>().ToList(), StepStyles = e.ChainStyles?.ToArray() ?? Array.Empty<InsertStyle>(),
+                Track = e.Track,
             };
         }
         return null;
@@ -67,7 +70,7 @@ public sealed record PanelRow
         FolderID == o.FolderID && ChildCount == o.ChildCount && IsGlobal == o.IsGlobal && UsageKey == o.UsageKey &&
         ColorID == o.ColorID && (Chain is null ? o.Chain is null : o.Chain is not null && Chain.SequenceEqual(o.Chain)) &&
         Equals(Action, o.Action) && IsNew == o.IsNew && IsSeparator == o.IsSeparator &&
-        PlaceStyle == o.PlaceStyle && StepStyles.SequenceEqual(o.StepStyles);
+        PlaceStyle == o.PlaceStyle && StepStyles.SequenceEqual(o.StepStyles) && Equals(Track, o.Track);
 
     public override int GetHashCode() => HashCode.Combine(Uri, Title, UsageKey);
 }

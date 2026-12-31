@@ -3,15 +3,15 @@ namespace HyneAsm.Core;
 /// <summary>Every setting the search field in the settings can find.</summary>
 public enum SettingID
 {
-    Categories, Folders, Chains, PanelPreview, LibraryLocations, InsertFolded,
-    KeepWindowClosed, TrackTypes, EntryLook, Profiles, SavedVersions, MenuFile,
+    Categories, Folders, Chains, TrackTemplates, PanelPreview, LibraryLocations, InsertFolded,
+    KeepWindowClosed, TrackTypes, EntryLook, Profiles, SavedVersions, MenuFile, MenuLink,
     LesImport, Theme, Layouts, PanelStyle, CategoryPlacement, PanelCount,
     EntryHeight, PanelWidth, PanelOverflow, ThemeColors, MenuColors, OpenClick,
     OpenKey, QuickSearchKey, ProjectsKey, NextProfileKey, PluginShortcuts, PanelKeys,
     KnownShortcuts, InsertPosition, AllSelectedTracks, FoldedClosed, XyClick, OpenWindowsKey,
     CloseFocusedKey, CloseAllKey, SearchRules, Abbreviations, ProjectFolders, ProjectTrigger,
     ProjectBackups, LivePresets, OwnPresets, UsageNumbers, RarelyUsed, LiveScript,
-    ClickPermission, Help, StreamDeck, StreamDeckLinks, StartWithWindows, Language,
+    ClickPermission, Updates, Help, StreamDeck, StreamDeckLinks, StartWithWindows, Language,
 }
 
 /// <summary><paramref name="Page"/> null: at the bottom of the sidebar, on every page. <paramref name="Words"/>: other words
@@ -55,6 +55,7 @@ public static class SettingsSearch
         new(SettingID.Categories, SettingsPage.Library, "Kategorien", "Categories", "tabs gruppe group hinzufügen add umbenennen rename löschen delete reihenfolge order"),
         new(SettingID.Folders, SettingsPage.Library, "Ordner im Menü", "Folders in the menu", "gruppieren group unterordner subfolder"),
         new(SettingID.Chains, SettingsPage.Library, "Ketten", "Chains", "chain effektkette effect chain mehrere plugins several plugins rack"),
+        new(SettingID.TrackTemplates, SettingsPage.Library, "Spur-Vorlagen", "Track templates", "track template spur vorlage neue spur new track farbe color send sends ausgewählte spur sichern save selected"),
         new(SettingID.PanelPreview, SettingsPage.Library, "Panel-Vorschau", "Panel preview", "anzeigen show menü menu"),
         new(SettingID.LibraryLocations, SettingsPage.Library, "Ordner deiner Bibliothek", "Folders of your library", "user library ort location pfad path fehlende plugins missing plugins presets samples packs"),
         new(SettingID.InsertFolded, SettingsPage.Library, "Eingeklappt einfügen", "Insert Folded", "fold collapse collapsed minimize zuklappen einklappen klein small device",
@@ -72,6 +73,7 @@ public static class SettingsSearch
         new(SettingID.Profiles, SettingsPage.Profiles, "Profile", "Profiles", "menü wechseln switch menus setup produktion mixing"),
         new(SettingID.SavedVersions, SettingsPage.Profiles, "Gesicherte Versionen", "Saved versions", "backup sicherung wiederherstellen restore verlauf history undo"),
         new(SettingID.MenuFile, SettingsPage.Profiles, "Menü exportieren und importieren", "Export and import the menu", "teilen share datei file umziehen computer transfer"),
+        new(SettingID.MenuLink, SettingsPage.Profiles, "Menü per Link teilen", "Share the menu by link", "teilen share link url senden send freunde friends discord"),
         new(SettingID.LesImport, SettingsPage.Profiles, "LES-Import", "LES Import", "live enhancement suite menuconfig ini übernehmen bring over"),
         new(SettingID.Theme, SettingsPage.Appearance, "Design", "Theme", "skin look aussehen dark light dunkel hell mode farbschema"),
         new(SettingID.Layouts, SettingsPage.Appearance, "Layout-Vorlagen", "Layouts", "preset vorlage template pads klassisch classic les"),
@@ -109,6 +111,7 @@ public static class SettingsSearch
         new(SettingID.RarelyUsed, SettingsPage.Stats, "Kaum genutzte Einträge zeigen", "Show rarely used entries", "hinweise hints aufräumen tidy up"),
         new(SettingID.LiveScript, SettingsPage.Connection, "Live-Script installieren", "Install the Live script", "asmbridge remote script control surface verbinden connect update aktualisieren"),
         new(SettingID.ClickPermission, SettingsPage.Connection, "Klicks in Live erlauben", "Allow clicks in Live", "berechtigung permission bedienungshilfen accessibility eingabeüberwachung input monitoring", Only: SettingInfo.Platform.Mac),
+        new(SettingID.Updates, SettingsPage.Connection, "Updates", "Updates", "update aktualisieren neue version new version herunterladen download was ist neu what's new"),
         new(SettingID.Help, SettingsPage.Connection, "Klappt es nicht?", "Not working?", "hilfe help problem fehler error bug report melden fehlerbericht support"),
         new(SettingID.StreamDeck, SettingsPage.Connection, "Stream-Deck-Verbindung", "Stream Deck connection", "elgato http kurzbefehle shortcuts app hyneasm url"),
         new(SettingID.StreamDeckLinks, SettingsPage.Connection, "Fertige Links für Stream Deck", "Ready-made Stream Deck links", "kopieren copy url hyneasm"),

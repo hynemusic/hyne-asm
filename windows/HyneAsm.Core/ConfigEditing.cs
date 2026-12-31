@@ -66,17 +66,20 @@ public sealed partial record LauncherConfig
         UpdateEntry(id, categoryID, e => { if (e.IsSeparator) e.Name = Text.TrimWhitespaces(name); });
 
     /// <summary>A chain of items inserted one after the other; returns its entry id.</summary>
-    public Guid AddChain(string name, IReadOnlyList<PluginItem> steps, Guid categoryID, Guid? folder = null, IReadOnlyList<InsertStyle>? styles = null)
+    public Guid AddChain(string name, IReadOnlyList<PluginItem> steps, Guid categoryID, Guid? folder = null, IReadOnlyList<InsertStyle>? styles = null,
+        TrackTemplate? track = null)
     {
-        var entry = Entry.ChainNamed(name, steps.ToList());
+        var entry = Entry.ChainNamed(name, steps.ToList(), track?.Kind.IconID() ?? "rack");
+        entry.Track = track;
         entry.ChainStyles = InsertStyle.StoredSteps(styles, steps.Count);
         WithContainer(categoryID, folder, list => list.Add(entry));
         return entry.Id;
     }
 
     public void UpdateChain(Guid id, Guid categoryID, string name, IReadOnlyList<PluginItem> steps,
-        IReadOnlyList<InsertStyle>? styles = null) => UpdateEntry(id, categoryID, e =>
+        IReadOnlyList<InsertStyle>? styles = null, TrackTemplate? track = null) => UpdateEntry(id, categoryID, e =>
     {
+        e.Track = track;
         e.Name = name;
         e.DisplayName = null;
         e.Chain = steps.ToList();

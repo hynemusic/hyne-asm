@@ -158,6 +158,40 @@ public sealed class BridgeClient : IDisposable
         BridgeProtocol.DecodeEmpty(line);
     }
 
+    /// <summary>Creates a track from a template (script version 10 and later).</summary>
+    public async Task NewTrack(TrackTemplate track, string name, IReadOnlyList<string> uris, IReadOnlyList<bool>? fold = null)
+    {
+        var line = await Request(w =>
+        {
+            w.WriteString("cmd", "new_track");
+            w.WriteString("kind", SwiftJson.RawValue(track.Kind));
+            w.WriteString("name", name);
+            w.WriteStartArray("uris");
+            foreach (var u in uris) w.WriteStringValue(u);
+            w.WriteEndArray();
+            w.WriteStartArray("sends");
+            foreach (var s in track.Sends)
+            {
+                w.WriteStartObject();
+                w.WriteString("name", s.Name);
+                w.WritePropertyName("level");
+                w.WriteRawValue(SwiftJson.FormatDouble(s.Level));
+                w.WriteEndObject();
+            }
+            w.WriteEndArray();
+            if (track.Color is { } color) w.WriteNumber("color", color);
+            if (fold?.Contains(true) != true) return;
+            w.WriteStartArray("fold");
+            foreach (var f in fold) w.WriteBooleanValue(f);
+            w.WriteEndArray();
+        }, LoadTimeout * Math.Max(uris.Count, 1)).ConfigureAwait(false);
+        BridgeProtocol.DecodeEmpty(line);
+    }
+
+    /// <summary>The track selected in Live (script version 10 and later).</summary>
+    public async Task<TrackReading> ReadTrack() =>
+        BridgeProtocol.Decode(await Request(w => w.WriteString("cmd", "read_track")).ConfigureAwait(false), e => SwiftJson.Deserialize<TrackReading>(e.GetRawText()));
+
     public async Task Run(LiveAction action)
     {
         var line = await Request(w =>

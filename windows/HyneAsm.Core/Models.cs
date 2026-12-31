@@ -80,6 +80,8 @@ public sealed record Entry : IJsonOnDeserialized
     public InsertStyle? InsertStyle { get; set; }
     /// <summary>Chains only: one tick per step; null = none.</summary>
     public List<InsertStyle>? ChainStyles { get; set; }
+    /// <summary>Chains only: makes it a track template, which creates a track for the chain.</summary>
+    public TrackTemplate? Track { get; set; }
 
     [JsonIgnore] public string Title => DisplayName ?? Name;
     [JsonIgnore] public bool IsFolder => Children != null;
@@ -131,14 +133,14 @@ public sealed record Entry : IJsonOnDeserialized
         ValueEquality.Lists(Path, o.Path) && IconID == o.IconID && DisplayName == o.DisplayName &&
         ValueEquality.Lists(Children, o.Children) && ColorID == o.ColorID && ValueEquality.Lists(Chain, o.Chain) &&
         Equals(Action, o.Action) && Separator == o.Separator &&
-        InsertStyle == o.InsertStyle && ValueEquality.Lists(ChainStyles, o.ChainStyles);
+        InsertStyle == o.InsertStyle && ValueEquality.Lists(ChainStyles, o.ChainStyles) && Equals(Track, o.Track);
 
     public override int GetHashCode()
     {
         var h = new HashCode();
         h.Add(Id); h.Add(Uri); h.Add(Name); h.Add(Source); h.Add(ValueEquality.Hash(Path)); h.Add(IconID);
         h.Add(DisplayName); h.Add(ValueEquality.Hash(Children)); h.Add(ColorID); h.Add(ValueEquality.Hash(Chain)); h.Add(Action);
-        h.Add(Separator); h.Add(InsertStyle); h.Add(ValueEquality.Hash(ChainStyles));
+        h.Add(Separator); h.Add(InsertStyle); h.Add(ValueEquality.Hash(ChainStyles)); h.Add(Track);
         return h.ToHashCode();
     }
 }
@@ -340,6 +342,9 @@ public sealed partial record LauncherConfig
     /// <summary>Ticks of single plugins, by usage key (shared by a plugin's formats); null = none, left out of the file.</summary>
     public Dictionary<string, InsertStyle>? InsertStyles { get; set; }
 
+    /// <summary>False = never look for updates; null = yes, left out of the file (see <see cref="ChecksForUpdates"/>).</summary>
+    public bool? UpdateCheck { get; set; }
+
     public const int CurrentVersion = 4;
 
     /// <summary>For the JSON reader, which calls <see cref="EnsureProfile"/> itself.</summary>
@@ -402,6 +407,7 @@ public sealed partial record LauncherConfig
                 OpenMenu = SwiftJson.Lenient<OpenMenuSettings?>(c, "openMenu", o, () => null),
                 Projects = SwiftJson.Lenient<ProjectSettings?>(c, "projects", o, () => null),
                 InsertStyles = SwiftJson.Lenient<Dictionary<string, InsertStyle>?>(c, "insertStyles", o, () => null),
+                UpdateCheck = SwiftJson.Lenient<bool?>(c, "updateCheck", o, () => null),
             };
             SwiftJson.RejectNullElements(nameof(LauncherConfig), config.Categories, config.ColorRules.Values,
                 config.SearchRules, config.ItemShortcuts, config.Profiles, config.SearchAliases, config.SavedPalettes);

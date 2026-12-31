@@ -5,11 +5,11 @@ using HyneAsm.Core.Json;
 
 namespace HyneAsm.Core;
 
-public enum RemoteCommandKind { Insert, Action, QuickSearch, Panel, Profile, NextProfile, ClosePluginWindows }
+public enum RemoteCommandKind { Insert, Action, QuickSearch, Panel, Profile, NextProfile, ClosePluginWindows, SharedMenu }
 
 /// <summary>A command from outside the app: a Stream Deck button, a shortcut tool, a script.
 /// Arrives as <c>hyneasm://&lt;command&gt;?…</c> or, with the Stream Deck connection on, <c>http://127.0.0.1:47821/&lt;command&gt;?…</c>.
-/// Swift's enum with associated values: <see cref="Name"/> is set for Insert and Profile, <see cref="Action"/> for Action.</summary>
+/// Swift's enum with associated values: <see cref="Name"/> is set for Insert, Profile and SharedMenu (its data), <see cref="Action"/> for Action.</summary>
 public sealed record RemoteCommand
 {
     public const string Scheme = "hyneasm";
@@ -28,6 +28,9 @@ public sealed record RemoteCommand
     public static RemoteCommand Panel { get; } = new(RemoteCommandKind.Panel);
     public static RemoteCommand NextProfile { get; } = new(RemoteCommandKind.NextProfile);
     public static RemoteCommand ClosePluginWindows { get; } = new(RemoteCommandKind.ClosePluginWindows);
+
+    /// <summary>A menu somebody shared (<see cref="MenuLink"/>); only shows a preview.</summary>
+    public static RemoteCommand SharedMenu(string data) => new(RemoteCommandKind.SharedMenu, data);
 
     /// <summary>Swift <c>init?(url:)</c>. Reads the URL as written (<see cref="Uri.OriginalString"/>), the way
     /// <c>URLComponents</c> does: no host lowercasing, percent-escapes decoded, "+" kept.</summary>
@@ -72,6 +75,9 @@ public sealed record RemoteCommand
                 return string.IsNullOrEmpty(trimmedName) ? null : Profile(trimmedName);
             case "close-plugin-windows":
                 return ClosePluginWindows;
+            case "menu":
+                // Not over HTTP: a menu comes from a link somebody clicked, never from a Stream Deck.
+                return parts.Scheme == Scheme && query.TryGetValue("d", out var data) && data.Length > 0 ? SharedMenu(data) : null;
             default:
                 return null;
         }
@@ -99,6 +105,7 @@ public sealed record RemoteCommand
             case RemoteCommandKind.Profile: path = "profile"; query.Add(("name", Name!)); break;
             case RemoteCommandKind.NextProfile: path = "profile/next"; break;
             case RemoteCommandKind.ClosePluginWindows: path = "close-plugin-windows"; break;
+            case RemoteCommandKind.SharedMenu: path = "menu"; query.Add(("d", Name!)); break;
             default: throw new ArgumentOutOfRangeException(nameof(Kind));
         }
         var sb = new StringBuilder();

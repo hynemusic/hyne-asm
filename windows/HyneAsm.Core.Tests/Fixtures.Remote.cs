@@ -22,6 +22,7 @@ public static partial class Fixtures
         RemoteCommandKind.Profile => new JsonObject { ["profile"] = c.Name },
         RemoteCommandKind.NextProfile => "nextProfile",
         RemoteCommandKind.ClosePluginWindows => "closePluginWindows",
+        RemoteCommandKind.SharedMenu => new JsonObject { ["sharedMenu"] = c.Name },
         _ => throw new InvalidOperationException(),
     };
 
@@ -38,6 +39,7 @@ public static partial class Fixtures
             };
         if (n?["insert"] is { } i) return RemoteCommand.Insert(Str(i));
         if (n?["profile"] is { } p) return RemoteCommand.Profile(Str(p));
+        if (n?["sharedMenu"] is { } d) return RemoteCommand.SharedMenu(Str(d));
         if (n?["action"] is { } a) return RemoteCommand.OfAction(Decode<LiveAction>(a));
         throw new InvalidOperationException("unknown command " + n?.ToJsonString());
     }
