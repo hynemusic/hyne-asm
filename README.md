@@ -93,8 +93,9 @@ The welcome window guides you through this:
 ### Update
 
 The app looks for a new version once a day and tells you in its menu and settings. Click **Update Now** on the
-**Connection** page. Up to 1.3.9, download the new version and install it over the old one. Your settings stay. If the settings then say **Update the Live
-script**, click it and restart Live.
+**Connection** page. Your settings stay. If they then say **Update the Live script**, click it and restart Live.
+
+No **Update Now** button? Your version is older: download the new one and install it over the old one.
 
 ## Feedback
 
