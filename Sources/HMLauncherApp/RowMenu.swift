@@ -66,20 +66,22 @@ final class RowMenuView: NSView {
         guard Self.monitor == nil else { return }
         Self.monitor = NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) { event in
             guard event.type == .rightMouseDown || event.modifierFlags.contains(.control),
-                  let row = MainActor.assumeIsolated({ Self.row(at: event) }) else { return event }
+                  let row = MainActor.assumeIsolated({ event.window.flatMap { Self.row(at: event.locationInWindow, in: $0) } }) else { return event }
             // After the event is done: a menu runs its own event loop.
             DispatchQueue.main.async { row.open(at: event.locationInWindow) }
             return nil
         }
     }
 
-    private static func row(at event: NSEvent) -> RowMenuView? {
+    static func row(at point: NSPoint, in window: NSWindow) -> RowMenuView? {
         // A name being edited keeps its own menu (Copy, Paste …).
-        if let text = event.window?.firstResponder as? NSTextView, text.visibleRect.contains(text.convert(event.locationInWindow, from: nil)) { return nil }
-        return all.allObjects.first {
-            $0.window != nil && $0.window === event.window && !$0.isHiddenOrHasHiddenAncestor
-                && $0.visibleRect.contains($0.convert(event.locationInWindow, from: nil))
-        }
+        if let text = window.firstResponder as? NSTextView, shows(text, point) { return nil }
+        return all.allObjects.first { $0.window === window && !$0.isHiddenOrHasHiddenAncestor && shows($0, point) }
+    }
+
+    /// `visibleRect` alone is not enough: views don't clip any more, so it reaches over the whole list around the row.
+    private static func shows(_ view: NSView, _ point: NSPoint) -> Bool {
+        view.bounds.intersection(view.visibleRect).contains(view.convert(point, from: nil))
     }
 
     func open(at point: NSPoint) {
@@ -434,6 +436,20 @@ extension RowMenuView {
         let rows = all.allObjects.filter { $0.window != nil && !$0.visibleRect.isEmpty }.sorted {
             let a = $0.convert($0.bounds, to: nil), b = $1.convert($1.bounds, to: nil)
             return abs(a.minX - b.minX) > 100 ? a.minX < b.minX : a.maxY != b.maxY ? a.maxY > b.maxY : a.minX < b.minX
+        }
+        // HM_MENU_CHECK: does a right-click on each row find that row, and only that one?
+        if Dev.env("HM_MENU_CHECK") != nil {
+            var checked = 0, wrong = 0
+            for row in rows {
+                let shown = row.convert(row.bounds.intersection(row.visibleRect), to: nil).insetBy(dx: 2, dy: 2)
+                guard !shown.isEmpty, let window = row.window else { continue }
+                for p in [NSPoint(x: shown.midX, y: shown.midY), NSPoint(x: shown.minX, y: shown.minY), NSPoint(x: shown.maxX, y: shown.maxY)] {
+                    checked += 1
+                    if self.row(at: p, in: window) !== row || all.allObjects.filter({ $0.window === window && shows($0, p) }).count != 1 { wrong += 1 }
+                }
+            }
+            print("rows \(rows.count), points \(checked), wrong \(wrong)")
+            exit(0)
         }
         guard rows.indices.contains(row) else { return print("rows: \(rows.count)") }
         func menuWindows() -> [NSWindow] { NSApp.windows.filter { $0.isVisible && $0.level == .popUpMenu } }
