@@ -4,6 +4,8 @@ import HMLauncherCore
 /// Puts the app's copy of the Live script into the User Library Live uses.
 enum ScriptInstaller {
     /// Version of the Live that is open, e.g. "12.4.7" (its settings folder is named after it).
+    static var isLiveRunning: Bool { NSWorkspace.shared.runningApplications.contains(where: LiveAppMonitor.isLive) }
+
     static var runningLiveVersion: String? {
         guard let url = NSWorkspace.shared.runningApplications.first(where: LiveAppMonitor.isLive)?.bundleURL,
               let version = Bundle(url: url)?.infoDictionary?["CFBundleShortVersionString"] as? String else { return nil }

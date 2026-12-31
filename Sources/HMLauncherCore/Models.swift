@@ -212,7 +212,7 @@ public struct LauncherConfig: Codable, Sendable {
     public var savedPalettes: [SavedPalette] = []
     /// The theme's base colours changed by the user; nil = the theme as designed.
     public var themeColors: ThemeColors?
-    /// Short forms for the search ("c1" → "console 1").
+    /// Abbreviations for the search ("c1" → "console 1").
     public var searchAliases: [SearchAlias] = []
     /// List the presets that ship with Live (search and Library).
     public var showLivePresets = true

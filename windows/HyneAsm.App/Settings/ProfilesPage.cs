@@ -20,11 +20,12 @@ sealed class ProfilesPage : Page
     {
         var c = Model.Config;
         var panel = new StackPanel();
-        panel.Children.Add(UI.PageHeader(Loc.T("Profile", "Profiles"),
+        panel.Children.Add(UI.PageHeader(SettingsPage.Profiles.Title(),
             Loc.T("Verschiedene Menüs für verschiedene Arbeit (z. B. Produktion und Mixing). Unten: frühere Stände, Export und Import.",
                   "Different menus for different work (e.g. production and mixing). Below: earlier states, export and import."),
+            new StackPanel { Orientation = Orientation.Horizontal, Children = {
             UI.Button(Loc.T("Importieren …", "Import …"), () => TrayIcon.ImportMenu(Model), ""),
-            UI.Button(Loc.T("Exportieren …", "Export …"), () => TrayIcon.ExportMenu(Model), "")));
+            UI.Button(Loc.T("Exportieren …", "Export …"), () => TrayIcon.ExportMenu(Model), "") } }.Setting(SettingID.MenuFile)));
 
         Border? add = null;
         add = UI.Link(Loc.T("Neues Profil", "New Profile") + "  ⌄", () => UI.Menu(add!, new List<UI.MenuItem>
@@ -65,11 +66,11 @@ sealed class ProfilesPage : Page
             if (!active) card.MouseLeftButtonUp += (_, _) => { c.SwitchProfile(p.Id); Changed(); };
             rows.Children.Add(card);
         }
-        panel.Children.Add(rows);
+        panel.Children.Add(rows.Setting(SettingID.Profiles));
         var tip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 2, 0, 0) };
         tip.Children.Add(UI.Icon("", 12, Theme.TextTertiary));
-        var tipText = UI.Text(Loc.T("Tipp: „Nächstes Profil“ bekommt unter Tastenkürzel eine Taste; das Tray-Menü wechselt auch.",
-                                    "Tip: “Next profile” can get a key under Shortcuts; the tray menu switches too."), 12.5, Theme.TextTertiary);
+        var tipText = UI.Text(Loc.T("Tipp: „Nächstes Profil“ bekommt unter „Öffnen & Tasten“ eine Taste; das Tray-Menü wechselt auch.",
+                                    "Tip: “Next profile” can get a key under “Open & Shortcuts”; the tray menu switches too."), 12.5, Theme.TextTertiary);
         tipText.Margin = new Thickness(8, 0, 0, 0);
         tip.Children.Add(tipText);
         panel.Children.Add(tip);
@@ -79,7 +80,7 @@ sealed class ProfilesPage : Page
             UI.SmallButton(Loc.T("LES-Import …", "LES Import …"), () => TrayIcon.ImportLES(Model)), UI.IconTile("", Theme.Accent), 68);
         var lesCard = UI.Card(les);
         lesCard.Margin = new Thickness(0, 26, 0, 0);
-        panel.Children.Add(lesCard);
+        panel.Children.Add(lesCard.Setting(SettingID.LesImport));
 
         var history = UI.Text(Loc.T("Verlauf aller Profile. Wiederherstellen ersetzt das aktive Profil.", "History of all profiles. Restoring one replaces the active profile."), 13, Theme.TextSecondary, FontWeights.SemiBold);
         history.Margin = new Thickness(0, 34, 0, 18);
@@ -97,7 +98,7 @@ sealed class ProfilesPage : Page
         var auto = UI.Caption(Loc.T("Vor jedem Import, LES-Übernehmen und Wiederherstellen wird automatisch gesichert.", "A backup is saved automatically before every import, LES push and restore."));
         auto.Margin = new Thickness(0, 0, 0, 14);
         saveStack.Children.Add(auto);
-        panel.Children.Add(UI.Card(saveStack));
+        panel.Children.Add(UI.Card(saveStack).Setting(SettingID.SavedVersions));
 
         panel.Children.Add(UI.Label(Loc.T("Gesicherte Versionen", "Saved versions"), UI.Text(Loc.T("Automatische Sicherungen: die letzten 30", "Automatic backups: last 30 kept"), 12.5, Theme.TextSecondary)));
         List<MenuVersion> versions;

@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import HMLauncherCore
 
-/// Settings page "Customize": how the panel is laid out (ready-made layouts, grid or list, entries per column, pages
-/// or scrolling, where the categories sit), the theme and its base colours, and the user's own colour labels.
-struct CustomizePage: View {
+/// Settings page "Appearance": the theme, how the panel is laid out (ready-made layouts, grid or list, entries per column,
+/// pages or scrolling, where the categories sit), the theme's base colours, and the user's own colour labels.
+struct AppearancePage: View {
     @ObservedObject var model: AppModel
     @State private var customPalette = false
     @State private var savingPalette = false
@@ -13,7 +13,7 @@ struct CustomizePage: View {
     @State private var paletteEnd = "#F472B6"
 
     var body: some View {
-        PageContainer(title: Loc.t("Anpassen", "Customize"),
+        PageContainer(title: SettingsPage.appearance.title,
                       subtitle: Loc.t("Bau dir dein Panel: Raster oder lange Liste, so viele Einträge pro Spalte wie du willst, deine Farben.",
                                       "Make the panel yours: a grid or a long list, as many entries per column as you like, your colours."),
                       maxWidth: 780) { EmptyView() } content: {
@@ -22,6 +22,7 @@ struct CustomizePage: View {
                     menuColorsCard
                     colorsCard
                 } else {
+                    themeCard
                     presetsCard
                     panelCard
                     colorsCard
@@ -29,6 +30,33 @@ struct CustomizePage: View {
                 }
             }
             .padding(.bottom, DS.Space.l)
+        }
+    }
+
+    // MARK: Theme
+
+    private var themeCard: some View {
+        SettingsCard(Loc.t("Design", "Theme"), symbol: "circle.lefthalf.filled", setting: .theme) {
+            HStack(spacing: DS.Space.s) {
+                ForEach(AppTheme.allCases, id: \.self) { theme in
+                    let chosen = theme == model.config.theme, palette = Palette.make(theme)
+                    Button { model.config.theme = theme } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ThemeSwatch(palette: palette).frame(height: 62)
+                            Text(theme.title).font(.system(size: 13, weight: .semibold, design: palette.displayDesign))
+                                .foregroundColor(chosen ? DS.textPrimary : DS.textSecondary).lineLimit(1)
+                        }
+                        .padding(DS.Space.s)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .plate(lit: chosen, radius: DS.Radius.m, filled: true)
+                        .overlay(RoundedRectangle(cornerRadius: DS.Radius.m).stroke(chosen ? Color.accent.opacity(0.7) : DS.hairline))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(theme.subtitle)
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
         }
     }
 
@@ -81,7 +109,7 @@ struct CustomizePage: View {
     }
 
     private var presetsCard: some View {
-        card(Loc.t("Layout-Vorlagen", "Layouts"), symbol: "rectangle.3.group") {
+        SettingsCard(Loc.t("Layout-Vorlagen", "Layouts"), symbol: "rectangle.3.group", setting: .layouts) {
             HStack(spacing: DS.Space.m) {
                 ForEach(presets) { preset in
                     let active = isActive(preset)
@@ -120,7 +148,7 @@ struct CustomizePage: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            caption(Loc.t("Ein Klick stellt alles unten passend ein. Danach kannst du jede Einstellung einzeln ändern.",
+            SettingsCaption(Loc.t("Ein Klick stellt alles unten passend ein. Danach kannst du jede Einstellung einzeln ändern.",
                           "One click sets everything below. You can still change each setting afterwards."))
         }
     }
@@ -128,18 +156,18 @@ struct CustomizePage: View {
     // MARK: Panel
 
     private var panelCard: some View {
-        card(Loc.t("Panel", "Panel"), symbol: "square.grid.3x3") {
-            row(Loc.t("Darstellung", "Layout"), Loc.t("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list.")) {
+        SettingsCard(Loc.t("Panel", "Panel"), symbol: "square.grid.3x3") {
+            SettingsRow(Loc.t("Darstellung", "Layout"), Loc.t("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list."), setting: .panelStyle) {
                 Picker("", selection: $model.config.panelStyle) {
                     Text(Loc.t("Raster", "Grid")).tag(PanelStyle.grid)
                     Text(Loc.t("Liste", "List")).tag(PanelStyle.list)
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
-            divider
-            row(Loc.t("Kategorien", "Categories"), model.config.categoryPlacement == .hidden
+            SettingsDivider()
+            SettingsRow(Loc.t("Kategorien", "Categories"), model.config.categoryPlacement == .hidden
                 ? Loc.t("Aus: das Panel zeigt nur Favoriten, wie das LES-Menü. Mit Ordnern in Favoriten baust du Tiefe. Die Suche findet weiter alles.", "Off: the panel shows Favorites only, like the LES menu. Folders in Favorites add depth. The search still finds everything.")
-                : Loc.t("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them.")) {
+                : Loc.t("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them."), setting: .categoryPlacement) {
                 Picker("", selection: $model.config.categoryPlacement) {
                     Text(Loc.t("Oben", "Top")).tag(CategoryPlacement.top)
                     Text(Loc.t("Links", "Left")).tag(CategoryPlacement.left)
@@ -152,12 +180,12 @@ struct CustomizePage: View {
                           text: Loc.t("Das Panel zeigt nur die Kategorie Favoriten als eine lange Liste. Die anderen Kategorien sind solange deaktiviert (in der Bibliothek ausgegraut), bleiben aber erhalten. Lege Ordner in Favoriten an, um der Liste Tiefe zu geben. Die Suche findet weiter alle Plugins.",
                                       "The panel shows only the Favorites category, as one long list. The other categories are disabled meanwhile (greyed out in the Library) but kept. Create folders in Favorites to give the list depth. The search still finds every plugin."))
             }
-            divider
+            SettingsDivider()
             HStack(alignment: .center, spacing: DS.Space.l) {
                 VStack(alignment: .leading, spacing: 2) {
                     let page = model.config.panelPage
                     Text(Loc.t("Größe", "Size")).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
-                    caption(model.config.panelStyle == .grid
+                    SettingsCaption(model.config.panelStyle == .grid
                             ? Loc.t("\(page.size) Pads pro Seite. Die Tasten 1–9 wählen aus den ersten neun.",
                                     "\(page.size) pads per page. Keys 1–9 pick from the first nine.")
                             : Loc.t("\(page.rows) Einträge pro Spalte, \(page.columns) \(page.columns == 1 ? "Spalte" : "Spalten"). Die Tasten 1–9 laufen die erste Spalte hinunter. Passt eine Spalte nicht auf den Bildschirm, wird sie gekürzt.",
@@ -182,23 +210,24 @@ struct CustomizePage: View {
                     }
                 }
             }
-            divider
+            .setting(.panelCount)
+            SettingsDivider()
             sizeSlider(Loc.t("Höhe der Einträge", "Entry height"),
                        Loc.t("Wie hoch jeder Eintrag im Panel ist. Unter \(Int(PanelSize.compactHeight)) wird die Liste kompakt: der Farbstreifen wandert nach rechts, der Rahmen wird schlanker.", "How tall each entry in the panel is. Below \(Int(PanelSize.compactHeight)) the list turns compact: the colour stripe moves to the right, the frame gets slimmer."),
-                       value: model.config.panelSize.itemHeight, range: PanelSize.heightRange, defaultValue: PanelSize.default.itemHeight) {
+                       setting: .entryHeight, value: model.config.panelSize.itemHeight, range: PanelSize.heightRange, defaultValue: PanelSize.default.itemHeight) {
                 model.config.panelSize = PanelSize(columnWidth: model.config.panelSize.columnWidth, itemHeight: $0)
             }
-            divider
+            SettingsDivider()
             sizeSlider(Loc.t("Breite", "Width"),
                        Loc.t("Breite einer Spalte (Raster: drei Pads). Geht auch mit dem Griff unten rechts im Panel.", "Width of a column (grid: three pads). Also with the grip at the bottom right of the panel."),
-                       value: model.config.panelSize.columnWidth, range: PanelSize.widthRange, defaultValue: PanelSize.default.columnWidth) {
+                       setting: .panelWidth, value: model.config.panelSize.columnWidth, range: PanelSize.widthRange, defaultValue: PanelSize.default.columnWidth) {
                 model.config.panelSize = PanelSize(columnWidth: $0, itemHeight: model.config.panelSize.itemHeight)
             }
-            divider
-            row(Loc.t("Mehr Einträge als eine Seite", "More entries than one page"),
+            SettingsDivider()
+            SettingsRow(Loc.t("Mehr Einträge als eine Seite", "More entries than one page"),
                 model.config.panelOverflow == .pages
                     ? Loc.t("Weitere Seiten: blättern mit Mausrad, Wischen oder am Rand.", "Further pages: turn with the scroll wheel, a swipe or the edges.")
-                    : Loc.t("Eine durchgehende Liste, die du mit dem Mausrad scrollst.", "One continuous list you scroll with the wheel.")) {
+                    : Loc.t("Eine durchgehende Liste, die du mit dem Mausrad scrollst.", "One continuous list you scroll with the wheel."), setting: .panelOverflow) {
                 Picker("", selection: $model.config.panelOverflow) {
                     Text(Loc.t("Seiten", "Pages")).tag(PanelOverflow.pages)
                     Text(Loc.t("Scrollen", "Scroll")).tag(PanelOverflow.scroll)
@@ -208,9 +237,9 @@ struct CustomizePage: View {
         }
     }
 
-    private func sizeSlider(_ title: String, _ subtitle: String, value: Double, range: ClosedRange<Double>, defaultValue: Double,
+    private func sizeSlider(_ title: String, _ subtitle: String, setting: SettingID, value: Double, range: ClosedRange<Double>, defaultValue: Double,
                             set: @escaping (Double) -> Void) -> some View {
-        row(title, subtitle) {
+        SettingsRow(title, subtitle, setting: setting) {
             HStack(spacing: DS.Space.s) {
                 Button(Loc.t("Standard", "Default")) { set(defaultValue) }
                     .controlSize(.small)
@@ -302,16 +331,14 @@ struct CustomizePage: View {
     }
 
     private var colorsCard: some View {
-        card(Loc.t("Farben", "Colours"), symbol: "paintpalette") {
-            row(Loc.t("Design", "Theme"), Loc.t("Die Grundlage. Darunter kannst du einzelne Farben ändern.", "The starting point. Change single colours below.")) {
-                ThemeButton(theme: $model.config.theme).frame(width: 190)
-            }
+        SettingsCard(Loc.t("Farben", "Colours"), symbol: "paintpalette", setting: .themeColors) {
+            SettingsCaption(Loc.t("Ändert einzelne Farben des Designs „\(model.config.theme.title)“.", "Changes single colours of the theme “\(model.config.theme.title)”."))
             ForEach(BaseColor.allCases, id: \.self) { base in
-                divider
+                SettingsDivider()
                 baseColorRow(base)
             }
             if model.config.themeColors != nil {
-                divider
+                SettingsDivider()
                 HStack {
                     Spacer()
                     Button(Loc.t("Alle Farben zurücksetzen", "Reset all colours")) { model.config.themeColors = nil }
@@ -324,7 +351,7 @@ struct CustomizePage: View {
     private func baseColorRow(_ base: BaseColor) -> some View {
         let own = model.config.themeColorSettings[keyPath: base.keyPath]
         let shown = own.flatMap(Palette.rgb).map { Color(nsColor: $0) } ?? base.themeDefault(model.config.theme)
-        return row(base.title, base.subtitle) {
+        return SettingsRow(base.title, base.subtitle) {
             HStack(spacing: DS.Space.s) {
                 if own != nil {
                     Button { model.config.themeColorSettings[keyPath: base.keyPath] = nil } label: {
@@ -486,14 +513,14 @@ struct CustomizePage: View {
     /// Entries and categories keep pointing at the same colour, so a change shows everywhere it is used.
     private var menuColorsCard: some View {
         let labels = model.config.labelList
-        return card(Loc.t("Farben im Rechtsklick-Menü", "Colours in the right-click menu"), symbol: "eyedropper.halffull") {
+        return SettingsCard(Loc.t("Farben im Rechtsklick-Menü", "Colours in the right-click menu"), symbol: "eyedropper.halffull", setting: .menuColors) {
             paletteChooser
-            divider
-            caption(Loc.t("Genau diese Farben stehen im Farbmenü von Einträgen, Ordnern und Kategorien. Ändere Namen und Farbe: alles, was die Farbe trägt, ändert sich mit.",
+            SettingsDivider()
+            SettingsCaption(Loc.t("Genau diese Farben stehen im Farbmenü von Einträgen, Ordnern und Kategorien. Ändere Namen und Farbe: alles, was die Farbe trägt, ändert sich mit.",
                           "Exactly these colours are in the colour menu of entries, folders and categories. Change a name or a colour and everything using it follows."))
             VStack(spacing: 0) {
                 ForEach(Array(labels.enumerated()), id: \.element.id) { i, label in
-                    if i > 0 { divider }
+                    if i > 0 { SettingsDivider() }
                     ColorLabelRow(label: label, isFirst: i == 0, isLast: i == labels.count - 1,
                                   onRename: { model.config.updateColorLabel(label.id, name: $0) },
                                   onColor: { model.config.updateColorLabel(label.id, hex: $0) },
@@ -514,32 +541,6 @@ struct CustomizePage: View {
             .controlSize(.small)
         }
     }
-
-    // MARK: Building blocks
-
-    private func row<Trailing: View>(_ title: String, _ subtitle: String, @ViewBuilder trailing: () -> Trailing) -> some View {
-        HStack(alignment: .center, spacing: DS.Space.l) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(DS.Font.bodyStrong).foregroundColor(DS.textPrimary)
-                caption(subtitle).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: DS.Space.m)
-            trailing()
-        }
-    }
-
-    private func card<Content: View>(_ title: String, symbol: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            Label { Text(title).font(DS.Font.sectionTitle).foregroundColor(DS.textPrimary) } icon: { Image(systemName: symbol).foregroundColor(.accent) }
-            VStack(alignment: .leading, spacing: DS.Space.m) { content() }
-                .padding(DS.Space.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .plate(lit: false, radius: DS.Radius.l, filled: true)
-        }
-    }
-
-    private var divider: some View { Rectangle().fill(DS.hairline).frame(height: 1) }
-    private func caption(_ text: String) -> some View { Text(text).font(DS.Font.caption).foregroundColor(DS.textTertiary) }
 }
 
 /// One colour of the menu: swatch (opens the colour picker), its name (edit in place), move up / down, remove.

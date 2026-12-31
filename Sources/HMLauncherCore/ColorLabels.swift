@@ -24,7 +24,7 @@ public enum ColorPalette {
         ColorDef(id: "gray", de: "Grau", en: "Gray", red: 0.62, green: 0.62, blue: 0.62),
     ]
 
-    /// The colour menu as the user set it up (Settings → Customize), set by the app on every config change;
+    /// The colour menu as the user set it up (Settings → Appearance), set by the app on every config change;
     /// nil = the built-in labels. Read by `color(_:)` while drawing.
     nonisolated(unsafe) public static var active: [ColorLabel]?
 
@@ -205,7 +205,7 @@ public extension LauncherConfig {
     }
 }
 
-/// Ready-made colour sets for the colour menu (Settings → Customize). Picking one recolours and renames the nine
+/// Ready-made colour sets for the colour menu (Settings → Appearance). Picking one recolours and renames the nine
 /// built-in colours in place, so entries keep their colour slot; colours the user added stay as they are.
 public struct ColorPreset: Identifiable, Sendable {
     public let id: String

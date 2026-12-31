@@ -111,7 +111,7 @@ public extension LauncherConfig {
     /// Everything with a tick: plugins by name, then the menu from top to bottom.
     func styledItems(index: SearchIndex) -> [StyledItem] {
         var result = (insertStyles ?? [:]).map { key, style in
-            StyledItem(kind: .plugin(key: key), title: index.globalRow(forKey: key)?.title ?? key, style: style)
+            StyledItem(kind: .plugin(key: key), title: index.globalRow(forKey: key)?.title ?? UsageStats.readableName(key), style: style)
         }.sorted { ($0.title.lowercased(), $0.title) < ($1.title.lowercased(), $1.title) }
         for category in categories {
             if let style = category.insertStyle?.stored {

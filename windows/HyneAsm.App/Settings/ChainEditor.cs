@@ -151,15 +151,12 @@ sealed class ChainEditor : Window
         bool Has(InsertStyle s) => tick == StyleTick.Fold ? s.Fold : s.KeepClosed;
         var style = draft.Styles[index];
         var locked = Has(model.Config.InsertStyleOf(steps[index].Uri, model.SearchIndex));
-        var title = tick == StyleTick.Fold ? InsertStyleText.Fold : InsertStyleText.Closed;
-        var button = UI.IconButton(tick == StyleTick.Fold ? InsertStyleText.FoldGlyph : InsertStyleText.ClosedGlyph, () =>
+        var button = InsertStyleText.Toggle(tick, locked || Has(style), () =>
         {
             if (locked) return;
             draft.SetStyle(index, tick == StyleTick.Fold ? style with { Fold = !style.Fold } : style with { KeepClosed = !style.KeepClosed });
             FillSteps();
-        }, locked ? title + Loc.T(" (schon beim Plugin gesetzt)", " (already set for the plugin)") : title, locked || Has(style) ? Theme.Accent : Theme.TextTertiary);
-        if (locked || Has(style)) button.Background = UI.AccentTint(0.16);
-        button.CornerRadius = new CornerRadius(Theme.Radius(6));
+        }, locked ? Loc.T(" (schon beim Plugin gesetzt)", " (already set for the plugin)") : "");
         if (locked) button.Opacity = 0.55;
         // Live's own devices have no window; the button keeps its place, so the steps line up.
         if (tick == StyleTick.KeepClosed && steps[index].Source != ItemSource.Plugins) button.Visibility = Visibility.Hidden;

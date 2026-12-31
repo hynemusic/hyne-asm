@@ -297,7 +297,11 @@ struct PageContainer<Trailing: View, Content: View>: View {
         VStack(alignment: .leading, spacing: DS.Space.xl) {
             PageHeader(title: title, subtitle: subtitle, trailing: trailing)
             if scrolls {
-                ScrollView { content().frame(maxWidth: .infinity, alignment: .leading) }
+                SettingScroller {
+                    // Room around the cards, so the mark of a found setting isn't cut off.
+                    ScrollView { content().frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.vertical, 6) }
+                        .padding(.horizontal, -8).padding(.vertical, -6)
+                }
             } else {
                 content()
             }

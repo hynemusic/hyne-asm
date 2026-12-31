@@ -33,8 +33,8 @@ final class AppModel: ObservableObject {
     @Published var panelOpened = false
     /// A config file existed when the app started (new users have none: the welcome window opens).
     let configExistedAtLaunch: Bool
-    /// Settings should switch to this page (set by the welcome window, read by the Settings view).
-    @Published var settingsPageRequest: Int?
+    /// Settings should go there (set by the welcome window and the quick search, read by the Settings view).
+    @Published var settingsRequest: SettingsTarget?
     let catalog: PluginCatalog
     private var catalogWatch: AnyCancellable?
     private var usageWatch: AnyCancellable?
@@ -45,7 +45,7 @@ final class AppModel: ObservableObject {
     private var indexRebuild: Task<Void, Never>?
 
     /// Search data for the panel and the quick search, rebuilt only when the plugin list or the menu changed.
-    /// Local HTTP endpoint for Stream Deck (Behavior page shows its state).
+    /// Local HTTP endpoint for Stream Deck (the Connection page shows its state).
     let streamDeck = StreamDeckServer()
     /// When each item was first seen, for NEW badges.
     let seen = SeenStore(url: SeenStore.defaultURL)
@@ -208,14 +208,14 @@ final class AppModel: ObservableObject {
             } catch BridgeError.notConnected {
                 hud.show(Loc.t("Nicht mit Live verbunden", "Not connected to Live"))
             } catch BridgeError.remote(let code) where code == "unknown_cmd" {
-                hud.show(Loc.t("Live-Script aktualisieren (Menü → Live-Script installieren)", "Update the Live script (menu → Install Live Script)"))
+                hud.show(Loc.t("Live-Script aktualisieren (Einstellungen → Verbindung)", "Update the Live script (Settings → Connection)"))
             } catch {
                 hud.show(Loc.t("Aktion fehlgeschlagen", "Action failed"))
             }
         }
     }
 
-    /// One plugin or a chain, where the Behavior settings say (end of chain / after the selected device,
+    /// One plugin or a chain, where the settings say (end of chain / after the selected device,
     /// selected track / all selected tracks).
     private func insert(uris: [String], usageKey: String, styles: [InsertStyle]) {
         let client = client, usage = usage, hud = hud, options = config.insert
@@ -302,6 +302,15 @@ final class AppModel: ObservableObject {
         let state = ScriptInstaller.state(in: library)
         if library != scriptLibrary { scriptLibrary = library }
         if state != scriptState { scriptState = state }
+        let running = ScriptInstaller.isLiveRunning
+        if running != liveRunning { liveRunning = running }
+    }
+
+    @Published private(set) var liveRunning = false
+
+    /// Something on the Connection page is left to do. Live simply not being open doesn't count.
+    var connectionNeedsYou: Bool {
+        !hasPermission || scriptState == .outdated || (!isConnected && (scriptState == .missing || liveRunning))
     }
 
     /// Whether macOS lets the app notice clicks and keys, and whether it is listening.

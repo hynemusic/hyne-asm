@@ -23,7 +23,7 @@ public static class ColorPalette
         new("gray", "Grau", "Gray", 0.62, 0.62, 0.62),
     };
 
-    /// <summary>The colour menu as the user set it up (Settings → Customize), set by the app on every config change;
+    /// <summary>The colour menu as the user set it up (Settings → Appearance), set by the app on every config change;
     /// null = the built-in labels. Read by <see cref="Color(string?)"/> while drawing.</summary>
     public static List<ColorLabel>? Active { get; set; }
 
@@ -218,7 +218,7 @@ public sealed partial record LauncherConfig
     public void SetCategoryColor(Guid id, string? colorID) { if (Categories.FirstOrDefault(c => c.Id == id) is { } c) c.ColorID = colorID; }
 }
 
-/// <summary>Ready-made colour sets for the colour menu (Settings → Customize). Picking one recolours and renames the nine
+/// <summary>Ready-made colour sets for the colour menu (Settings → Appearance). Picking one recolours and renames the nine
 /// built-in colours in place, so entries keep their colour slot; colours the user added stay as they are.</summary>
 public sealed record ColorPreset(string Id, string De, string En, IReadOnlyList<(string De, string En, string Hex)> Colors)
 {

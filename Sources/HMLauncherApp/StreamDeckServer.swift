@@ -3,7 +3,7 @@ import Network
 import HMLauncherCore
 
 /// Local HTTP endpoint for Stream Deck's "Website" action (with "Access in background", so no browser opens).
-/// Listens on 127.0.0.1 only — nothing outside this Mac can reach it — and only while switched on in Behavior.
+/// Listens on 127.0.0.1 only — nothing outside this Mac can reach it — and only while switched on in the settings.
 @MainActor
 final class StreamDeckServer: ObservableObject {
     enum State: Equatable { case off, listening, failed(String) }

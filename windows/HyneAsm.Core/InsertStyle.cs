@@ -134,7 +134,7 @@ public sealed partial record LauncherConfig
     /// <summary>Everything with a tick: plugins by name, then the menu from top to bottom.</summary>
     public List<StyledItem> StyledItems(SearchIndex index)
     {
-        var result = (InsertStyles ?? new()).Select(p => new StyledItem(StyledKind.Plugin, index.GlobalRow(p.Key)?.Title ?? p.Key, p.Value, Key: p.Key))
+        var result = (InsertStyles ?? new()).Select(p => new StyledItem(StyledKind.Plugin, index.GlobalRow(p.Key)?.Title ?? UsageStats.ReadableName(p.Key), p.Value, Key: p.Key))
             .OrderBy(i => Text.Lower(i.Title), StringComparer.Ordinal).ThenBy(i => i.Title, StringComparer.Ordinal).ToList();
         foreach (var category in Categories)
         {

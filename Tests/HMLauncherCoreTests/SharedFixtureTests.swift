@@ -119,6 +119,7 @@ final class SharedFixtureTests: XCTestCase {
         "onboarding.steps": onboardingSteps,
         "loc.resolve": locResolve,
         "loc.number": locNumber,
+        "settings.search": settingsSearch,
     ]
 
     /// Areas whose `expected` is hand-written (`"reference": "hand"`): the Swift side only validates, and returns `expected`.
@@ -381,6 +382,14 @@ final class SharedFixtureTests: XCTestCase {
     }
 
     /// `{language, values}` → `Loc.number` of each value with that UI language.
+    /// The best match for a query, "" for none.
+    static func settingsSearch(_ input: JSONValue) throws -> JSONValue {
+        let before = Loc.language
+        defer { Loc.language = before }
+        Loc.language = try string(input["language"]) == "de" ? .de : .en
+        return .string(SettingsSearch.results(try string(input["query"])).first?.id.rawValue ?? "")
+    }
+
     static func locNumber(_ input: JSONValue) throws -> JSONValue {
         guard case .object(let o) = input, let l = try language(o["language"]) else { throw FixtureError(description: "loc.number: object expected") }
         let saved = Loc.language

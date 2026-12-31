@@ -1,0 +1,277 @@
+{
+  "area": "settings.search",
+  "cases": [
+    {
+      "expected": "streamDeck",
+      "input": {
+        "language": "en",
+        "query": "stream"
+      },
+      "name": "en: stream"
+    },
+    {
+      "expected": "insertFolded",
+      "input": {
+        "language": "en",
+        "query": "collapse"
+      },
+      "name": "en: collapse"
+    },
+    {
+      "expected": "theme",
+      "input": {
+        "language": "en",
+        "query": "skin"
+      },
+      "name": "en: skin"
+    },
+    {
+      "expected": "theme",
+      "input": {
+        "language": "en",
+        "query": "theme"
+      },
+      "name": "en: theme"
+    },
+    {
+      "expected": "theme",
+      "input": {
+        "language": "en",
+        "query": "Design"
+      },
+      "name": "en: Design"
+    },
+    {
+      "expected": "insertFolded",
+      "input": {
+        "language": "en",
+        "query": "einklappen"
+      },
+      "name": "en: einklappen"
+    },
+    {
+      "expected": "projectsKey",
+      "input": {
+        "language": "en",
+        "query": "projekte"
+      },
+      "name": "en: projekte"
+    },
+    {
+      "expected": "projectFolders",
+      "input": {
+        "language": "en",
+        "query": "project folder"
+      },
+      "name": "en: project folder"
+    },
+    {
+      "expected": "projectTrigger",
+      "input": {
+        "language": "en",
+        "query": "double space"
+      },
+      "name": "en: double space"
+    },
+    {
+      "expected": "pluginShortcuts",
+      "input": {
+        "language": "en",
+        "query": "kürzel plugin"
+      },
+      "name": "en: kürzel plugin"
+    },
+    {
+      "expected": "abbreviations",
+      "input": {
+        "language": "en",
+        "query": "abkürzung"
+      },
+      "name": "en: abkürzung"
+    },
+    {
+      "expected": "savedVersions",
+      "input": {
+        "language": "en",
+        "query": "restore"
+      },
+      "name": "en: restore"
+    },
+    {
+      "expected": "liveScript",
+      "input": {
+        "language": "en",
+        "query": "asmbridge"
+      },
+      "name": "en: asmbridge"
+    },
+    {
+      "expected": "language",
+      "input": {
+        "language": "en",
+        "query": "langauge"
+      },
+      "name": "en: langauge"
+    },
+    {
+      "expected": "language",
+      "input": {
+        "language": "en",
+        "query": "sprache"
+      },
+      "name": "en: sprache"
+    },
+    {
+      "expected": "closeFocusedKey",
+      "input": {
+        "language": "en",
+        "query": "close window"
+      },
+      "name": "en: close window"
+    },
+    {
+      "expected": "",
+      "input": {
+        "language": "en",
+        "query": "qqxz"
+      },
+      "name": "en: qqxz"
+    },
+    {
+      "expected": "streamDeck",
+      "input": {
+        "language": "de",
+        "query": "stream"
+      },
+      "name": "de: stream"
+    },
+    {
+      "expected": "insertFolded",
+      "input": {
+        "language": "de",
+        "query": "collapse"
+      },
+      "name": "de: collapse"
+    },
+    {
+      "expected": "theme",
+      "input": {
+        "language": "de",
+        "query": "skin"
+      },
+      "name": "de: skin"
+    },
+    {
+      "expected": "theme",
+      "input": {
+        "language": "de",
+        "query": "theme"
+      },
+      "name": "de: theme"
+    },
+    {
+      "expected": "theme",
+      "input": {
+        "language": "de",
+        "query": "Design"
+      },
+      "name": "de: Design"
+    },
+    {
+      "expected": "insertFolded",
+      "input": {
+        "language": "de",
+        "query": "einklappen"
+      },
+      "name": "de: einklappen"
+    },
+    {
+      "expected": "projectsKey",
+      "input": {
+        "language": "de",
+        "query": "projekte"
+      },
+      "name": "de: projekte"
+    },
+    {
+      "expected": "projectFolders",
+      "input": {
+        "language": "de",
+        "query": "project folder"
+      },
+      "name": "de: project folder"
+    },
+    {
+      "expected": "projectTrigger",
+      "input": {
+        "language": "de",
+        "query": "double space"
+      },
+      "name": "de: double space"
+    },
+    {
+      "expected": "pluginShortcuts",
+      "input": {
+        "language": "de",
+        "query": "kürzel plugin"
+      },
+      "name": "de: kürzel plugin"
+    },
+    {
+      "expected": "abbreviations",
+      "input": {
+        "language": "de",
+        "query": "abkürzung"
+      },
+      "name": "de: abkürzung"
+    },
+    {
+      "expected": "savedVersions",
+      "input": {
+        "language": "de",
+        "query": "restore"
+      },
+      "name": "de: restore"
+    },
+    {
+      "expected": "liveScript",
+      "input": {
+        "language": "de",
+        "query": "asmbridge"
+      },
+      "name": "de: asmbridge"
+    },
+    {
+      "expected": "language",
+      "input": {
+        "language": "de",
+        "query": "langauge"
+      },
+      "name": "de: langauge"
+    },
+    {
+      "expected": "language",
+      "input": {
+        "language": "de",
+        "query": "sprache"
+      },
+      "name": "de: sprache"
+    },
+    {
+      "expected": "closeFocusedKey",
+      "input": {
+        "language": "de",
+        "query": "close window"
+      },
+      "name": "de: close window"
+    },
+    {
+      "expected": "",
+      "input": {
+        "language": "de",
+        "query": "qqxz"
+      },
+      "name": "de: qqxz"
+    }
+  ]
+}

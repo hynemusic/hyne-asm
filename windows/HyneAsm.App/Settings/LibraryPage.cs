@@ -75,11 +75,11 @@ sealed class LibraryPage : Page
         dock.Children.Add(head);
         if (footer != null)
         {
-            var foot = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+            var foot = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 10, 0, 0) };
             var i = UI.Icon("", 11, Theme.TextTertiary);
             i.Margin = new Thickness(0, 0, 6, 0);
             foot.Children.Add(i);
-            foot.Children.Add(UI.Text(footer, 12, Theme.TextTertiary));
+            foot.Children.Add(UI.Text(footer, 12, Theme.TextTertiary, wrap: true));
             DockPanel.SetDock(foot, Dock.Bottom);
             dock.Children.Add(foot);
         }
@@ -144,17 +144,18 @@ sealed class LibraryPage : Page
         if (field.Parent is Panel old) old.Children.Remove(field);
         var head = new StackPanel();
         head.Children.Add(HeadWithAccessory(Loc.T("Plugins & Presets", "Plugins & Presets"), Loc.Number(Model.Catalog.Items.Count),
-            LibraryLocationsPopup.Button(() => Model.Hello?.LiveVersion, Model.RefreshCatalog),
-            UI.IconButton("\uE713", () => Window.Select(5), Loc.T("Ordner für eigene Presets (Verhalten)", "Folder for your presets (Behavior)")),
+            LibraryLocationsPopup.Button(() => Model.Hello?.LiveVersion, Model.RefreshCatalog).Setting(SettingID.LibraryLocations),
+            UI.IconButton("\uE713", () => Window.Go(SettingID.OwnPresets), Loc.T("Ordner für deine Presets", "Folders for your presets")),
             UI.IconButton("", Model.RefreshCatalog, Loc.T("Live-Liste neu laden", "Reload Live's list"))));
         head.Children.Add(field);
         field.Margin = new Thickness(0, 0, 0, 12);
         if (Model.Hello is { } hello && (int.TryParse(hello.ScriptVersion, out var scriptVersion) ? scriptVersion : 0) < 8)
         {
-            var outdated = UI.Caption(Loc.T("Neues Live-Script verfügbar: listet Lives eigene Presets und meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Tray-Menü → „Live-Script installieren …“, dann Live neu starten.",
-                                            "A newer Live script is available: it lists Live's own presets and reports the kind of track, so the panel opens the matching category. Tray menu → “Install Live Script …”, then restart Live."));
+            var outdated = UI.Caption(Loc.T("Neues Live-Script verfügbar: listet Lives eigene Presets und meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Aktualisier es unter „Verbindung“ und starte Live neu.",
+                                            "A newer Live script is available: it lists Live's own presets and reports the kind of track, so the panel opens the matching category. Update it under “Connection”, then restart Live."));
             outdated.Margin = new Thickness(0, -4, 0, 12);
             head.Children.Add(outdated);
+            head.Children.Add(ConnectionButton());
         }
 
         RefreshBrowser();
@@ -163,6 +164,14 @@ sealed class LibraryPage : Page
         drop.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
         drop.Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] files) ImportPresets(files, null, null); };
         return Column(head, drop, Loc.T("Doppelklick oder ziehen zum Hinzufügen. Umschalt oder Strg für mehrere. Presets auch aus dem Explorer.", "Double-click or drag to add. Hold Shift or Ctrl to pick several. Presets also from Explorer."));
+    }
+
+    Border ConnectionButton()
+    {
+        var button = UI.SmallButton(Loc.T("Verbindung öffnen", "Open Connection"), () => Window.Go(SettingID.LiveScript));
+        button.HorizontalAlignment = HorizontalAlignment.Left;
+        button.Margin = new Thickness(0, 6, 0, 12);
+        return button;
     }
 
     static void Detach(FrameworkElement e)
@@ -178,7 +187,10 @@ sealed class LibraryPage : Page
         var offset = top ? 0 : browserScroll.VerticalOffset;
         var list = new StackPanel();
         if (Model.Catalog.Items.Count == 0)
-            list.Children.Add(UI.Caption(Loc.T("Noch keine Liste – verbinde Live mit ASMbridge.", "No list yet – connect Live with ASMbridge.")));
+        {
+            list.Children.Add(UI.Caption(Loc.T("Noch keine Liste. Verbinde zuerst Live.", "No list yet. Connect Live first.")));
+            list.Children.Add(ConnectionButton());
+        }
         var visible = new List<object>();   // in display order, for Shift ranges
         foreach (var (section, groups) in Sections())
         {
@@ -354,7 +366,7 @@ sealed class LibraryPage : Page
         {
             if (UI.Ask(Window, Loc.T("Neue Kategorie", "New category"), Loc.T("Neue Kategorie", "New category")) is { Length: > 0 } n)
             { selectedCategory = Model.Config.AddCategory(n); Changed(); }
-        }, Loc.T("Kategorie hinzufügen", "Add category")));
+        }, Loc.T("Kategorie hinzufügen", "Add category")).Setting(SettingID.Categories));
         var list = new StackPanel();
         var selected = Selected;
         for (var i = 0; i < cats.Count; i++) list.Children.Add(CategoryRow(cats[i], i, cats.Count, cats[i].Id == selected?.Id));
@@ -508,7 +520,7 @@ sealed class LibraryPage : Page
         var chain = UI.IconButton("", () => ChainEditor.Create(Window, Model, category.Id, browserSelection.OfType<PluginItem>().ToList()), Loc.T("Neue Kette …", "New chain …"));
         var line = UI.IconButton("\uE738", () => NewSeparator(category), Loc.T("Neue Trennlinie (unter der Auswahl, sonst am Ende)", "New separator line (below the selection, else at the end)"));
         var head = new StackPanel();
-        head.Children.Add(Head(folder?.Title ?? category.Name, entries.Count(x => !x.IsSeparator).ToString(), toggle, chain, live, line, folderButton));
+        head.Children.Add(Head(folder?.Title ?? category.Name, entries.Count(x => !x.IsSeparator).ToString(), toggle.Setting(SettingID.PanelPreview), chain.Setting(SettingID.Chains), live, line, folderButton.Setting(SettingID.Folders)));
         var hints = new WrapPanel { Margin = new Thickness(0, -4, 0, 14) };
         foreach (var (key, text) in new[] { (Loc.T("Umschalt", "Shift"), Loc.T("Bereich", "range")), (Loc.T("Strg", "Ctrl"), Loc.T("einzeln", "single")), (Loc.T("Strg/Win+G", "Ctrl/Win+G"), Loc.T("Ordner", "group")), (Loc.T("Strg+X Strg+V", "Ctrl+X Ctrl+V"), Loc.T("verschieben", "move")), (Loc.T("Entf", "Del"), Loc.T("entfernen", "remove")) })
         {
@@ -937,7 +949,7 @@ sealed class LibraryPage : Page
     }
 
     /// <summary>Preset files from Explorer: the ones Live lists are found, the others copied into the preset folder
-    /// (Behavior) and picked up once Live has scanned them. With a category, they are added to it too.</summary>
+    /// (Search &amp; Projects) and picked up once Live has scanned them. With a category, they are added to it too.</summary>
     async void ImportPresets(string[] paths, Guid? category, Guid? folder, Guid? before = null)
     {
         var files = paths.SelectMany(p => System.IO.Directory.Exists(p) ? System.IO.Directory.EnumerateFiles(p, "*", System.IO.SearchOption.AllDirectories) : new[] { p })

@@ -24,13 +24,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings = SettingsWindowController(model: model)
         quickSearch = QuickSearchWindowController(model: model)
         quickSearch.onChooseProjectFolder = { [weak self] in
-            self?.model.settingsPageRequest = 5
+            self?.model.settingsRequest = .setting(.projectFolders)
             self?.settings.show()
         }
         menuBar.onOpenSettings = { [weak self] in self?.settings.show() }
         panel.onOpenSettings = { [weak self] in self?.settings.show() }
-        onboarding = OnboardingWindowController(model: model) { [weak self] page in
-            self?.model.settingsPageRequest = page
+        onboarding = OnboardingWindowController(model: model) { [weak self] target in
+            self?.model.settingsRequest = target
             self?.settings.show()
         }
         menuBar.onShowIntroduction = { [weak self] in self?.onboarding.show() }
@@ -71,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if Dev.env("HM_BENCH") != nil { runBenchmark(); return } // before asking for Accessibility
         #endif
         startEventTap()
-        // Stream Deck & co.: the local HTTP endpoint follows its Behavior switch.
+        // Stream Deck & co.: the local HTTP endpoint follows its switch in the settings.
         streamDeck.onCommand = { [weak self] in self?.perform($0) }
         let forced = Dev.env("HM_STREAMDECK") != nil   // developer aid: test the endpoint without changing settings
         streamDeck.token = model.config.streamDeckToken

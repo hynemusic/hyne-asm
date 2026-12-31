@@ -112,6 +112,12 @@ final class InsertStyleTests: XCTestCase {
         XCTAssertEqual(c.styledItems(index: index).map(\.style), [fold, fold, closed, closed])
     }
 
+    func testStyledPluginThatIsGoneStillHasAReadableName() {
+        var (c, _, _) = menu()
+        c.setInsertStyle(closed, usageKeys: ["plugins|massive x"])
+        XCTAssertEqual(c.styledItems(index: index).map(\.title), ["Massive X"])
+    }
+
     func testDamagedTickIsNoTick() throws {
         var (c, _, folder) = menu()
         c.setInsertStyle(fold, folderOrCategory: folder)

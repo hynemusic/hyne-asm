@@ -9,11 +9,11 @@ using HyneAsm.Core;
 
 namespace HyneAsm.App.Settings;
 
-/// <summary>Page "Customize" (like the Mac's CustomizePage.swift): ready-made layouts, grid or list, entries per column
-/// (up to 40), pages or scrolling, where the categories sit, the theme and its base colours, and the user's own colours.</summary>
-sealed class CustomizePage : Page
+/// <summary>Page "Appearance" (like the Mac's AppearancePage.swift): the theme, ready-made layouts, grid or list, entries per column
+/// (up to 40), pages or scrolling, where the categories sit, the theme's base colours, and the user's own colours.</summary>
+sealed class AppearancePage : Page
 {
-    public CustomizePage(AppModel model, SettingsWindow window) : base(model, window) { }
+    public AppearancePage(AppModel model, SettingsWindow window) : base(model, window) { }
 
     /// <summary>A ready-made layout; <c>Variants</c> are buttons inside the tile (the first is what a click on the tile applies).</summary>
     sealed record Preset(string Title, string Subtitle, string Glyph, Action<LauncherConfig> Apply, (string Title, string Tip, Action<LauncherConfig> Apply)[]? Variants = null);
@@ -52,9 +52,15 @@ sealed class CustomizePage : Page
     {
         var c = Model.Config;
         var panel = new StackPanel();
-        panel.Children.Add(UI.PageHeader(Loc.T("Anpassen", "Customize"),
+        panel.Children.Add(UI.PageHeader(SettingsPage.Appearance.Title(),
             Loc.T("Bau dir dein Panel: Raster oder lange Liste, so viele Einträge pro Spalte wie du willst, deine Farben.",
                   "Make the panel yours: a grid or a long list, as many entries per column as you like, your colours.")));
+
+        // Theme
+        panel.Children.Add(UI.GroupHeader("\uE771", Loc.T("Design", "Theme")));
+        var themes = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
+        foreach (var theme in Enum.GetValues<AppTheme>()) themes.Children.Add(ThemeTile(theme));
+        panel.Children.Add(themes.Setting(SettingID.Theme));
 
         // Ready-made layouts
         panel.Children.Add(UI.GroupHeader("\uE8A9", Loc.T("Layout-Vorlagen", "Layouts"),
@@ -96,7 +102,7 @@ sealed class CustomizePage : Page
             tile.MouseLeftButtonUp += (_, _) => { preset.Apply(c); Changed(); };
             presets.Children.Add(tile);
         }
-        panel.Children.Add(presets);
+        panel.Children.Add(presets.Setting(SettingID.Layouts));
 
         // Panel
         panel.Children.Add(UI.GroupHeader("\uE80A", Loc.T("Panel", "Panel")));
@@ -138,22 +144,22 @@ sealed class CustomizePage : Page
         resetSize.Margin = new Thickness(0, 6, 0, 0);
         resetSize.IsEnabled = c.PanelSize != PanelSize.Default;
         resetSize.Opacity = resetSize.IsEnabled ? 1 : 0.4;
-        entry.Children.Add(SizeSlider(Loc.T("Breite", "Width"), s.ColumnWidth, PanelSize.WidthRange, v => new PanelSize(v, c.PanelSize.ItemHeight)));
-        entry.Children.Add(SizeSlider(Loc.T("Höhe", "Height"), s.ItemHeight, PanelSize.HeightRange, v => new PanelSize(c.PanelSize.ColumnWidth, v)));
+        entry.Children.Add(SizeSlider(Loc.T("Breite", "Width"), s.ColumnWidth, PanelSize.WidthRange, v => new PanelSize(v, c.PanelSize.ItemHeight)).Setting(SettingID.PanelWidth));
+        entry.Children.Add(SizeSlider(Loc.T("Höhe", "Height"), s.ItemHeight, PanelSize.HeightRange, v => new PanelSize(c.PanelSize.ColumnWidth, v)).Setting(SettingID.EntryHeight));
         entry.Children.Add(resetSize);
         panel.Children.Add(UI.Card(
             UI.Row(Loc.T("Darstellung", "Layout"), Loc.T("Quadratische Pads im Raster oder Zeilen als Liste.", "Square pads in a grid, or rows in a list."),
-                UI.Segmented(new[] { (Loc.T("Raster", "Grid"), PanelStyle.Grid), (Loc.T("Liste", "List"), PanelStyle.List) }, c.PanelStyle, v => { c.PanelStyle = v; Changed(); })),
+                UI.Segmented(new[] { (Loc.T("Raster", "Grid"), PanelStyle.Grid), (Loc.T("Liste", "List"), PanelStyle.List) }, c.PanelStyle, v => { c.PanelStyle = v; Changed(); })).Setting(SettingID.PanelStyle),
             UI.Row(Loc.T("Kategorien", "Categories"), c.CategoryPlacement == CategoryPlacement.Hidden
                     ? Loc.T("Aus: das Panel zeigt nur Favoriten, wie das LES-Menü. Mit Ordnern in Favoriten baust du Tiefe. Die Suche findet weiter alles.", "Off: the panel shows Favorites only, like the LES menu. Folders in Favorites add depth. The search still finds everything.")
                     : Loc.T("Als Tabs über den Einträgen oder als Spalte links daneben.", "Tabs above the entries, or a column beside them."),
-                UI.Segmented(new[] { (Loc.T("Oben", "Top"), CategoryPlacement.Top), (Loc.T("Links", "Left"), CategoryPlacement.Left), (Loc.T("Aus", "Off"), CategoryPlacement.Hidden) }, c.CategoryPlacement, v => { c.CategoryPlacement = v; Changed(); })),
-            UI.Row(Loc.T("Größe", "Size"), sizeText, size, minHeight: 110),
+                UI.Segmented(new[] { (Loc.T("Oben", "Top"), CategoryPlacement.Top), (Loc.T("Links", "Left"), CategoryPlacement.Left), (Loc.T("Aus", "Off"), CategoryPlacement.Hidden) }, c.CategoryPlacement, v => { c.CategoryPlacement = v; Changed(); })).Setting(SettingID.CategoryPlacement),
+            UI.Row(Loc.T("Größe", "Size"), sizeText, size, minHeight: 110).Setting(SettingID.PanelCount),
             UI.Row(Loc.T("Mehr Einträge als eine Seite", "More entries than one page"),
                 c.PanelOverflow == PanelOverflow.Pages
                     ? Loc.T("Weitere Seiten: blättern mit Mausrad oder am Rand.", "Further pages: turn with the scroll wheel or the edges.")
                     : Loc.T("Eine durchgehende Liste, die du mit dem Mausrad scrollst.", "One continuous list you scroll with the wheel."),
-                UI.Segmented(new[] { (Loc.T("Seiten", "Pages"), PanelOverflow.Pages), (Loc.T("Scrollen", "Scroll"), PanelOverflow.Scroll) }, c.PanelOverflow, v => { c.PanelOverflow = v; Changed(); })),
+                UI.Segmented(new[] { (Loc.T("Seiten", "Pages"), PanelOverflow.Pages), (Loc.T("Scrollen", "Scroll"), PanelOverflow.Scroll) }, c.PanelOverflow, v => { c.PanelOverflow = v; Changed(); })).Setting(SettingID.PanelOverflow),
             UI.Row(Loc.T("Größe der Einträge", "Entry size"), Loc.T($"Breite einer Spalte und Höhe jedes Eintrags (im Panel auch mit dem Griff unten rechts). Unter {PanelSize.CompactHeight:0} wird die Liste kompakt: der Farbstreifen wandert nach rechts, der Rahmen wird schlanker.", $"Width of a column and height of each entry (also with the grip in the panel). Below {PanelSize.CompactHeight:0} the list turns compact: the colour stripe moves right, the frame gets slimmer."), entry, minHeight: 80)));
 
         if (c.CategoryPlacement == CategoryPlacement.Hidden)
@@ -163,10 +169,8 @@ sealed class CustomizePage : Page
 
         // Colours
         panel.Children.Add(UI.GroupHeader("\uE790", Loc.T("Farben", "Colours")));
-        var themes = UI.Segmented(Enum.GetValues<AppTheme>().Select(t => (t.Title(), t)), c.Theme, v => { c.Theme = v; Changed(); });
         var colorRows = new List<UIElement>
         {
-            UI.Row(Loc.T("Design", "Theme"), Loc.T("Die Grundlage. Darunter kannst du einzelne Farben ändern.", "The starting point. Change single colours below."), themes),
             BaseColorRow(Loc.T("Akzent", "Accent"), Loc.T("Leuchtende Pads, offene Kategorie, Markierungen", "Lit pads, open category, highlights"),
                 t => t.Accent, (t, v) => t with { Accent = v }, Palette.Make(c.Theme).Accent),
             BaseColorRow(Loc.T("Hintergrund", "Background"), Loc.T("Panel, Schnellsuche, Einstellungen", "Panel, quick search, settings"),
@@ -178,7 +182,7 @@ sealed class CustomizePage : Page
         };
         if (c.ThemeColors != null)
             colorRows.Add(UI.Row(Loc.T("Alle Farben zurücksetzen", "Reset all colours"), null, UI.SmallButton(Loc.T("Zurücksetzen", "Reset"), () => { c.ThemeColors = null; Changed(); })));
-        panel.Children.Add(UI.Card(colorRows.ToArray()));
+        panel.Children.Add(UI.Card(colorRows.ToArray()).Setting(SettingID.ThemeColors));
 
         // The right-click colour menu
         panel.Children.Add(UI.GroupHeader("\uE790", Loc.T("Farben im Rechtsklick-Menü", "Colours in the right-click menu"),
@@ -202,8 +206,41 @@ sealed class CustomizePage : Page
             tools.Children.Add(reset);
         }
         labelRows.Add(tools);
-        panel.Children.Add(UI.Card(labelRows.ToArray()));
+        panel.Children.Add(UI.Card(labelRows.ToArray()).Setting(SettingID.MenuColors));
         return UI.PageColumn(panel);
+    }
+
+    /// <summary>One theme: its picture and name, framed when chosen.</summary>
+    UIElement ThemeTile(AppTheme theme)
+    {
+        var chosen = Model.Config.Theme == theme;
+        var stack = new StackPanel();
+        stack.Children.Add(new Viewbox { Child = MiniTheme(theme), Height = 56, HorizontalAlignment = HorizontalAlignment.Left });
+        var name = UI.Text(theme.Title(), 13.5, chosen ? Theme.TextPrimary : Theme.TextSecondary, FontWeights.SemiBold);
+        name.Margin = new Thickness(0, 8, 0, 0);
+        stack.Children.Add(name);
+        var tile = new Border
+        {
+            Child = stack, Padding = new Thickness(12, 12, 12, 10), Margin = new Thickness(0, 0, 10, 0), CornerRadius = new CornerRadius(Theme.Radius(10)),
+            Background = UI.Raised, BorderBrush = chosen ? Theme.Accent : Theme.Stroke, BorderThickness = new Thickness(chosen ? 1.5 : 1), Cursor = Cursors.Hand,
+            ToolTip = theme.Subtitle(),
+        };
+        if (chosen) UI.Glow(tile);
+        tile.MouseEnter += (_, _) => tile.Background = UI.Hover;
+        tile.MouseLeave += (_, _) => tile.Background = UI.Raised;
+        tile.MouseLeftButtonUp += (_, _) => { Model.Config.Theme = theme; Changed(); };
+        return tile;
+    }
+
+    /// <summary>The Mac's little theme picture: a panel with two rows, a highlighted one and the accent.</summary>
+    static FrameworkElement MiniTheme(AppTheme theme)
+    {
+        var p = Palette.Make(theme);
+        var stack = new StackPanel { Margin = new Thickness(4, 5, 4, 5) };
+        stack.Children.Add(new Border { Height = 4, Width = 14, CornerRadius = new CornerRadius(2), Background = Theme.B(p.Accent), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 3) });
+        stack.Children.Add(new Border { Height = 5, CornerRadius = new CornerRadius(2), Background = Theme.B(p.Accent), Margin = new Thickness(0, 0, 0, 3) });
+        stack.Children.Add(new Border { Height = 5, CornerRadius = new CornerRadius(2), Background = Theme.B(p.PanelRow) });
+        return new Border { Width = 38, Height = 28, CornerRadius = new CornerRadius(5), Background = Theme.B(p.PanelSurface), BorderBrush = Theme.B(p.PanelStroke), BorderThickness = new Thickness(1), Child = stack };
     }
 
     /// <summary>One base colour: its swatch opens the colour wheel (live preview while dragging), the arrow goes back to the theme's.</summary>

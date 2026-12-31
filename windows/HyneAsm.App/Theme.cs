@@ -90,7 +90,7 @@ static class Theme
     public static Palette Current { get; private set; } = Palette.Make(AppTheme.Original);
     public static AppTheme Id { get; private set; } = AppTheme.Original;
 
-    /// <summary>Base colours the user changed (Settings → Customize); null = the theme as designed.</summary>
+    /// <summary>Base colours the user changed (Settings → Appearance); null = the theme as designed.</summary>
     public static ThemeColors? UserColors { get; private set; }
 
     public static void Apply(AppTheme theme, ThemeColors? colors = null)

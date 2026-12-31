@@ -171,7 +171,7 @@ sealed class AppModel
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.NotConnected) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.Remote && e.Message.Contains("unknown_cmd"))
         {
-            Hud.Show(Loc.T("Live-Script aktualisieren (Tray-Menü → Live-Script installieren)", "Update the Live script (tray menu → Install Live Script)"));
+            Hud.Show(Loc.T("Live-Script aktualisieren (Einstellungen → Verbindung)", "Update the Live script (Settings → Connection)"));
         }
         catch (Exception) { Hud.Show(Loc.T("Aktion fehlgeschlagen", "Action failed")); }
     }
@@ -208,6 +208,7 @@ sealed class AppModel
 
     /// <summary>Live's process, for closing plugin windows (set by the program).</summary>
     public Func<uint?> LivePid { get; set; } = () => null;
+    public bool IsLiveRunning => LivePid() is { } pid && LiveMonitor.IsLiveProcess(pid);
     bool toldAboutFolding;
 
     /// <summary>One plugin or a chain, where the settings say.</summary>

@@ -63,6 +63,8 @@ public static partial class Fixtures
         ["guards.tooltip"] = GuardsTooltip,
         ["onboarding.steps"] = OnboardingSteps,
         ["loc.resolve"] = input => LanguageExtensions.Resolve(LanguageOf(input!["choice"]), input["preferred"]!.AsArray().Select(Str)) == Language.De ? "de" : "en",
+        ["settings.search"] = input => WithLanguage(LanguageOf(input!["language"])!.Value,
+            () => JsonValue.Create(SettingsSearch.Results((string)input["query"]!).FirstOrDefault() is { } hit ? System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(hit.Id.ToString()) : "")),
         ["loc.number"] = input => WithLanguage(LanguageOf(input!["language"])!.Value,
             () => Strings(input["values"]!.AsArray().Select(v => Loc.Number(Int(v))))),
     };

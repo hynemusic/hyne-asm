@@ -80,7 +80,7 @@ sealed class Shell : IDisposable
         this.model = model;
         model.LivePid = () => monitor.LivePid;
         panel = new PanelWindow(model);
-        quickSearch = new QuickSearchWindow(model) { OnChooseProjectFolder = () => ShowSettings(5) };
+        quickSearch = new QuickSearchWindow(model) { OnChooseProjectFolder = () => ShowSettings(SettingID.ProjectFolders) };
         tray = new TrayIcon(model) { OnShowIntroduction = ShowIntro, OnOpenSettings = () => ShowSettings(), OnQuit = () => Application.Current.Shutdown() };
         panel.OnOpenSettings = () => { panel.Hide(); ShowSettings(); };
         tray.OnStreamDeckChanged = on => streamDeck.SetEnabled(on);
@@ -165,13 +165,17 @@ sealed class Shell : IDisposable
         if (RemoteCommand.TryParse(message) is { } command) Perform(command);
     }
 
-    public void ShowSettings(int page = 0)
+    /// <summary>Opens the settings, or brings them to the front; with a setting, on its page.</summary>
+    public void ShowSettings(SettingID? setting = null)
     {
-        if (settings != null) { settings.Activate(); return; }
-        settings = new Settings.SettingsWindow(model, page);
-        settings.Closed += (_, _) => settings = null;
-        settings.Show();
+        if (settings == null)
+        {
+            settings = new Settings.SettingsWindow(model);
+            settings.Closed += (_, _) => settings = null;
+            settings.Show();
+        }
         settings.Activate();
+        if (setting is { } id) settings.Go(id);
     }
 
     void ShowIntro()

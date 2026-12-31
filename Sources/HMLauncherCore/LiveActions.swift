@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where inserted items land, and on which tracks (Behavior settings).
+/// Where inserted items land, and on which tracks (Settings → Insert & Windows).
 public enum InsertPosition: String, Codable, CaseIterable, Sendable {
     case end
     case afterSelected = "after_selected"

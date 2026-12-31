@@ -63,7 +63,7 @@ public struct QuickSearch {
 
     public func results(_ query: String) -> [QuickResult] {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return suggestions }
-        // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
+        // An abbreviation ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
         guard let expanded = SearchTuning.expand(query, aliases: aliases) else { return hits(query) }
         let lead = hits(expanded)
         let shown = Set(lead.map(\.row.usageKey))

@@ -121,4 +121,12 @@ public sealed partial record LauncherConfig
     /// <summary>"Open all plugin windows of the track"; checked after the built-in shortcuts, before item shortcuts.</summary>
     public bool IsOpenPluginWindowsShortcut(ushort keyCode, ModifierSet modifiers) =>
         PluginWindowSettings.OpenAll.Contains(new KeyCombo(keyCode, modifiers));
+
+    /// <summary>The keys for plugin windows back to <paramref name="defaults"/>; the other shortcuts stay.</summary>
+    public void ResetPluginWindowKeys(ShortcutSettings defaults)
+    {
+        Shortcuts.CloseFocused = defaults.CloseFocused;
+        Shortcuts.CloseAll = defaults.CloseAll.ToList();
+        PluginWindowSettings = PluginWindowSettings with { OpenAll = new() };
+    }
 }

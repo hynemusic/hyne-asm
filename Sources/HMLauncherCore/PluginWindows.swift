@@ -104,3 +104,12 @@ public struct DeviceSelectionTracker: Equatable, Sendable {
         return (String(path[..<open.lowerBound]), index)
     }
 }
+
+public extension LauncherConfig {
+    /// "Restore Defaults" on the card with the keys for plugin windows: only those three keys.
+    mutating func resetPluginWindowKeys() {
+        shortcuts.closeFocused = ShortcutSettings.default.closeFocused
+        shortcuts.closeAll = ShortcutSettings.default.closeAll
+        pluginWindowSettings.openAll = PluginWindowSettings.default.openAll
+    }
+}

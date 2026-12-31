@@ -24,7 +24,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             // The sidebar reaches up behind the traffic lights, like System Settings.
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
-            w.contentMinSize = NSSize(width: 900, height: 560)
+            w.contentMinSize = NSSize(width: 1000, height: 560)
             w.setContentSize(NSSize(width: 1320, height: 820))
             w.isReleasedWhenClosed = false
             w.delegate = self
@@ -33,6 +33,13 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window = w
         }
         Dev.present(window)
+    }
+
+    /// Developer aid for pictures.
+    func resize(height: Double?) {
+        guard let height, let window else { return }
+        window.styleMask = .borderless
+        window.setFrame(NSRect(x: 0, y: 0, width: Dev.env("HM_SETTINGS_WIDTH").flatMap(Double.init) ?? 1320, height: height), display: true)
     }
 
     func snapshot(to url: URL) {

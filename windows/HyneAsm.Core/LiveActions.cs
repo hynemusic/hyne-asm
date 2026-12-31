@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace HyneAsm.Core;
 
-/// <summary>Where inserted items land, and on which tracks (Behavior settings).</summary>
+/// <summary>Where inserted items land, and on which tracks (settings → Insert & Windows).</summary>
 public enum InsertPosition
 {
     End,

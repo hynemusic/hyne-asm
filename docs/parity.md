@@ -23,7 +23,7 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Panel: folders as a side list on hover | ✅ | ✅ | |
 | Panel: typing filters all plugins, rebindable keys, digits by position | ✅ | ✅ | |
 | Panel: drag pads to reorder, right-click (favorite, category, other formats) | ✅ | ✅ | |
-| Double right-click opens the panel; other click (triple, Alt/⌥, middle, side buttons), own key, or off (Shortcuts → Open the Menu) | ✅ | ✅ | low-level mouse hook; one press reported twice counts once; Windows UI not tried on a PC yet |
+| Double right-click opens the panel; other click (triple, Alt/⌥, middle, side buttons), own key, or off (Open & Shortcuts → Open the Menu) | ✅ | ✅ | low-level mouse hook; one press reported twice counts once; Windows UI not tried on a PC yet |
 | Panel opens on the category for the selected kind of track (audio, MIDI, MIDI with an instrument, group, return, master) | ✅ | ✅ | needs Live script version 6, for the instrument 8; Windows UI not tried on a PC yet |
 | Separator lines in categories, Favorites and folders (named or plain), kept by the LES import | ✅ | ✅ | `PanelLayout`; Windows UI not tried on a PC yet |
 | Quick search | ✅ | ✅ | default Ctrl+Space (see below) |
@@ -36,16 +36,21 @@ Every user-facing feature of HYNE ASM with its status on both platforms. The Win
 | Settings: Library (browser tree, drag & drop, multi-select, folders, colours, icon grid, chains, Live commands) | ✅ | ✅ | |
 | Settings: drops land at the marker (several, in folders, from Finder/Explorer) | ✅ | ✅ | Windows: resting a drag on a folder opens it; not tried on a PC yet |
 | Settings: Profiles, versions, LES import | ✅ | ✅ | |
-| Settings: Shortcuts, keyboard overview, conflict warnings | ✅ | ✅ | own Live 12 Windows and Windows tables |
-| Settings: Behavior (layout, size, insert target, multi-track, hints, Stream Deck) | ✅ | ✅ | |
-| Settings: Shape Search | ✅ | ✅ | |
+| Settings: Open & Shortcuts, keyboard overview, conflict warnings | ✅ | ✅ | own Live 12 Windows and Windows tables |
+| Settings: eight pages in three groups (`SettingsPages`): Library, Profiles, Appearance; Open & Shortcuts, Insert & Windows, Search & Projects; Stats, Connection | ✅ | ✅ | Windows UI not tried on a PC yet |
+| Settings: search field that finds every setting, opens its page and lights it up (`SettingsSearch`) | ✅ | ✅ | a test on each side checks that every setting is marked on its page; Windows UI not tried on a PC yet |
+| Settings: Appearance (theme, layouts, size, colours) | ✅ | ✅ | |
+| Settings: Insert & Windows (insert target, multi-track, folded and closed, plugin window keys, X-Y field) | ✅ | ✅ | |
+| Insert folded / keep the plugin window closed: ticks on plugins, folders, categories and chain steps (`InsertStyle`, `NewWindows`) | ✅ | ✅ | needs Live script version 9; no tick = as before. The window tick is not offered for presets (Live titles the window after the plugin) |
+| Quick search: Live sets from the chosen project folders (`Projects`), by typing the trigger in the empty field or with an own key | ✅ | ✅ | off until a folder is chosen; Windows UI not tried on a PC yet |
+| Settings: Search & Projects (search rules, abbreviations, project folders, Live presets) | ✅ | ✅ | Windows also has the folders for own presets here |
 | Settings: version number at the bottom of the sidebar | ✅ | ✅ | |
-| Settings: Install (Live script state, reinstall, copy by hand, folder, help) | ✅ | ✅ | script goes into the User Library named in Live's `Library.cfg` |
-| Settings: Install → permission for clicks, live click check, info for a report | ✅ | – | macOS only (`ClickPermission`): Windows needs no permission. Since macOS 27.3 it is “System & App Protection Override” |
+| Settings: Connection (Live script state, reinstall, copy by hand, folder, help, Stream Deck) | ✅ | ✅ | script goes into the User Library named in Live's `Library.cfg` |
+| Settings: Connection → permission for clicks, live click check, info for a report | ✅ | – | macOS only (`ClickPermission`): Windows needs no permission. Since macOS 27.3 it is “System & App Protection Override” |
 | Settings: Stats | ✅ | ✅ | |
 | Undo in the settings | ✅ | ✅ | Ctrl+Z / Win+Z |
 | Live's own presets in search and Library, with a switch to hide them | ✅ | ✅ | needs Live script version 7; Windows UI not tried on a PC yet |
-| Own presets: drop files, copy unknown ones into a preset folder | ✅ | ✅ | Windows: several folders (Behavior) |
+| Own presets: drop files, copy unknown ones into a preset folder | ✅ | ✅ | Windows: several folders (Search & Projects) |
 | Library locations: wrench next to the Plugins & Presets count lists the folders Live reads (plugin folders, User Library, Places from `Library.cfg`) and how to add more in Live | ✅ | ✅ | read-only: folders are managed in Live; Windows reads `%APPDATA%\Ableton\Live x\Preferences\Library.cfg` (not yet confirmed on a real PC) |
 | Five themes | ✅ | ✅ | |
 | Welcome window | ✅ | ✅ | no Accessibility step on Windows |

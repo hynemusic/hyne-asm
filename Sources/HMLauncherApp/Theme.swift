@@ -290,7 +290,7 @@ struct ColorMenu: View {
             }
             Button(Loc.t("Neue Farbe …", "New Color …")) {
                 let start = current.flatMap(ColorPalette.color).map { ColorHex.format(($0.red, $0.green, $0.blue)) }
-                // Previews live; on Done the colour joins the menu (Settings → Customize names it) and is used.
+                // Previews live; on Done the colour joins the menu (Settings → Appearance names it) and is used.
                 ColorWell.shared.open(initial: start, onChange: { onPick($0) }, onClose: { final in
                     guard let final, let id = MenuColors.add(final) else { return }
                     onPick(id)
@@ -305,7 +305,7 @@ struct ColorMenu: View {
     }
 }
 
-/// The colour menu's colours (Settings → Customize). `AppModel` keeps `ColorPalette.active` in sync and sets `add`.
+/// The colour menu's colours (Settings → Appearance). `AppModel` keeps `ColorPalette.active` in sync and sets `add`.
 @MainActor
 enum MenuColors {
     static var labels: [ColorLabel] { ColorPalette.active ?? ColorPalette.defaultLabels }

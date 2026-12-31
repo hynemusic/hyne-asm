@@ -28,13 +28,14 @@ Click the big X-Y field of a plugin to open or close its window.
 
 ### Quick search
 
-Press Ctrl+Space, type a few letters, press Enter.
+Press Ctrl+Space, type a few letters, press Enter. Press Space twice in the empty search to look through your Live sets
+instead.
 
 <img width="2000" height="400" alt="The quick search" src="https://github.com/user-attachments/assets/6a139f21-c309-42a2-b1af-ecd53e8674f6" />
 
 ### Settings
 
-Drag plugins into categories, choose a layout, set your shortcuts. You can export your menu and import it on another
+Drag plugins into categories, choose a layout, set your shortcuts. The search field at the top left finds any setting. You can export your menu and import it on another
 computer, also between Mac and Windows (Settings → Profiles).
 
 <img width="2000" height="500" alt="The settings window" src="https://github.com/user-attachments/assets/e9fa819a-34e4-44cc-87e1-5de22c9f9f05" />
@@ -78,14 +79,14 @@ The welcome window guides you through this:
 **ASMbridge isn't in the list?**
 
 - Quit Live completely and open it again. Live only looks for new scripts when it starts.
-- Open HYNE ASM's settings → **Install**. It shows the folder ASMbridge goes into. That folder has to be inside your User
+- Open HYNE ASM's settings → **Connection** → **Show the steps**. It shows the folder ASMbridge goes into. That folder has to be inside your User
   Library (Live → Settings → Library). Click **Reinstall**, then restart Live.
 - Or copy it by hand: click **Show ASMbridge to copy** and put the folder into `Remote Scripts` in your User Library.
   The app finds it by itself after Live restarts.
 
 **The double right-click does nothing?** (Mac)
 
-- Open HYNE ASM's settings → **Install** → **Opening the menu**. It shows whether your clicks arrive.
+- Open HYNE ASM's settings → **Connection**. It shows whether your clicks arrive.
 - No clicks? Remove HYNE ASM from the permission list with **−**, add it again as described above, and reopen the app.
 - On a trackpad, try switching off **Smart zoom** (System Settings → Trackpad → Scroll & Zoom).
 
@@ -110,6 +111,17 @@ I want to shape the app further with you <3
 `Remote Scripts`.
 
 ## Changelog
+
+### 1.4.0
+
+After updating, click **Update** on the Connection page of the settings and restart Live.
+
+- **Insert folded, keep the window closed:** right-click a plugin, folder or category in the settings and tick **Insert
+  Folded** or **Keep Plugin Window Closed**. In a chain, every plugin has its own ticks. Without a tick, nothing changes.
+- **Search your Live sets:** choose your project folders in the settings → **Search & Projects**. Then press Space twice in
+  the empty quick search, or set a shortcut that goes straight there. You can change what to type.
+- **Tidier settings:** eight pages sorted by what you want to do, and a search field that finds any setting and shows you
+  where it is.
 
 ### 1.3.9
 

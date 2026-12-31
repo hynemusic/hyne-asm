@@ -60,9 +60,10 @@ struct ItemPicker: View {
     }
 }
 
-/// Settings page "Shape Search": type a search, see the results exactly as the quick search ranks them, and pin,
-/// reorder or hide results for that search term. The rules apply to the panel filter and the quick search.
-struct SearchTuningPage: View {
+/// Settings page "Search & Projects". Search rules: type a search, see the results exactly as the quick search ranks them,
+/// and pin, reorder or hide results for that search term; they apply to the panel filter and the quick search. Below:
+/// abbreviations, the folders with Live sets, and Live's own presets.
+struct SearchPage: View {
     @ObservedObject var model: AppModel
     @ObservedObject var catalog: PluginCatalog
     @State private var query = Dev.env("HM_SEARCH_QUERY") ?? "" // developer aid for screenshots
@@ -79,40 +80,39 @@ struct SearchTuningPage: View {
     }
 
     var body: some View {
-        PageContainer(title: Loc.t("Suche formen", "Shape Search"),
-                      subtitle: Loc.t("Tipp einen Suchbegriff und bestimm, was oben steht und was gar nicht erscheint. Gilt im Panel und in der Schnellsuche, auch für längere Eingaben: eine Regel für „ser“ gilt auch bei „serum“.",
-                                      "Type a search and decide what comes first and what never shows. Works in the panel and the quick search, and for longer input too: a rule for “ser” also applies to “serum”."),
-                      maxWidth: 1040, scrolls: false) { EmptyView() } content: {
-            HStack(alignment: .top, spacing: DS.Space.xl) {
-                VStack(alignment: .leading, spacing: DS.Space.m) {
-                    SearchField(placeholder: Loc.t("Suchbegriff, z. B. „ser“", "Search term, e.g. “ser”"), text: $query)
-                        .frame(maxWidth: 420)
-                    if normalized.isEmpty { emptyState } else { resultsCard }
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: DS.Space.xl) {
-                        aliasesColumn
-                        rulesColumn
-                    }
-                }
-                .frame(width: 300)
+        PageContainer(title: SettingsPage.search.title,
+                      subtitle: Loc.t("Was die Suche findet und in welcher Reihenfolge.", "What the search finds, and in which order."),
+                      maxWidth: 780) { EmptyView() } content: {
+            VStack(alignment: .leading, spacing: DS.Space.xl) {
+                rulesSection
+                abbreviationsCard
+                ProjectSettingsCard(model: model, store: model.projects)
+                livePresetsCard
             }
+            .padding(.bottom, DS.Space.l)
         }
     }
 
-    // MARK: Results
+    // MARK: Search rules
 
-    private var emptyState: some View {
-        VStack(spacing: DS.Space.m) {
-            Image(systemName: "text.magnifyingglass").font(.system(size: 30)).foregroundColor(DS.textTertiary)
-            Text(Loc.t("Tipp oben einen Suchbegriff", "Type a search term above")).font(DS.Font.bodyStrong).foregroundColor(DS.textSecondary)
-            Text(Loc.t("Du siehst dann die Treffer in der Reihenfolge, in der sie im Panel und in der Schnellsuche erscheinen.",
-                       "You'll see the results in the order they appear in the panel and the quick search."))
-                .font(DS.Font.caption).foregroundColor(DS.textTertiary).multilineTextAlignment(.center)
+    private var rulesSection: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            SettingsCard(Loc.t("Suchregeln", "Search Rules"), symbol: "text.magnifyingglass") {
+                SettingsCaption(Loc.t("Tipp einen Suchbegriff und bestimm, was oben steht und was gar nicht erscheint. Gilt im Panel und in der Schnellsuche, auch für längere Eingaben: eine Regel für „ser“ gilt auch bei „serum“.",
+                                      "Type a search and decide what comes first and what never shows. Works in the panel and the quick search, and for longer input too: a rule for “ser” also applies to “serum”."))
+                SearchField(placeholder: Loc.t("Suchbegriff, z. B. „ser“", "Search term, e.g. “ser”"), text: $query)
+                if !model.config.searchRules.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(Array(model.config.searchRules.enumerated()), id: \.element.id) { i, rule in
+                            if i > 0 { SettingsDivider() }
+                            ruleRow(rule)
+                        }
+                    }
+                }
+            }
+            if !normalized.isEmpty { resultsCard }
         }
-        .frame(maxWidth: .infinity, minHeight: 240)
-        .dsCard()
+        .setting(.searchRules)
     }
 
     private var resultsCard: some View {
@@ -139,8 +139,7 @@ struct SearchTuningPage: View {
                         }
                     }
             }
-            ScrollView {
-                VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                     if results.isEmpty {
                         Text(Loc.t("Keine Treffer", "No results")).font(DS.Font.body).foregroundColor(DS.textTertiary)
                             .frame(maxWidth: .infinity, minHeight: 80)
@@ -150,7 +149,6 @@ struct SearchTuningPage: View {
                         resultRow(index, result, isPinned: pinned.contains(result.row.usageKey))
                     }
                     hiddenSection(rule)
-                }
             }
             .plate(lit: false, radius: DS.Radius.l, filled: true)
         }
@@ -231,38 +229,29 @@ struct SearchTuningPage: View {
         }
     }
 
-    // MARK: Rules
+    // MARK: Abbreviations
 
-    // MARK: Short forms
-
-    /// "c1" → "console 1": typing the short form also finds what it stands for (first), in the panel and the quick search.
-    private var aliasesColumn: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            SectionLabel(text: Loc.t("Kürzel", "Short forms"))
-            VStack(alignment: .leading, spacing: DS.Space.s) {
-                Text(Loc.t("Ein Kürzel sucht zusätzlich nach dem, wofür es steht. Beispiel: „c1“ findet „Console 1“.",
-                           "A short form also searches for what it stands for. Example: “c1” finds “Console 1”."))
-                    .font(DS.Font.caption).foregroundColor(DS.textTertiary).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
-                    TextField(Loc.t("Kürzel", "Short"), text: $newShort).frame(width: 64)
-                    Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).foregroundColor(DS.textTertiary)
-                    TextField(Loc.t("steht für …", "stands for …"), text: $newTarget).onSubmit(addAlias)
-                    Button(action: addAlias) { Image(systemName: "plus") }
-                        .disabled(SearchTuning.normalize(newShort).isEmpty || SearchTuning.normalize(newTarget).isEmpty)
-                        .help(Loc.t("Kürzel hinzufügen", "Add short form"))
-                }
-                .textFieldStyle(.roundedBorder).controlSize(.small)
-                if !model.config.searchAliases.isEmpty {
-                    VStack(spacing: 0) {
-                        ForEach(Array(model.config.searchAliases.enumerated()), id: \.element.id) { i, alias in
-                            if i > 0 { Rectangle().fill(DS.hairline).frame(height: 1) }
-                            aliasRow(alias)
-                        }
+    /// "c1" → "console 1": typing the abbreviation also finds what it stands for (first), in the panel and the quick search.
+    private var abbreviationsCard: some View {
+        SettingsCard(Loc.t("Abkürzungen", "Abbreviations"), symbol: "character.cursor.ibeam", setting: .abbreviations) {
+            SettingsCaption(Loc.t("Eine Abkürzung sucht zusätzlich nach dem, wofür sie steht. Beispiel: „c1“ findet „Console 1“.",
+                                  "An abbreviation also searches for what it stands for. Example: “c1” finds “Console 1”."))
+            HStack(spacing: DS.Space.s) {
+                TextField(Loc.t("Kurz", "Short"), text: $newShort).frame(width: 90)
+                Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).foregroundColor(DS.textTertiary)
+                TextField(Loc.t("steht für …", "stands for …"), text: $newTarget).onSubmit(addAlias).frame(maxWidth: 260)
+                Button(Loc.t("Hinzufügen", "Add"), action: addAlias)
+                    .disabled(SearchTuning.normalize(newShort).isEmpty || SearchTuning.normalize(newTarget).isEmpty)
+            }
+            .textFieldStyle(.roundedBorder)
+            if !model.config.searchAliases.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(model.config.searchAliases) { alias in
+                        SettingsDivider()
+                        aliasRow(alias)
                     }
-                    .plate(lit: false, radius: DS.Radius.m, filled: true)
                 }
             }
-            .dsCard(padding: DS.Space.m)
         }
     }
 
@@ -286,33 +275,33 @@ struct SearchTuningPage: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            IconButton(symbol: "trash", help: Loc.t("Kürzel löschen", "Delete short form")) { model.config.removeSearchAlias(alias.id) }
+            IconButton(symbol: "trash", help: Loc.t("Abkürzung löschen", "Delete abbreviation")) { model.config.removeSearchAlias(alias.id) }
         }
         .padding(.horizontal, DS.Space.s)
         .frame(height: 34)
     }
 
-    // MARK: Rules
+    // MARK: Live's own presets
 
-    private var rulesColumn: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            SectionLabel(text: Loc.t("Deine Regeln", "Your rules"))
-            if model.config.searchRules.isEmpty {
-                Text(Loc.t("Noch keine. Pinne oder blende links einen Treffer aus, dann entsteht eine Regel.",
-                           "None yet. Pin or hide a result on the left to create one."))
-                    .font(DS.Font.caption).foregroundColor(DS.textTertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .dsCard(padding: DS.Space.m)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(model.config.searchRules.enumerated()), id: \.element.id) { i, rule in
-                        if i > 0 { Rectangle().fill(DS.hairline).frame(height: 1) }
-                        ruleRow(rule)
-                    }
-                }
-                .plate(lit: false, radius: DS.Radius.l, filled: true)
-            }
+    private var livePresetsCard: some View {
+        SettingsCard(Loc.t("Live-Presets", "Live Presets"), symbol: "slider.horizontal.3") {
+            SettingsSwitch(Loc.t("Presets zeigen, die mit Live kommen", "Show the presets that come with Live"),
+                           Loc.t("In der Suche stehen sie unter deinen Plugins und Presets, in der Bibliothek ganz unten nach Device sortiert.",
+                                 "The search lists them below your plugins and presets, the Library at the very bottom, sorted by device.")
+                               + (livePresetsStatus.map { "\n" + $0 } ?? ""),
+                           isOn: $model.config.showLivePresets, setting: .livePresets)
         }
+    }
+
+    private var livePresetsStatus: String? {
+        guard model.config.showLivePresets else { return nil }
+        if model.isConnected, (model.scriptVersion.flatMap { Int($0) } ?? 0) < 7 {
+            return Loc.t("Braucht das neue Live-Script: Aktualisier es unter „\(SettingsPage.connection.title)“.",
+                         "Needs the new Live script: update it under “\(SettingsPage.connection.title)”.")
+        }
+        if model.isReadingLivePresets { return Loc.t("Live liest sie gerade ein …", "Live is reading them …") }
+        let count = catalog.items.lazy.filter { $0.source == .livePresets }.count
+        return count == 0 ? nil : Loc.t("\(count) Presets", "\(count) presets")
     }
 
     private func ruleRow(_ rule: SearchRule) -> some View {

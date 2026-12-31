@@ -73,7 +73,7 @@ sealed class IntroWindow : Window
                 : Loc.T("Live → Einstellungen (Strg+,) → Link, Tempo & MIDI → Control Surface: ASMbridge, Input/Output: None.",
                         "Live → Settings (Ctrl+,) → Link, Tempo & MIDI → Control Surface: ASMbridge, Input/Output: None."), null));
         steps.Children.Add(Step(3, model.PanelOpened, Loc.T("Ausprobieren", "Try it"),
-            (model.Config.OpenMenuSettings.Summary(Settings.Keys.Describe) ?? Loc.T("Nichts eingestellt (Tastenkürzel)", "Nothing set (Shortcuts)")) +
+            (model.Config.OpenMenuSettings.Summary(Settings.Keys.Describe) ?? Loc.T("Nichts eingestellt (Einstellungen → Öffnen & Tasten)", "Nothing set (Settings → Open & Shortcuts)")) +
             Loc.T(" in Live (z. B. auf einer Spur). Tippen sucht alle Plugins, 1–9 oder Klick fügt ein.",
                   " in Live (e.g. on a track). Typing searches all plugins, 1–9 or a click inserts."), null));
         var import = Button(Loc.T("Menü importieren …", "Import menu …"));

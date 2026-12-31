@@ -21,7 +21,7 @@ public struct SearchRule: Codable, Equatable, Identifiable, Sendable {
     var isEmpty: Bool { pinned.isEmpty && hidden.isEmpty }
 }
 
-/// A short form for the search: typing `short` also searches for `target` ("c1" → "console 1").
+/// An abbreviation for the search: typing `short` also searches for `target` ("c1" → "console 1").
 public struct SearchAlias: Codable, Equatable, Identifiable, Sendable {
     public var id = UUID()
     /// Normalized: lowercase, single spaces.
@@ -35,9 +35,9 @@ public struct SearchAlias: Codable, Equatable, Identifiable, Sendable {
 }
 
 public enum SearchTuning {
-    /// The search the typed text stands for, when it starts with a short form: the longest matching short form is
-    /// replaced by its target, the rest is kept ("c1 comp" → "console 1 comp"). nil = no short form applies.
-    /// A short form matches as a whole word, or while it is still being typed (the whole search is its start).
+    /// The search the typed text stands for, when it starts with an abbreviation: the longest matching one is
+    /// replaced by its target, the rest is kept ("c1 comp" → "console 1 comp"). nil = none applies.
+    /// An abbreviation matches as a whole word, or while it is still being typed (the whole search is its start).
     public static func expand(_ query: String, aliases: [SearchAlias]) -> String? {
         let q = normalize(query)
         guard !q.isEmpty else { return nil }
@@ -135,7 +135,7 @@ public extension LauncherConfig {
 }
 
 public extension LauncherConfig {
-    /// Adds a short form or changes the target of an existing one.
+    /// Adds an abbreviation or changes the target of an existing one.
     mutating func setSearchAlias(short: String, target: String) {
         let alias = SearchAlias(short: short, target: target)
         guard !alias.short.isEmpty, !alias.target.isEmpty else { return }

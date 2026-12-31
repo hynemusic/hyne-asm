@@ -516,7 +516,7 @@ struct PanelView: View {
         .clipped()
     }
 
-    /// Every page stacked under each other in one list that scrolls (Settings → Customize → "Scroll"): one page tall,
+    /// Every page stacked under each other in one list that scrolls (Settings → Appearance → "Scroll"): one page tall,
     /// the keyboard highlight scrolls into view, a new category / search / folder starts at the top.
     private func scrollingPages(_ rows: [PanelRow]) -> some View {
         let m = viewModel.metrics

@@ -2,81 +2,126 @@ import AppKit
 import SwiftUI
 import HMLauncherCore
 
-/// Left navigation of the settings window, like System Settings: brand, pages, Live status and language.
+/// Left navigation of the settings window, like System Settings: brand, search field, pages, Live status and language.
 struct SettingsSidebar: View {
-    @Binding var page: Int
+    /// The page on screen (LES Import counts as Profiles).
+    let page: SettingsPage
     @ObservedObject var model: AppModel
     let pluginCount: Int
+    let go: (SettingsTarget) -> Void
+    @State private var query = Dev.env("HM_SETTINGS_SEARCH") ?? ""
+    @State private var picked = 0
+    @FocusState private var searching: Bool
+    @State private var keys: Any?
 
-    private struct Item: Identifiable {
-        let id: Int
-        let symbol: String
-        let title: String
-        let subtitle: String
-    }
-
-    private struct Group: Identifiable {
-        let id: String
-        let title: String
-        let items: [Item]
-    }
-
-    /// Pages that open from another page (LES Import from Profiles) light up their parent.
-    private var highlighted: Int { page == 2 ? 3 : page }
-
-    private var groups: [Group] {
-        let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
-        func pick(_ ids: [Int]) -> [Item] { ids.compactMap { byID[$0] } }
-        return [
-            Group(id: "menu", title: Loc.t("Menü", "Menu"), items: pick([0, 3, 5])),
-            Group(id: "setup", title: Loc.t("Einrichtung", "Setup"), items: pick([7, 1, 6, 8])),
-            Group(id: "insights", title: Loc.t("Einblicke", "Insights"), items: pick([4])),
-        ]
-    }
-
-    private var items: [Item] {
-        [
-            Item(id: 0, symbol: "square.grid.2x2", title: Loc.t("Bibliothek", "Library"),
-                 subtitle: Loc.t("Plugins & Kategorien", "Plugins & categories")),
-            Item(id: 3, symbol: "person.2.crop.square.stack", title: Loc.t("Profile", "Profiles"),
-                 subtitle: Loc.t("Menüs wechseln & sichern", "Switch & save menus")),
-            Item(id: 1, symbol: "command", title: Loc.t("Tastenkürzel", "Shortcuts"),
-                 subtitle: Loc.t("Fenster, Suche, Panel", "Windows, search, panel")),
-            Item(id: 7, symbol: "paintpalette", title: Loc.t("Anpassen", "Customize"),
-                 subtitle: Loc.t("Layout, Listen, Farben", "Layout, lists, colours")),
-            Item(id: 6, symbol: "slider.horizontal.3", title: Loc.t("Verhalten", "Behavior"),
-                 subtitle: Loc.t("Einfügen, Geräte", "Inserting, devices")),
-            Item(id: 8, symbol: "square.and.arrow.down", title: Loc.t("Installation", "Install"),
-                 subtitle: Loc.t("Live-Script & Hilfe", "Live script & help")),
-            Item(id: 5, symbol: "text.magnifyingglass", title: Loc.t("Suche formen", "Shape Search"),
-                 subtitle: Loc.t("Anpinnen & ausblenden", "Pin & hide results")),
-            Item(id: 4, symbol: "chart.bar.xaxis", title: Loc.t("Statistik", "Stats"),
-                 subtitle: Loc.t("Was du am meisten nutzt", "What you use most")),
-        ]
-    }
+    private var results: [SettingInfo] { SettingsSearch.results(query) }
+    private var isSearching: Bool { query.contains { !$0.isWhitespace } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             brand
                 .padding(.top, 44) // room for the window's traffic lights
                 .padding(.horizontal, DS.Space.l)
-                .padding(.bottom, Palette.current.logoColors.isEmpty ? DS.Space.xl : DS.Space.m)
+                .padding(.bottom, DS.Space.m)
             if !Palette.current.logoColors.isEmpty {
-                LogoStripe(height: 3).padding(.horizontal, DS.Space.l).padding(.bottom, DS.Space.l)
+                LogoStripe(height: 3).padding(.horizontal, DS.Space.l).padding(.bottom, DS.Space.m)
             }
-            VStack(alignment: .leading, spacing: DS.Space.l) {
-                ForEach(groups) { group in
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(group.items) { item in navRow(item) }
+            SearchField(placeholder: Loc.t("Einstellungen suchen", "Search settings"), text: $query)
+                .focused($searching)
+                .padding(.horizontal, DS.Space.m)
+                .padding(.bottom, DS.Space.m)
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Space.m) {
+                    if isSearching { resultList } else {
+                        ForEach(SettingsGroup.allCases, id: \.self) { group in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(group.title.localizedUppercase).font(DS.Font.sectionLabel).kerning(0.5).foregroundColor(DS.textTertiary)
+                                    .padding(.horizontal, DS.Space.s).padding(.bottom, 2)
+                                    .accessibilityAddTraits(.isHeader)
+                                ForEach(group.pages, id: \.self) { navRow($0) }
+                            }
+                        }
                     }
                 }
+                .padding(.horizontal, DS.Space.s)
             }
-            .padding(.horizontal, DS.Space.s)
-            Spacer()
             footer
                 .padding(DS.Space.l)
         }
         .background(DS.sidebar)
+        .onChange(of: query) { _ in picked = 0 }
+        .onAppear {
+            guard keys == nil else { return }
+            keys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { searchKey($0) }
+        }
+        .onDisappear {
+            if let keys { NSEvent.removeMonitor(keys) }
+            keys = nil
+        }
+    }
+
+    // MARK: Search
+
+    /// Arrows pick a result, Enter opens it, Esc clears the field.
+    private func searchKey(_ event: NSEvent) -> NSEvent? {
+        guard searching, isSearching, event.window == NSApp.keyWindow else { return event }
+        switch event.keyCode {
+        case 125: picked = min(picked + 1, max(results.count - 1, 0))
+        case 126: picked = max(picked - 1, 0)
+        case 36, 76: if results.indices.contains(picked) { open(results[picked]) }
+        case 53: query = ""
+        default: return event
+        }
+        return nil
+    }
+
+    private func open(_ info: SettingInfo) {
+        query = ""
+        searching = false
+        go(.setting(info.id))
+    }
+
+    @ViewBuilder private var resultList: some View {
+        let results = results
+        if results.isEmpty {
+            Text(Loc.t("Keine Einstellung gefunden", "No setting found"))
+                .font(DS.Font.secondary).foregroundColor(DS.textTertiary)
+                .frame(maxWidth: .infinity).padding(.top, DS.Space.l)
+        } else {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(results.enumerated()), id: \.element.id) { i, info in
+                    Button { open(info) } label: {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(info.title).font(DS.Font.bodyStrong).foregroundColor(i == picked ? DS.textPrimary : DS.textSecondary)
+                                .lineLimit(2).multilineTextAlignment(.leading)
+                            Text(info.page?.title ?? Loc.t("Unten in dieser Leiste", "At the bottom of this bar"))
+                                .font(DS.Font.caption).foregroundColor(DS.textTertiary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, DS.Space.s).padding(.vertical, 6)
+                        .plate(lit: i == picked, radius: DS.Radius.m)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(i == picked ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    // MARK: Pages
+
+    private func symbol(_ page: SettingsPage) -> String {
+        switch page {
+        case .library: return "square.grid.2x2"
+        case .profiles: return "person.2.crop.square.stack"
+        case .appearance: return "paintpalette"
+        case .open: return "command"
+        case .insert: return "macwindow.badge.plus"
+        case .search: return "text.magnifyingglass"
+        case .stats: return "chart.bar.xaxis"
+        case .connection: return "link"
+        }
     }
 
     private var brand: some View {
@@ -92,11 +137,11 @@ struct SettingsSidebar: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func navRow(_ item: Item) -> some View {
-        let selected = highlighted == item.id
-        return Button { page = item.id } label: {
+    private func navRow(_ item: SettingsPage) -> some View {
+        let selected = page == item
+        return Button { go(.page(item)) } label: {
             HStack(spacing: 10) {
-                Image(systemName: item.symbol)
+                Image(systemName: symbol(item))
                     .font(.themed(13, .medium))
                     // Lit like a pad's icon: accent with a glow on the open page.
                     .foregroundColor(selected ? .accent : DS.textSecondary)
@@ -105,9 +150,13 @@ struct SettingsSidebar: View {
                     .background(RoundedRectangle(cornerRadius: DS.Radius.s).fill(DS.raised))
                 Text(item.title).font(DS.Font.bodyStrong).foregroundColor(selected ? DS.textPrimary : DS.textSecondary)
                 Spacer(minLength: 0)
+                if item == .connection, model.connectionNeedsYou {
+                    Circle().fill(DS.warning).frame(width: 7, height: 7)
+                        .accessibilityLabel(Loc.t("Hier fehlt noch etwas", "Something is missing here"))
+                }
             }
             .padding(.horizontal, DS.Space.s)
-            .padding(.vertical, 6)
+            .padding(.vertical, 5)
             .plate(lit: selected, radius: DS.Radius.m)
             .contentShape(Rectangle())
         }
@@ -117,9 +166,8 @@ struct SettingsSidebar: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
-            Button { page = 8 } label: { status }.buttonStyle(.plain)
-                .tooltip(Loc.t("Installation und Hilfe", "Install and help"))
-            ThemeButton(theme: $model.config.theme)
+            Button { go(.page(.connection)) } label: { status }.buttonStyle(.plain)
+                .tooltip(Loc.t("Verbindung und Hilfe", "Connection and help"))
             Picker(selection: $model.config.language) {
                 Text(Loc.t("Automatisch", "Automatic")).tag(Language?.none)
                 Text("Deutsch").tag(Language?.some(.de))
@@ -129,6 +177,7 @@ struct SettingsSidebar: View {
             }
             .controlSize(.small)
             .tooltip(Loc.t("Sprache", "Language"))
+            .setting(.language)
             if let version = Self.version {
                 Text("Version \(version)")
                     .font(DS.Font.caption).foregroundColor(DS.textTertiary)
@@ -161,59 +210,6 @@ struct SettingsSidebar: View {
 
     /// Nil when the app runs outside its bundle (development).
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-}
-
-/// Sidebar button showing the current theme; opens previews of all themes.
-struct ThemeButton: View {
-    @Binding var theme: AppTheme
-    @State private var open = false
-
-    var body: some View {
-        Button { open = true } label: {
-            HStack(spacing: 8) {
-                ThemeSwatch(palette: Palette.make(theme)).frame(width: 30, height: 20)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(Loc.t("Design", "Theme")).font(DS.Font.caption).foregroundColor(DS.textTertiary)
-                    Text(theme.title).font(DS.Font.caption.weight(.semibold)).foregroundColor(DS.textPrimary)
-                }
-                Spacer()
-                Image(systemName: "chevron.up.chevron.down").font(.themed(9, .semibold)).foregroundColor(DS.textTertiary)
-            }
-            .padding(6)
-            .background(RoundedRectangle(cornerRadius: DS.Radius.m).fill(DS.raised))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .tooltip(Loc.t("Design wählen", "Choose theme"))
-        .popover(isPresented: $open, arrowEdge: .trailing) {
-            VStack(alignment: .leading, spacing: DS.Space.m) {
-                Text(Loc.t("Design wählen", "Choose a theme")).font(DS.Font.columnTitle).foregroundColor(DS.textPrimary)
-                ForEach(AppTheme.allCases, id: \.self) { t in
-                    Button { theme = t; open = false } label: { card(t) }.buttonStyle(.plain)
-                }
-            }
-            .padding(DS.Space.l)
-            .frame(width: 300)
-        }
-    }
-
-    private func card(_ t: AppTheme) -> some View {
-        let p = Palette.make(t)
-        let chosen = t == theme
-        return HStack(spacing: DS.Space.m) {
-            ThemeSwatch(palette: p).frame(width: 74, height: 46)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(t.title).font(.system(size: 13, weight: .semibold, design: p.displayDesign)).foregroundColor(DS.textPrimary)
-                Text(t.subtitle).font(DS.Font.caption).foregroundColor(DS.textTertiary)
-            }
-            Spacer()
-            if chosen { Image(systemName: "checkmark.circle.fill").foregroundColor(.brandBlue) }
-        }
-        .padding(DS.Space.s)
-        .plate(lit: chosen, radius: DS.Radius.m, filled: true)
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.m).stroke(chosen ? Color.brandBlue.opacity(0.6) : DS.hairline))
-        .contentShape(Rectangle())
-    }
 }
 
 /// A tiny picture of a theme: its panel with two rows, a highlighted one and the accents.

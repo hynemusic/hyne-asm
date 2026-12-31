@@ -123,6 +123,14 @@ public class InsertStyleTests
     }
 
     [Fact]
+    public void Styled_plugin_that_is_gone_still_has_a_readable_name()
+    {
+        var (c, _, _) = Menu();
+        c.SetInsertStyle(Closed, new[] { "plugins|massive x" });
+        Assert.Equal(new[] { "Massive X" }, c.StyledItems(Index).Select(i => i.Title));
+    }
+
+    [Fact]
     public void Damaged_tick_is_no_tick()
     {
         var (c, _, folder) = Menu();

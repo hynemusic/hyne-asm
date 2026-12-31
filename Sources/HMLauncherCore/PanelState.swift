@@ -118,12 +118,12 @@ public struct PanelState {
             guard !filter.isEmpty else { return folderRows(openFolderID) }
             candidates = (entries.first { $0.id == openFolderID }?.children ?? []).map(row)
         } else {
-            candidates = filter.isEmpty ? entries.map { placed(row($0), in: nil) }
+            candidates = filter.isEmpty ? placed(entries, in: nil)
                 : entries.flatMap { e in e.isFolder ? [row(e)] + (e.children ?? []).map(row) : [row(e)] }
         }
         guard !filter.isEmpty else { return candidates }
         candidates.removeAll(where: \.isSeparator)
-        // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
+        // An abbreviation ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
         guard let expanded = SearchTuning.expand(filter, aliases: config.searchAliases) else {
             return searchRows(filter, candidates: candidates)
         }
@@ -167,14 +167,14 @@ public struct PanelState {
     /// The plugins of a folder in the current category, for the side list that opens on hover.
     public func folderRows(_ folderID: UUID) -> [PanelRow] {
         guard let folder = categoryEntries.first(where: { $0.id == folderID }) else { return [] }
-        return (folder.children ?? []).map { placed(row($0), in: folder) }
+        return placed(folder.children ?? [], in: folder)
     }
 
-    /// The row with the ticks of the place it is picked from. Search hits don't get them: they come from the search.
-    private func placed(_ row: PanelRow, in folder: Entry?) -> PanelRow {
-        var row = row
-        row.placeStyle = InsertStyle().union(category?.insertStyle).union(folder?.insertStyle)
-        return row
+    /// Rows with the ticks of the place they are picked from. Search hits don't get them: they come from the search.
+    private func placed(_ entries: [Entry], in folder: Entry?) -> [PanelRow] {
+        let style = InsertStyle().union(category?.insertStyle).union(folder?.insertStyle)
+        guard !style.isEmpty else { return entries.map(row) }
+        return entries.map { var row = row($0); row.placeStyle = style; return row }
     }
 
     public var openFolderName: String? {

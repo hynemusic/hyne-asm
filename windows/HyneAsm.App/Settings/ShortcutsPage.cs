@@ -104,8 +104,8 @@ static class Keys
     }
 }
 
-/// <summary>Page "Shortcuts" (like the Mac's): plugin shortcuts, plugin windows, quick search, profiles, the keys in the
-/// panel; each with key caps (× removes, + adds), a warning when Live or Windows already uses a combination,
+/// <summary>Page "Open &amp; Shortcuts" (like the Mac's): what opens the menu, quick search and projects, next profile, plugin
+/// shortcuts, the keys in the panel; each with key caps (× removes, + adds), a warning when Live or Windows already uses a combination,
 /// "Restore Defaults", and the overview of Live's and Windows' shortcuts.</summary>
 sealed class ShortcutsPage : Page
 {
@@ -117,16 +117,16 @@ sealed class ShortcutsPage : Page
         var s = c.Shortcuts;
         var d = WindowsDefaults.Shortcuts;
         var panel = new StackPanel();
-        panel.Children.Add(UI.PageHeader(Loc.T("Tastenkürzel", "Shortcuts"),
-            Loc.T("Klick auf ein Kürzel und drück die neue Kombination. Alle Kürzel wirken nur, solange Live vorne ist.",
-                  "Click a shortcut and press the new combination. All shortcuts only work while Live is in front."),
-            UI.Button(Loc.T("Ableton- & Windows-Kürzel", "Ableton & Windows Shortcuts"), () => new ShortcutOverview(Model) { Owner = Window }.ShowDialog(), "")));
+        panel.Children.Add(UI.PageHeader(SettingsPage.Open.Title(),
+            Loc.T("Womit Menü und Suche in Live aufgehen. Klick auf ein Kürzel und drück die neue Kombination. Alles wirkt nur, wenn Live vorne ist.",
+                  "What opens the menu and the search in Live. Click a shortcut and press the new combination. Everything only works while Live is in front."),
+            UI.Button(Loc.T("Ableton- & Windows-Kürzel", "Ableton & Windows Shortcuts"), () => new ShortcutOverview(Model) { Owner = Window }.ShowDialog(), "\uE765").Setting(SettingID.KnownShortcuts)));
 
         // Opening the menu
         var open = c.OpenMenuSettings;
         panel.Children.Add(UI.GroupHeader("\uE962", Loc.T("Menü öffnen", "Open the Menu"),
             Loc.T("Womit dein Menü in Live aufgeht. Klick und Taste gehen auch zusammen.", "What opens your menu in Live. You can use a click and a key together."),
-            UI.Link(Loc.T("Standard wiederherstellen", "Restore Defaults"), () => { c.OpenMenu = null; Changed(); }, accent: false)));
+            RestoreLink(() => c.OpenMenu = null)));
         Border? choose = null;
         choose = UI.Button(open.Click.Label() + "  ▾", () => UI.Menu(choose!, Enum.GetValues<MenuClick>().Select(k =>
             new UI.MenuItem(k.Label(), () => { c.OpenMenuSettings = c.OpenMenuSettings with { Click = k }; Changed(); }, Checked: k == open.Click)).ToList(), atMouse: false));
@@ -138,101 +138,46 @@ sealed class ShortcutsPage : Page
             _ => null,
         };
         panel.Children.Add(UI.Card(
-            UI.Row(Loc.T("Mausklick", "Mouse click"), openHint, choose),
-            Line(Loc.T("Taste (öffnet an der Maus)", "Key (opens at the pointer)"), open.Keys, l => c.OpenMenuSettings = c.OpenMenuSettings with { Keys = l }, max: 2)));
+            UI.Row(Loc.T("Mausklick", "Mouse click"), openHint, choose).Setting(SettingID.OpenClick),
+            Line(Loc.T("Taste (öffnet an der Maus)", "Key (opens at the pointer)"), open.Keys, l => c.OpenMenuSettings = c.OpenMenuSettings with { Keys = l }, max: 2).Setting(SettingID.OpenKey)));
+
+        // Quick search and projects
+        panel.Children.Add(UI.GroupHeader("\uE721", Loc.T("Suche", "Search"),
+            Loc.T("Öffnet das Suchfenster in der Bildschirmmitte. Windows nutzt Win+Leertaste zum Umschalten der Eingabesprache.",
+                  "Opens the search window in the middle of the screen. Windows uses Win+Space for switching input languages."),
+            RestoreLink(() => { s.QuickSearch = d.QuickSearch.ToList(); c.ProjectSettings = c.ProjectSettings with { Keys = new() }; })));
+        panel.Children.Add(UI.Card(
+            Line(Loc.T("Schnellsuche öffnen", "Open quick search"), s.QuickSearch, l => s.QuickSearch = l).Setting(SettingID.QuickSearchKey),
+            Line(Loc.T("Projekte durchsuchen", "Search projects"), c.ProjectSettings.Keys, l => c.ProjectSettings = c.ProjectSettings with { Keys = l },
+                detail: Loc.T($"Öffnet die Schnellsuche direkt bei deinen Live-Sets. Die Ordner stellst du unter „{SettingsPage.Search.Title()}“ ein.",
+                              $"Opens the quick search right in your Live sets. You choose the folders under “{SettingsPage.Search.Title()}”.")).Setting(SettingID.ProjectsKey)));
+
+        // Profiles
+        panel.Children.Add(UI.GroupHeader("\uE716", Loc.T("Profile", "Profiles"), Loc.T("Wechselt zum nächsten Profil (eigenes Menü). Standardmäßig aus.", "Switches to the next profile (its own menu). Off by default."),
+            RestoreLink(() => s.NextProfile = new())));
+        panel.Children.Add(UI.Card(Line(Loc.T("Nächstes Profil", "Next profile"), s.NextProfile, l => s.NextProfile = l).Setting(SettingID.NextProfileKey)));
 
         // Plugin shortcuts
         panel.Children.Add(UI.GroupHeader("", Loc.T("Plugin-Kürzel", "Plugin Shortcuts"),
             Loc.T("Fügt ein Plugin, Rack oder Preset direkt in die ausgewählte Spur ein, ganz ohne Panel. Kürzel brauchen Strg, Alt oder Win.",
                   "Inserts a plugin, rack or preset straight into the selected track, no panel needed. Shortcuts need Ctrl, Alt or Win."),
             UI.Link(Loc.T("Kürzel hinzufügen …", "Add Shortcut …"), AddPluginShortcut, accent: false)));
-        if (c.ItemShortcuts.Count == 0)
-            panel.Children.Add(UI.Card(UI.Row(Loc.T("Noch keine. Klick oben auf „Kürzel hinzufügen …“ oder rechtsklick ein Plugin in der Bibliothek → „Tastenkürzel …“.",
-                                                    "None yet. Click “Add Shortcut …” above, or right-click a plugin in the Library and choose “Shortcut …”."), null, null)));
-        else
-            panel.Children.Add(UI.Card(c.ItemShortcuts.ToList().Select(sc =>
+        panel.Children.Add((c.ItemShortcuts.Count == 0
+            ? UI.Card(UI.Row(Loc.T("Noch keine", "None yet"), Loc.T("Klick oben auf „Kürzel hinzufügen …“ oder rechtsklick ein Plugin in der Bibliothek → „Tastenkürzel …“.",
+                                                                    "Click “Add Shortcut …” above, or right-click a plugin in the Library and choose “Shortcut …”."), null))
+            : UI.Card(c.ItemShortcuts.ToList().Select(sc =>
             {
                 var item = new PluginItem(sc.Uri, sc.Name, sc.Source, sc.Path);
-                return Line(sc.Name, new List<KeyCombo> { sc.Combo }, list => c.SetItemShortcut(list.FirstOrDefault(), item), max: 1, detail: PluginGrouping.FormatLabel(item));
-            }).ToArray()));
-
-        // Plugin windows
-        panel.Children.Add(UI.GroupHeader("", Loc.T("Plugin-Fenster", "Plugin Windows"), Loc.T("Kürzel brauchen Strg, Alt oder Win.", "Shortcuts need Ctrl, Alt or Win."),
-            UI.Link(Loc.T("Standard wiederherstellen", "Restore Defaults"), () =>
-            {
-                s.CloseFocused = d.CloseFocused; s.CloseAll = d.CloseAll.ToList();
-                c.PluginWindowSettings = c.PluginWindowSettings with { OpenAll = new() };
-                Changed();
-            }, accent: false)));
-        var openAll = new StackPanel();
-        openAll.Children.Add(Line(Loc.T("Alle Plugin-Fenster der Spur öffnen", "Open all plugin windows of the track"), c.PluginWindowSettings.OpenAll,
-            l => c.PluginWindowSettings = c.PluginWindowSettings with { OpenAll = l }, max: 2));
-        var openAllNote = UI.Caption(Loc.T("Öffnet alle Plugins der ausgewählten Spur, auch die in Racks. Sind schon alle offen, schließt dasselbe Kürzel sie wieder.",
-            "Opens every plugin on the selected track, racks included. If they're all open already, the same shortcut closes them."));
-        openAllNote.Margin = new Thickness(0, 0, 0, 12);
-        openAll.Children.Add(openAllNote);
-        panel.Children.Add(UI.Card(
-            openAll,
-            Line(Loc.T("Fokussiertes Plugin-Fenster schließen", "Close focused plugin window"), s.CloseFocused is { } f ? new List<KeyCombo> { f } : new(), l => s.CloseFocused = l.FirstOrDefault(), max: 1),
-            Line(Loc.T("Alle Plugin-Fenster schließen", "Close all plugin windows"), s.CloseAll, l => s.CloseAll = l)));
-
-        // Quick search
-        panel.Children.Add(UI.GroupHeader("", Loc.T("Schnellsuche", "Quick Search"),
-            Loc.T("Öffnet das Suchfenster in der Bildschirmmitte. Windows nutzt Win+Leertaste zum Umschalten der Eingabesprache.",
-                  "Opens the search window in the middle of the screen. Windows uses Win+Space for switching input languages."),
-            UI.Link(Loc.T("Standard wiederherstellen", "Restore Defaults"), () => { s.QuickSearch = d.QuickSearch.ToList(); Changed(); }, accent: false)));
-        panel.Children.Add(UI.Card(Line(Loc.T("Schnellsuche öffnen", "Open quick search"), s.QuickSearch, l => s.QuickSearch = l)));
-
-        // Profiles
-        panel.Children.Add(UI.GroupHeader("", Loc.T("Profile", "Profiles"), Loc.T("Wechselt zum nächsten Profil (sein eigenes Menü). Standardmäßig aus.", "Switches to the next profile (its own menu). Off by default."),
-            UI.Link(Loc.T("Standard wiederherstellen", "Restore Defaults"), () => { s.NextProfile = new(); Changed(); }, accent: false)));
-        panel.Children.Add(UI.Card(Line(Loc.T("Nächstes Profil", "Next profile"), s.NextProfile, l => s.NextProfile = l)));
+                return (UIElement)Line(sc.Name, new List<KeyCombo> { sc.Combo }, list => c.SetItemShortcut(list.FirstOrDefault(), item), max: 1, detail: PluginGrouping.FormatLabel(item));
+            }).ToArray())).Setting(SettingID.PluginShortcuts));
 
         // In the panel
         panel.Children.Add(UI.GroupHeader("", Loc.T("Im Panel", "In the Panel"),
             Loc.T("Immer an: 1–9 fügen das Pad ein, Tippen sucht, ⌫ löscht in der Suche, Strg+A markiert alles, ⇧ hält das Panel offen.",
                   "Always on: 1–9 insert that pad, typing searches, ⌫ deletes in the search, Ctrl+A selects all, Shift keeps the panel open."),
-            UI.Link(Loc.T("Standard wiederherstellen", "Restore Defaults"), () => { c.PanelKeys = PanelKeyBindings.Default; Changed(); }, accent: false)));
-        panel.Children.Add(UI.Card(Enum.GetValues<PanelKeyAction>().Select(a => Line(a.Label(), c.PanelKeys[a], l => c.PanelKeys[a] = l, conflicts: false)).ToArray()));
+            RestoreLink(() => c.PanelKeys = PanelKeyBindings.Default)));
+        panel.Children.Add(UI.Card(Enum.GetValues<PanelKeyAction>().Select(a => Line(a.Label(), c.PanelKeys[a], l => c.PanelKeys[a] = l, conflicts: false)).ToArray<UIElement>()).Setting(SettingID.PanelKeys));
         return UI.PageColumn(panel);
-    }
-
-    /// <summary>A shortcut row: label (with ⚠ when Live or Windows uses a combo), key caps with ×, then +.</summary>
-    UIElement Line(string title, List<KeyCombo> combos, Action<List<KeyCombo>> save, int max = 8, string? detail = null, bool conflicts = true)
-    {
-        void Save(List<KeyCombo> list) { save(list); Changed(); }
-        var caps = new StackPanel { Orientation = Orientation.Horizontal };
-        if (combos.Count == 0) { var off = UI.Text(Loc.T("aus", "off"), 13, Theme.TextTertiary); off.Margin = new Thickness(0, 0, 10, 0); caps.Children.Add(off); }
-        for (var i = 0; i < combos.Count; i++)
-        {
-            var index = i;
-            caps.Children.Add(Keys.Cap(combos[i], v => { var l = combos.ToList(); l[index] = v; Save(l); }));
-            var x = UI.IconButton("", () => { var l = combos.ToList(); l.RemoveAt(index); Save(l); }, Loc.T("Entfernen", "Remove"), Theme.TextTertiary);
-            x.Padding = new Thickness(7, 4, 9, 4);
-            caps.Children.Add(x);
-        }
-        if (combos.Count < max) caps.Children.Add(Keys.Cap(null, v => Save(max == 1 ? new List<KeyCombo> { v } : combos.Append(v).ToList())));
-        var label = new StackPanel { Orientation = Orientation.Horizontal };
-        label.Children.Add(UI.Text(title, 14.5, weight: FontWeights.Medium));
-        var warnings = conflicts ? combos.Select(Keys.ConflictText).Where(t => t != null).ToList() : new();
-        if (warnings.Count > 0)
-        {
-            var warn = UI.Icon("", 13, Theme.B(Color.FromRgb(0xF5, 0xC0, 0x4A)));
-            warn.Margin = new Thickness(10, 0, 0, 0);
-            warn.ToolTip = string.Join("\n", warnings);
-            label.Children.Add(warn);
-        }
-        var grid = new Grid { MinHeight = 60 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        left.Children.Add(label);
-        if (detail != null) left.Children.Add(UI.Text(detail, 12, Theme.TextTertiary));
-        grid.Children.Add(left);
-        Grid.SetColumn(caps, 1);
-        caps.VerticalAlignment = VerticalAlignment.Center;
-        grid.Children.Add(caps);
-        return grid;
     }
 
     /// <summary>Pick a plugin by name, then record its shortcut.</summary>

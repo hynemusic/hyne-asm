@@ -51,11 +51,12 @@ sealed class StatsPage : Page
         var counts = Model.Usage.Counts;
         var summary = UsageStats.Summarize(counts, Model.Catalog.Items, Model.Config);
         var panel = new StackPanel();
-        panel.Children.Add(UI.PageHeader(Loc.T("Statistik", "Stats"),
+        panel.Children.Add(UI.PageHeader(SettingsPage.Stats.Title(),
             Loc.T("Was du am meisten einfügst. Diese Zahlen bestimmen auch die Reihenfolge deiner Suchergebnisse.", "What you insert most. These numbers also rank your search results."),
+            new StackPanel { Orientation = Orientation.Horizontal, Children = {
             UI.Button(Loc.T("Importieren …", "Import …"), Import, ""),
             UI.Button(Loc.T("Exportieren …", "Export …"), Export, ""),
-            UI.Button(Loc.T("Zurücksetzen …", "Reset …"), Reset, "")));
+            UI.Button(Loc.T("Zurücksetzen …", "Reset …"), Reset, "") } }.Setting(SettingID.UsageNumbers)));
         if (Model.Usage.IsReadOnly)
             panel.Children.Add(UI.Caption(Loc.T("usage.json konnte nicht gelesen werden (gesperrt?) – Zählungen werden gerade nicht gespeichert.", "usage.json couldn't be read (locked?) – counts aren't being saved right now.")));
 
@@ -92,6 +93,7 @@ sealed class StatsPage : Page
         if (summary.Stats.Count == 0)
         {
             panel.Children.Add(UI.Card(UI.Row(Loc.T("Noch nichts eingefügt", "Nothing inserted yet"), Loc.T("Füg etwas über das Panel oder die Schnellsuche ein.", "Insert something from the panel or the quick search."), null)));
+            AddRarelyUsed(panel, counts);
             return UI.PageColumn(panel);
         }
 
@@ -155,22 +157,30 @@ sealed class StatsPage : Page
         rank = 0;
         panel.Children.Add(UI.Card(summary.Stats.Select(s => AllRow(s, ++rank, max, summary.Total)).ToArray()));
 
-        if (Model.Config.ShowRarelyUsed)
-        {
-            var rare = RarelyUsed.Entries(Model.Config, Model.SearchIndex, counts);
-            if (rare.Count > 0)
-            {
-                panel.Children.Add(UI.GroupHeader("", Loc.T("Kaum genutzt", "Rarely used"), Loc.T("Panel-Einträge, die du fast nie einfügst. Aufräumen oder behalten.", "Panel entries you hardly ever insert. Tidy up or keep them.")));
-                panel.Children.Add(UI.Card(rare.Take(30).Select(r =>
-                {
-                    var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-                    buttons.Children.Add(UI.SmallButton(Loc.T("Behalten", "Keep"), () => { Model.Config.KeepEntry(r.Entry.Id); Changed(); }));
-                    buttons.Children.Add(UI.IconButton("", () => { Model.Config.RemoveEntry(r.Entry.Id, r.CategoryID); Changed(); }, Loc.T("Aus dem Menü entfernen", "Remove from the menu")));
-                    return (UIElement)UI.Row(r.Entry.Title, r.Place + " · " + Loc.T($"{r.Count}× eingefügt", $"inserted {r.Count}×"), buttons, UI.IconTile(IconGlyphs.Glyph(r.Entry.IconID), Theme.TextSecondary));
-                }).ToArray()));
-            }
-        }
+        AddRarelyUsed(panel, counts);
         return UI.PageColumn(panel);
+    }
+
+    /// <summary>The switch, and under it the panel entries that are hardly ever inserted.</summary>
+    void AddRarelyUsed(StackPanel panel, IReadOnlyDictionary<string, int> counts)
+    {
+        var c = Model.Config;
+        var rows = new List<UIElement>
+        {
+            UI.Row(Loc.T("Kaum genutzte Einträge zeigen", "Show rarely used entries"),
+                Loc.T("Listet Panel-Einträge, die du fast nie einfügst, damit du aufräumen kannst.", "Lists panel entries you hardly ever insert, so you can tidy up."),
+                UI.Toggle(c.ShowRarelyUsed, v => { c.ShowRarelyUsed = v; Changed(); })).Setting(SettingID.RarelyUsed),
+        };
+        if (c.ShowRarelyUsed)
+            rows.AddRange(RarelyUsed.Entries(c, Model.SearchIndex, counts).Take(30).Select(r =>
+            {
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+                buttons.Children.Add(UI.SmallButton(Loc.T("Behalten", "Keep"), () => { c.KeepEntry(r.Entry.Id); Changed(); }));
+                buttons.Children.Add(UI.IconButton("\uE74D", () => { c.RemoveEntry(r.Entry.Id, r.CategoryID); Changed(); }, Loc.T("Aus dem Menü entfernen", "Remove from the menu")));
+                return (UIElement)UI.Row(r.Entry.Title, r.Place + " · " + Loc.T($"{r.Count}× eingefügt", $"inserted {r.Count}×"), buttons, UI.IconTile(IconGlyphs.Glyph(r.Entry.IconID), Theme.TextSecondary));
+            }));
+        panel.Children.Add(UI.GroupHeader("\uE7BA", Loc.T("Kaum genutzt", "Rarely used")));
+        panel.Children.Add(UI.Card(rows.ToArray()));
     }
 
     static UIElement Legend(UsageSummary summary, bool withNumbers)

@@ -72,7 +72,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             profilesItem.submenu?.addItem(i)
         }
         if !model.hasPermission {
-            statusLine.title = Loc.t("Klicks in Live nicht erlaubt: Einstellungen → Installation", "Clicks in Live not allowed: Settings → Install")
+            statusLine.title = Loc.t("Klicks in Live nicht erlaubt: Einstellungen → Verbindung", "Clicks in Live not allowed: Settings → Connection")
         } else if model.isConnected {
             statusLine.title = Loc.t("Verbunden mit Live", "Connected to Live") + " \(model.liveVersion ?? "") · \(model.catalog.items.count) Plugins"
         } else {

@@ -220,7 +220,7 @@ static class ColorWheel
     }
 }
 
-/// <summary>The colour submenu of entries, folders and categories: the menu's colours (Settings → Customize) and
+/// <summary>The colour submenu of entries, folders and categories: the menu's colours (Settings → Appearance) and
 /// "New colour …" (colour picker; the colour joins the menu and is used).</summary>
 static class ColorChoices
 {

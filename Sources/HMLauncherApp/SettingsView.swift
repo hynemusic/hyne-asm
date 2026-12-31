@@ -62,27 +62,35 @@ struct SettingsView: View {
     }
     private var category: HMLauncherCore.Category? { model.config.categories.first { $0.id == categoryID } }
 
-    @State private var page = Int(Dev.env("HM_SETTINGS_PAGE") ?? "") ?? 0
+    @State private var page = SettingsPage(rawValue: Dev.env("HM_SETTINGS_PAGE") ?? "") ?? .library
+    /// LES Import opens from Profiles and takes its place.
+    @State private var showsLESImport = Dev.env("HM_SETTINGS_PAGE") == "lesImport"
+    @State private var deletingCategory: HMLauncherCore.Category?
+    @ObservedObject private var focus = SettingsFocus.shared
     /// Lives here so the import preview survives switching pages.
     @StateObject private var importer = LESImportModel()
 
     var body: some View {
         HStack(spacing: 0) {
-            SettingsSidebar(page: $page, model: model, pluginCount: catalog.items.count)
+            SettingsSidebar(page: page, model: model, pluginCount: catalog.items.count, go: go)
                 .frame(width: 232)
                 .hairline(.trailing)
                 .id(Palette.theme) // a new theme redraws everything (colours are read while drawing)
             Group {
                 switch page {
-                case 0: pluginsPage
-                case 2: LESImportPage(model: model, catalog: catalog, importer: importer, onDone: { page = 0 }, onBack: { page = 3 })
-                case 3: VersionsPage(model: model, onOpenLESImport: { page = 2 })
-                case 4: StatsPage(model: model, catalog: catalog)
-                case 5: SearchTuningPage(model: model, catalog: catalog)
-                case 6: BehaviorPage(model: model, catalog: catalog, server: model.streamDeck)
-                case 7: CustomizePage(model: model)
-                case 8: InstallPage(model: model)
-                default: ShortcutsPage(model: model, catalog: catalog, request: $shortcutRequest)
+                case .library: pluginsPage
+                case .profiles:
+                    if showsLESImport {
+                        LESImportPage(model: model, catalog: catalog, importer: importer, onDone: { go(.page(.library)) }, onBack: { go(.page(.profiles)) })
+                    } else {
+                        VersionsPage(model: model, onOpenLESImport: { go(.lesImport) })
+                    }
+                case .appearance: AppearancePage(model: model)
+                case .open: ShortcutsPage(model: model, catalog: catalog, request: $shortcutRequest)
+                case .insert: InsertPage(model: model, onEditChain: editChain)
+                case .search: SearchPage(model: model, catalog: catalog)
+                case .stats: StatsPage(model: model, catalog: catalog)
+                case .connection: ConnectionPage(model: model, server: model.streamDeck, itemCount: catalog.items.count)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -95,15 +103,52 @@ struct SettingsView: View {
         .themedColorScheme()
         .foregroundColor(DS.textPrimary)
         .environment(\.locale, Loc.locale) // "1,455" in English even on a German Mac
-        .onReceive(model.$settingsPageRequest) { request in
+        .onReceive(model.$settingsRequest) { request in
             guard let request else { return }
-            page = request
-            DispatchQueue.main.async { model.settingsPageRequest = nil }
+            go(request)
+            DispatchQueue.main.async { model.settingsRequest = nil }
+        }
+        .onAppear { if let id = Dev.env("HM_SETTINGS_SETTING").flatMap(SettingID.init) { go(.setting(id)) } } // developer aid
+    }
+
+    private func go(_ target: SettingsTarget) {
+        focus.hint = nil
+        switch target {
+        case .page(let page): self.page = page; showsLESImport = false
+        case .lesImport: page = .profiles; showsLESImport = true
+        case .setting(let id):
+            let info = SettingsSearch.all.first { $0.id == id }
+            if let page = info?.page { self.page = page; showsLESImport = false }
+            if info?.rightClickHint != nil { focus.hint = info } else { focus.light(id) }
         }
     }
 
+    private func editChain(_ id: UUID, in category: UUID) {
+        selectedCategory = category
+        go(.page(.library))
+        chainEditor = ChainEditTarget(entryID: id)
+    }
+
     private var pluginsPage: some View {
-        libraryColumns
+        VStack(spacing: 0) {
+            if let info = focus.hint, let hint = info.rightClickHint {
+                HStack(spacing: DS.Space.s) {
+                    NoticeBox(title: info.title, text: hint, icon: "cursorarrow.click.2")
+                    IconButton(symbol: "xmark", help: Loc.t("Schließen", "Close")) { focus.hint = nil }
+                }
+                .padding(.horizontal, DS.Space.m).padding(.top, DS.Space.xl).padding(.bottom, DS.Space.s)
+                .background(DS.surface)
+            }
+            libraryColumns
+        }
+            .confirmationDialog(Loc.t("„\(deletingCategory?.name ?? "")“ löschen?", "Delete “\(deletingCategory?.name ?? "")”?"),
+                                isPresented: Binding(get: { deletingCategory != nil }, set: { if !$0 { deletingCategory = nil } })) {
+                Button(Loc.t("Löschen", "Delete"), role: .destructive) { if let c = deletingCategory { delete(c) }; deletingCategory = nil }
+            } message: {
+                let n = deletingCategory.map(entryCount) ?? 0
+                Text(n == 1 ? Loc.t("Die Kategorie und ihr Eintrag verschwinden aus deinem Menü. Die Plugins selbst bleiben.", "The category and its entry disappear from your menu. The plugins themselves stay.")
+                     : Loc.t("Die Kategorie und ihre \(n) Einträge verschwinden aus deinem Menü. Die Plugins selbst bleiben.", "The category and its \(n) entries disappear from your menu. The plugins themselves stay."))
+            }
             .sheet(item: $chainEditor) { target in chainSheet(target) }
             .onAppear {
                 guard clipboardMonitor == nil else { return }
@@ -129,7 +174,7 @@ struct SettingsView: View {
     /// ⌘C, ⌘X, ⌘V. The app has no Edit menu, so in a text field (search, renaming) the keys are sent to the text
     /// here; everywhere else they copy, cut and paste the selected pads.
     private func handleClipboardKey(_ event: NSEvent) -> NSEvent? {
-        guard page == 0, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+        guard page == .library, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
               let key = event.charactersIgnoringModifiers?.lowercased(), ["c", "x", "v"].contains(key) else { return event }
         if let text = event.window?.firstResponder as? NSTextView {
             let action = key == "c" ? #selector(NSText.copy(_:)) : key == "x" ? #selector(NSText.cut(_:)) : #selector(NSText.paste(_:))
@@ -217,20 +262,22 @@ struct SettingsView: View {
             HStack(spacing: DS.Space.s) {
                 Text(Loc.t("Plugins & Presets", "Plugins & Presets")).font(DS.Font.columnTitle).foregroundColor(DS.textPrimary).lineLimit(1)
                 if !catalog.items.isEmpty { CountChip(count: groups.reduce(0) { $0 + $1.items.count }) }
-                LibraryLocationsButton(liveVersion: model.liveVersion) { model.refreshCatalog() }
+                LibraryLocationsButton(liveVersion: model.liveVersion) { model.refreshCatalog() }.setting(.libraryLocations)
                 Spacer(minLength: DS.Space.s)
                 IconButton(symbol: "arrow.clockwise", help: Loc.t("Liste aus Live neu laden", "Reload list from Live")) { model.refreshCatalog() }
             }
             .frame(height: 28)
             SearchField(placeholder: Loc.t("Plugins und Presets suchen", "Search plugins and presets"), text: $search)
             if model.isConnected, let v = model.scriptVersion, (Int(v) ?? 0) < 8 {
-                HintText(text: Loc.t("Neues Live-Script verfügbar: listet Lives eigene Presets und meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Wähl im Menü „Live-Script installieren …“ und starte Live neu.",
-                                     "A newer Live script is available: it lists Live's own presets and reports the kind of track, so the panel opens the matching category. Choose “Install Live Script …” in the menu, then restart Live."),
+                HintText(text: Loc.t("Neues Live-Script verfügbar: listet Lives eigene Presets und meldet die Track-Art, damit das Panel die passende Kategorie öffnet. Aktualisier es unter „\(SettingsPage.connection.title)“ und starte Live neu.",
+                                     "A newer Live script is available: it lists Live's own presets and reports the kind of track, so the panel opens the matching category. Update it under “\(SettingsPage.connection.title)”, then restart Live."),
                          icon: "exclamationmark.triangle")
+                connectionButton
             }
             if catalog.items.isEmpty {
                 Text(model.isConnected ? Loc.t("Lade Plugin-Liste …", "Loading plugin list …") : Loc.t("Nicht mit Live verbunden. Öffne Live und wähl ASMbridge als Control Surface.", "Not connected to Live. Open Live and choose ASMbridge as a control surface."))
                     .font(DS.Font.body).foregroundColor(DS.textTertiary)
+                if !model.isConnected { connectionButton }
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) {
@@ -581,6 +628,10 @@ struct SettingsView: View {
         .overlay(RoundedRectangle(cornerRadius: DS.Radius.m).stroke(Color.brandBlue.opacity(0.5)))
     }
 
+    private var connectionButton: some View {
+        Button(Loc.t("Zu „\(SettingsPage.connection.title)“", "Go to “\(SettingsPage.connection.title)”")) { go(.page(.connection)) }.controlSize(.small)
+    }
+
     // MARK: Categories
 
     private var categoryList: some View {
@@ -593,6 +644,7 @@ struct SettingsView: View {
                 }
             }
             .help(Loc.t("Ziehen sortiert · Doppelklick benennt um", "Drag to reorder, double-click to rename"))
+            .setting(.categories)
             List {
                 ForEach(model.config.categories) { c in
                     categoryRow(c)
@@ -680,12 +732,21 @@ struct SettingsView: View {
             }
             Divider()
             Button(Loc.t("Neuer Ordner", "New Folder")) { selectedCategory = c.id; newFolder(in: c.id) }
-            Button(Loc.t("Löschen", "Delete"), role: .destructive) {
-                model.config.deleteCategory(c.id)
-                if selectedCategory == c.id { selectedCategory = nil }
+            Button(entryCount(c) > 0 ? Loc.t("Löschen …", "Delete …") : Loc.t("Löschen", "Delete"), role: .destructive) {
+                if entryCount(c) > 0 { deletingCategory = c } else { delete(c) }
             }
             .disabled(c.isFavorites)
         }
+    }
+
+    /// Plugins, chains and actions, the ones in folders included.
+    private func entryCount(_ c: HMLauncherCore.Category) -> Int {
+        c.entries.flatMap { $0.isFolder ? $0.children ?? [] : [$0] }.filter { !$0.isSeparator }.count
+    }
+
+    private func delete(_ c: HMLauncherCore.Category) {
+        model.config.deleteCategory(c.id)
+        if selectedCategory == c.id { selectedCategory = nil }
     }
 
     /// The track type, and which other category has it now (choosing it here takes it over).
@@ -709,7 +770,7 @@ struct SettingsView: View {
 
     private func requestShortcut(_ item: PluginItem) {
         shortcutRequest = item
-        page = 1
+        go(.setting(.pluginShortcuts))
     }
 
     private func startRenaming(_ id: UUID) {
@@ -724,10 +785,12 @@ struct SettingsView: View {
                 Label(Loc.t("Panel-Vorschau", "Panel preview"), systemImage: "eye")
                     .font(DS.Font.caption).foregroundColor(DS.textTertiary)
                     .help(Loc.t("So erscheint die Kategorie im Panel in Live", "This is how the category looks in the panel in Live"))
+                    .setting(.panelPreview)
                 IconButton(symbol: "link.badge.plus", help: Loc.t("Neue Kette", "New chain")) {
                     chainEditor = ChainEditTarget(entryID: nil)
                 }
-                IconButton(symbol: "folder.badge.plus", help: Loc.t("Neuer Ordner", "New folder")) { newFolder() }
+                .setting(.chains)
+                IconButton(symbol: "folder.badge.plus", help: Loc.t("Neuer Ordner", "New folder")) { newFolder() }.setting(.folders)
                 IconButton(symbol: "rectangle.split.1x2", help: Loc.t("Neue Trennlinie (unter der Auswahl, sonst am Ende)", "New separator line (below the selection, else at the end)")) { newSeparator() }
             }
             if let category {
@@ -1185,22 +1248,30 @@ struct SettingsView: View {
     @ViewBuilder
     private func selectionBar(_ category: HMLauncherCore.Category) -> some View {
         if selection.isEmpty {
-            // Scrolls for the same reason as `activeSelectionBar`.
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DS.Space.l) {
-                    keyHint("⇧", Loc.t("Bereich", "range"))
-                    keyHint("⌘", Loc.t("einzeln", "single"))
-                    keyHint("⌘G", Loc.t("gruppieren", "group"))
-                    keyHint("⌘X ⌘V", Loc.t("verschieben", "move"))
-                    keyHint("⌫", Loc.t("entfernen", "remove"))
+            // Two lines in a narrow column.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Space.l) { pickHints; editHints }
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    HStack(spacing: DS.Space.l) { pickHints }
+                    HStack(spacing: DS.Space.l) { editHints }
                 }
-                .frame(height: 34)
             }
-            .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
             .padding(.horizontal, DS.Space.s)
         } else {
             activeSelectionBar(category)
         }
+    }
+
+    @ViewBuilder private var pickHints: some View {
+        keyHint("⇧", Loc.t("Bereich", "range"))
+        keyHint("⌘", Loc.t("einzeln", "single"))
+        keyHint("⌘G", Loc.t("gruppieren", "group"))
+    }
+
+    @ViewBuilder private var editHints: some View {
+        keyHint("⌘X ⌘V", Loc.t("verschieben", "move"))
+        keyHint("⌫", Loc.t("entfernen", "remove"))
     }
 
     /// "⌘G group" — a key cap and what it does.

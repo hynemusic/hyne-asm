@@ -3,8 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import HMLauncherCore
 
-// MARK: - Shortcuts
-
+/// Settings page "Open & Shortcuts": what opens the menu, the search and the projects, keys for plugins and in the panel.
 struct ShortcutsPage: View {
     @ObservedObject var model: AppModel
     @ObservedObject var catalog: PluginCatalog
@@ -13,54 +12,46 @@ struct ShortcutsPage: View {
     @State private var showKnown = false
 
     var body: some View {
-        PageContainer(title: Loc.t("Tastenkürzel", "Shortcuts"),
-                      subtitle: Loc.t("Klick auf ein Kürzel und drück die neue Kombination. Alle Kürzel wirken nur, wenn Live vorne ist.",
-                                      "Click a shortcut and press the new combination. All shortcuts only work while Live is in front."),
+        PageContainer(title: SettingsPage.open.title,
+                      subtitle: Loc.t("Womit Menü und Suche in Live aufgehen. Klick auf ein Kürzel und drück die neue Kombination. Alles wirkt nur, wenn Live vorne ist.",
+                                      "What opens the menu and the search in Live. Click a shortcut and press the new combination. Everything only works while Live is in front."),
                       maxWidth: 780) {
             Button { showKnown = true } label: { Label(Loc.t("Ableton- & macOS-Kürzel", "Ableton & macOS Shortcuts"), systemImage: "keyboard") }
                 .help(Loc.t("Standardkürzel von Live und macOS anzeigen", "Show Live's and macOS's default shortcuts"))
+                .setting(.knownShortcuts)
         } content: {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
                 openMenuSection
+                ShortcutSection(title: Loc.t("Suche", "Search"), symbol: "magnifyingglass",
+                                note: Loc.t("Öffnet das Suchfenster in der Bildschirmmitte. macOS nutzt ⌃Leertaste evtl. für den Sprachwechsel.",
+                                            "Opens the search window in the middle of the screen. macOS may use ⌃Space for switching input languages."),
+                                reset: {
+                                    model.config.shortcuts.quickSearch = ShortcutSettings.default.quickSearch
+                                    model.config.projectSettings.keys = []
+                                }) {
+                    KeysRow(label: Loc.t("Schnellsuche öffnen", "Open quick search"), config: model.config,
+                                combos: $model.config.shortcuts.quickSearch, setting: .quickSearchKey)
+                    ShortcutDivider()
+                    KeysRow(label: Loc.t("Projekte durchsuchen", "Search projects"), config: model.config,
+                                combos: $model.config.projectSettings.keys, setting: .projectsKey,
+                                note: Loc.t("Öffnet die Schnellsuche direkt bei deinen Live-Sets. Die Ordner stellst du unter „\(SettingsPage.search.title)“ ein.",
+                                            "Opens the quick search right in your Live sets. You choose the folders under “\(SettingsPage.search.title)”."))
+                }
+                ShortcutSection(title: Loc.t("Profile", "Profiles"), symbol: "person.2.crop.square.stack",
+                                note: Loc.t("Wechselt zum nächsten Profil (eigenes Menü). Standardmäßig aus.", "Switches to the next profile (its own menu). Off by default."),
+                                reset: { model.config.shortcuts.nextProfile = [] }) {
+                    KeysRow(label: Loc.t("Nächstes Profil", "Next profile"), config: model.config,
+                                combos: $model.config.shortcuts.nextProfile, setting: .nextProfileKey)
+                }
                 pluginShortcutsSection
-                section(Loc.t("Plugin-Fenster", "Plugin Windows"), symbol: "macwindow.on.rectangle",
-                        note: Loc.t("Kürzel brauchen ⌘, ⌃ oder ⌥.", "Shortcuts need ⌘, ⌃ or ⌥."),
-                        reset: {
-                            model.config.shortcuts = .default
-                            model.config.pluginWindows = nil
-                        }) {
-                    row(Loc.t("Alle Plugin-Fenster der Spur öffnen", "Open all plugin windows of the track"),
-                        combos: pluginWindowBinding(\.openAll), maxCount: 2, requireModifier: true)
-                    Text(Loc.t("Öffnet alle Plugins der ausgewählten Spur, auch die in Racks. Sind schon alle offen, schließt dasselbe Kürzel sie wieder.",
-                               "Opens every plugin on the selected track, racks included. If they're all open already, the same shortcut closes them."))
-                        .font(DS.Font.caption).foregroundColor(DS.textTertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    divider
-                    row(Loc.t("Fokussiertes Plugin-Fenster schließen", "Close focused plugin window"),
-                        combos: Binding(get: { model.config.shortcuts.closeFocused.map { [$0] } ?? [] },
-                                        set: { model.config.shortcuts.closeFocused = $0.last }),
-                        maxCount: 1, requireModifier: true)
-                    divider
-                    row(Loc.t("Alle Plugin-Fenster schließen", "Close all plugin windows"), combos: $model.config.shortcuts.closeAll, maxCount: 4, requireModifier: true)
-                }
-                section(Loc.t("Schnellsuche", "Quick Search"), symbol: "magnifyingglass",
-                        note: Loc.t("Öffnet das Suchfenster in der Bildschirmmitte. macOS nutzt ⌃Leertaste evtl. für den Sprachwechsel.",
-                                    "Opens the search window in the middle of the screen. macOS may use ⌃Space for switching input languages."),
-                        reset: { model.config.shortcuts.quickSearch = ShortcutSettings.default.quickSearch }) {
-                    row(Loc.t("Schnellsuche öffnen", "Open quick search"), combos: $model.config.shortcuts.quickSearch, maxCount: 2, requireModifier: true)
-                }
-                section(Loc.t("Profile", "Profiles"), symbol: "person.2.crop.square.stack",
-                        note: Loc.t("Wechselt zum nächsten Profil (eigenes Menü). Standardmäßig aus.", "Switches to the next profile (its own menu). Off by default."),
-                        reset: { model.config.shortcuts.nextProfile = [] }) {
-                    row(Loc.t("Nächstes Profil", "Next profile"), combos: $model.config.shortcuts.nextProfile, maxCount: 2, requireModifier: true)
-                }
-                section(Loc.t("Im Panel", "In the Panel"), symbol: "rectangle.grid.1x2",
-                        note: Loc.t("Immer aktiv: 1–9 fügen das Pad ein, Tippen sucht, ⌫ löscht in der Suche.", "Always on: 1–9 insert that pad, typing searches, ⌫ deletes in the search."),
-                        reset: { model.config.panelKeys = .default }) {
+                ShortcutSection(title: Loc.t("Im Panel", "In the Panel"), symbol: "rectangle.grid.1x2",
+                                note: Loc.t("Immer aktiv: 1–9 fügen das Pad ein, Tippen sucht, ⌫ löscht in der Suche.", "Always on: 1–9 insert that pad, typing searches, ⌫ deletes in the search."),
+                                setting: .panelKeys, reset: { model.config.panelKeys = .default }) {
                     ForEach(Array(PanelKeyAction.allCases.enumerated()), id: \.element) { i, action in
-                        if i > 0 { divider }
-                        row(action.label, combos: Binding(get: { model.config.panelKeys[action] }, set: { model.config.panelKeys[action] = $0 }),
-                            maxCount: 4, requireModifier: false)
+                        if i > 0 { ShortcutDivider() }
+                        KeysRow(label: action.label, config: model.config,
+                                    combos: Binding(get: { model.config.panelKeys[action] }, set: { model.config.panelKeys[action] = $0 }),
+                                    maxCount: 4, requireModifier: false)
                     }
                 }
             }
@@ -71,7 +62,7 @@ struct ShortcutsPage: View {
     // MARK: Opening the menu
 
     private var openMenuSection: some View {
-        section(Loc.t("Menü öffnen", "Open the Menu"), symbol: "cursorarrow.click.2",
+        ShortcutSection(title: Loc.t("Menü öffnen", "Open the Menu"), symbol: "cursorarrow.click.2",
                 note: Loc.t("Womit dein Menü in Live aufgeht. Klick und Taste gehen auch zusammen.",
                             "What opens your menu in Live. You can use a click and a key together."),
                 reset: { model.config.openMenu = nil }) {
@@ -87,15 +78,11 @@ struct ShortcutsPage: View {
             }
             .padding(.horizontal, DS.Space.l)
             .frame(height: 48)
-            divider
-            row(Loc.t("Taste (öffnet an der Maus)", "Key (opens at the pointer)"), combos: $model.config.openMenuSettings.keys, maxCount: 2,
-                requireModifier: true, allowFunctionKeys: true)
-            if let hint = openMenuHint {
-                Text(hint).font(DS.Font.caption).foregroundColor(model.config.openMenuSettings.summary(describe: KeyNames.describe) == nil ? DS.warning : DS.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, DS.Space.l).padding(.bottom, DS.Space.m)
-            }
+            .setting(.openClick)
+            ShortcutDivider()
+            KeysRow(label: Loc.t("Taste (öffnet an der Maus)", "Key (opens at the pointer)"), config: model.config,
+                        combos: $model.config.openMenuSettings.keys, allowFunctionKeys: true, setting: .openKey, note: openMenuHint,
+                        noteIsWarning: model.config.openMenuSettings.summary(describe: KeyNames.describe) == nil)
         }
     }
 
@@ -114,16 +101,16 @@ struct ShortcutsPage: View {
     // MARK: Plugin shortcuts
 
     private var pluginShortcutsSection: some View {
-        section(Loc.t("Plugin-Kürzel", "Plugin Shortcuts"), symbol: "bolt",
+        ShortcutSection(title: Loc.t("Plugin-Kürzel", "Plugin Shortcuts"), symbol: "bolt",
                 note: Loc.t("Fügt ein Plugin, Rack oder Preset sofort in die ausgewählte Spur ein, ganz ohne Panel. Kürzel brauchen ⌘, ⌃ oder ⌥.",
                             "Inserts a plugin, rack or preset straight into the selected track, no panel needed. Shortcuts need ⌘, ⌃ or ⌥."),
-                resetTitle: Loc.t("Kürzel hinzufügen …", "Add Shortcut …"), reset: { picking = true }) {
+                resetTitle: Loc.t("Kürzel hinzufügen …", "Add Shortcut …"), setting: .pluginShortcuts, reset: { picking = true }) {
             if let pending = request {
                 itemRow(pending, combo: nil, id: nil, pending: true)
-                if !model.config.itemShortcuts.isEmpty { divider }
+                if !model.config.itemShortcuts.isEmpty { ShortcutDivider() }
             }
             ForEach(Array(model.config.itemShortcuts.enumerated()), id: \.element.id) { i, shortcut in
-                if i > 0 { divider }
+                if i > 0 { ShortcutDivider() }
                 itemRow(shortcut.item, combo: shortcut.combo, id: shortcut.id, pending: false)
             }
             if request == nil && model.config.itemShortcuts.isEmpty {
@@ -187,65 +174,6 @@ struct ShortcutsPage: View {
 
     private var knownSheet: some View {
         KnownShortcutsSheet(config: model.config) { showKnown = false }
-    }
-
-    private var divider: some View { Rectangle().fill(DS.hairline).frame(height: 1).padding(.leading, DS.Space.l) }
-
-    private func section<Content: View>(_ title: String, symbol: String, note: String,
-                                        resetTitle: String = Loc.t("Standard wiederherstellen", "Restore Defaults"),
-                                        reset: @escaping () -> Void,
-                                        @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Label { Text(title).font(DS.Font.sectionTitle).foregroundColor(DS.textPrimary) }
-                    icon: { Image(systemName: symbol).foregroundColor(.accent) }
-                Spacer()
-                Button(resetTitle, action: reset)
-                    .buttonStyle(.borderless).font(DS.Font.caption).foregroundColor(DS.textSecondary)
-            }
-            Text(note).font(DS.Font.caption).foregroundColor(DS.textTertiary)
-            VStack(spacing: 0) { content() }
-                .plate(lit: false, radius: DS.Radius.l, filled: true)
-                .padding(.top, DS.Space.xs)
-        }
-    }
-
-    private func pluginWindowBinding(_ key: WritableKeyPath<PluginWindowSettings, [KeyCombo]>) -> Binding<[KeyCombo]> {
-        Binding(get: { model.config.pluginWindowSettings[keyPath: key] },
-                set: { model.config.pluginWindowSettings[keyPath: key] = $0 })
-    }
-
-    private func row(_ label: String, combos: Binding<[KeyCombo]>, maxCount: Int, requireModifier: Bool, allowFunctionKeys: Bool = false) -> some View {
-        let clashes = requireModifier ? combos.wrappedValue.flatMap { c in
-            KnownShortcuts.conflicts(with: c, keyCode: KeyboardLayout.keyCode(for:)).map { "\(KeyNames.describe(c)) – \($0.app == .live ? "Ableton Live" : "macOS"): \($0.title)" }
-        } : []
-        return HStack(spacing: DS.Space.s) {
-            Text(label).font(DS.Font.body).foregroundColor(DS.textPrimary)
-            if !clashes.isEmpty {
-                ConflictBadge(title: Loc.t("Auch belegt", "Also used"), lines: clashes)
-            }
-            Spacer(minLength: DS.Space.l)
-            if combos.wrappedValue.isEmpty {
-                Text(Loc.t("aus", "off")).font(DS.Font.caption).foregroundColor(DS.textTertiary)
-            }
-            ForEach(Array(combos.wrappedValue.enumerated()), id: \.offset) { i, combo in
-                KeyRecorder(combo: combo, requireModifier: requireModifier, allowFunctionKeys: allowFunctionKeys,
-                            onChange: { new in
-                                guard new == combo || !requireModifier || KeyboardLayout.confirm(new, config: model.config) else { return }
-                                combos.wrappedValue[i] = new
-                            },
-                            onRemove: { combos.wrappedValue.remove(at: i) })
-            }
-            if combos.wrappedValue.count < maxCount {
-                KeyRecorder(combo: nil, requireModifier: requireModifier, allowFunctionKeys: allowFunctionKeys,
-                            onChange: { new in
-                                guard !requireModifier || KeyboardLayout.confirm(new, config: model.config) else { return }
-                                combos.wrappedValue.append(new)
-                            }, onRemove: nil)
-            }
-        }
-        .padding(.horizontal, DS.Space.l)
-        .frame(height: 48)
     }
 }
 

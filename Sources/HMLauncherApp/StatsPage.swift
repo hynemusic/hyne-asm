@@ -17,7 +17,7 @@ struct StatsPage: View {
     @State private var removingEntry: RareEntry?
 
     var body: some View {
-        PageContainer(title: Loc.t("Statistik", "Stats"),
+        PageContainer(title: SettingsPage.stats.title,
                       subtitle: Loc.t("Was du am häufigsten einfügst. Diese Zahlen sortieren auch deine Suchergebnisse.",
                                       "What you insert most. These numbers also rank your search results.")) {
             HStack(spacing: DS.Space.s) {
@@ -27,6 +27,7 @@ struct StatsPage: View {
                 Button(role: .destructive) { confirmReset = true } label: { Label(Loc.t("Zurücksetzen …", "Reset …"), systemImage: "arrow.counterclockwise") }
                     .disabled(summary.total == 0)
             }
+            .setting(.usageNumbers)
         } content: {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
                 if let info {
@@ -38,7 +39,7 @@ struct StatsPage: View {
                     kindCard
                 }
                 if summary.total > 0 { allList }
-                if model.config.showRarelyUsed { rarelyUsedCard }
+                rarelyUsedCard
             }
             .padding(.bottom, DS.Space.l)
         }
@@ -77,8 +78,8 @@ struct StatsPage: View {
                 removingEntry = nil
             }
         } message: {
-            Text(Loc.t("Der Eintrag verschwindet aus „\(removingEntry?.place ?? "")“. Das Plugin bleibt installiert, und ältere Menüstände findest du unter Versionen.",
-                       "The entry disappears from “\(removingEntry?.place ?? "")”. The plugin stays installed, and earlier menus are under Versions."))
+            Text(Loc.t("Der Eintrag verschwindet aus „\(removingEntry?.place ?? "")“. Das Plugin bleibt installiert, und ältere Menüstände findest du unter „\(SettingsPage.profiles.title)“.",
+                       "The entry disappears from “\(removingEntry?.place ?? "")”. The plugin stays installed, and earlier menus are under “\(SettingsPage.profiles.title)”."))
         }
         .confirmationDialog(Loc.t("Statistik zurücksetzen?", "Reset stats?"), isPresented: $confirmReset) {
             Button(Loc.t("Zurücksetzen", "Reset"), role: .destructive) { reset() }
@@ -210,19 +211,18 @@ struct StatsPage: View {
         }
     }
 
-    /// Panel entries inserted at most once: candidates to tidy up. Keep hides one, the eye button hides the section.
-    @ViewBuilder
+    /// Panel entries inserted at most once: candidates to tidy up. Keep hides one, the switch the whole list.
     private var rarelyUsedCard: some View {
-        let rare = RarelyUsed.entries(config: model.config, index: model.searchIndex, usage: model.usage.counts)
-        if !rare.isEmpty {
-            VStack(alignment: .leading, spacing: DS.Space.s) {
-                HStack {
-                    SectionLabel(text: Loc.t("Im Panel, aber kaum genutzt", "In your panel, rarely used"))
-                    Spacer()
-                    Button(Loc.t("Hinweise ausblenden", "Hide these hints")) { model.config.showRarelyUsed = false }
-                        .buttonStyle(.borderless).font(DS.Font.caption).foregroundColor(DS.textSecondary)
-                        .help(Loc.t("Wieder einschalten unter Verhalten", "Turn back on under Behavior"))
-                }
+        let on = model.config.showRarelyUsed
+        let rare = on ? RarelyUsed.entries(config: model.config, index: model.searchIndex, usage: model.usage.counts) : []
+        return VStack(alignment: .leading, spacing: DS.Space.s) {
+            SettingsCard(Loc.t("Kaum genutzt", "Rarely Used"), symbol: "leaf") {
+                SettingsSwitch(Loc.t("Kaum genutzte Einträge zeigen", "Show rarely used entries"),
+                               Loc.t("Listet Panel-Einträge, die du fast nie einfügst, damit du aufräumen kannst.", "Lists panel entries you hardly ever insert, so you can tidy up.")
+                                   + (on && rare.isEmpty ? " " + Loc.t("Gerade gibt es keine.", "There are none right now.") : ""),
+                               isOn: $model.config.showRarelyUsed, setting: .rarelyUsed)
+            }
+            if !rare.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(Array(rare.prefix(12).enumerated()), id: \.element.id) { i, item in
                         if i > 0 { Rectangle().fill(DS.hairline).frame(height: 1).padding(.leading, 52) }

@@ -6,7 +6,7 @@ import HMLauncherCore
 final class PanelViewModel: ObservableObject {
     @Published var state: PanelState
     @Published var hovered: Int?
-    /// Grid or list, its page size and where the categories sit (Settings → Behavior).
+    /// Grid or list, its page size and where the categories sit (Settings → Appearance).
     @Published var style = PanelStyle.grid
     @Published var pageLayout = PanelPage(columns: 3, rows: 3, columnMajor: false)
     @Published var placement = CategoryPlacement.top
@@ -41,7 +41,7 @@ final class PanelViewModel: ObservableObject {
     var favoritesID: UUID?
     /// Each category's own icon and colour label (Settings → right-click a category).
     var categoryStyles: [UUID: (icon: String?, color: String?)] = [:]
-    /// More entries than a page: pages stacked in one list that scrolls (Settings → Customize).
+    /// More entries than a page: pages stacked in one list that scrolls (Settings → Appearance).
     @Published var scrolls = false
     /// How far the stacked pages are scrolled (for the folder side list's position).
     var scrollOffset: CGFloat = 0

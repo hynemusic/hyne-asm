@@ -39,6 +39,7 @@ extension AppDelegate {
         // Developer aid: HM_SNAPSHOT=<file.png> opens settings and saves a picture of the window, then quits.
         if let path = Dev.env("HM_SNAPSHOT") {
             settings.show()
+            settings.resize(height: Dev.env("HM_SETTINGS_HEIGHT").flatMap(Double.init)) // taller than the screen: a whole page at once
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
                 self?.settings.snapshot(to: URL(fileURLWithPath: path))
                 NSApp.terminate(nil)

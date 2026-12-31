@@ -25,8 +25,8 @@ struct ProfilesCard: View {
                 }
             }
             .plate(lit: false, radius: DS.Radius.l, filled: true)
-            HintText(text: Loc.t("Tipp: Unter Tastenkürzel lässt sich „Nächstes Profil“ auf eine Taste legen; im Menüleisten-Menü wechselst du auch.",
-                                 "Tip: “Next profile” can get a key under Shortcuts; the menu bar menu switches too."))
+            HintText(text: Loc.t("Tipp: Unter „Öffnen & Tasten“ lässt sich „Nächstes Profil“ auf eine Taste legen; im Menüleisten-Menü wechselst du auch.",
+                                 "Tip: “Next profile” can get a key under “Open & Shortcuts”; the menu bar menu switches too."))
         }
         .confirmationDialog(Loc.t("Profil „\(deleting?.name ?? "")“ löschen?", "Delete profile “\(deleting?.name ?? "")”?"),
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {

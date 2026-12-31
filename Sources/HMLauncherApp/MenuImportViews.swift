@@ -417,19 +417,20 @@ struct VersionsPage: View {
     @State private var info: String?
 
     var body: some View {
-        PageContainer(title: Loc.t("Profile", "Profiles"),
+        PageContainer(title: SettingsPage.profiles.title,
                       subtitle: Loc.t("Verschiedene Menüs für verschiedene Arbeit (z. B. Produktion und Mixing). Darunter: frühere Stände, Export und Import.",
                                       "Different menus for different work (e.g. production and mixing). Below: earlier states, export and import.")) {
             HStack(spacing: DS.Space.s) {
                 Button { importFile() } label: { Label(Loc.t("Importieren …", "Import …"), systemImage: "square.and.arrow.down") }
                 Button { exportCurrent() } label: { Label(Loc.t("Exportieren …", "Export …"), systemImage: "square.and.arrow.up") }
             }
+            .setting(.menuFile)
         } content: {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
-                ProfilesCard(model: model)
-                lesCard
+                ProfilesCard(model: model).setting(.profiles)
+                lesCard.setting(.lesImport)
                 SectionLabel(text: Loc.t("Verlauf aller Profile. Wiederherstellen ersetzt das aktive Profil.", "History of all profiles. Restoring one replaces the active profile.")).padding(.top, DS.Space.s)
-                saveCard
+                saveCard.setting(.savedVersions)
                 VStack(alignment: .leading, spacing: DS.Space.s) {
                     HStack {
                         SectionLabel(text: Loc.t("Gesicherte Versionen", "Saved versions"))

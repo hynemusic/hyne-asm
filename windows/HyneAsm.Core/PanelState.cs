@@ -190,11 +190,11 @@ public sealed class PanelState
         if (openFolderID is { } folderID)
             candidates = (entries.FirstOrDefault(e => e.Id == folderID)?.Children ?? new()).Select(Row).ToList();
         else
-            candidates = Filter.Length == 0 ? entries.Select(e => Placed(Row(e), null)).ToList()
+            candidates = Filter.Length == 0 ? Placed(entries, null)
                 : entries.SelectMany(e => e.IsFolder ? new[] { Row(e) }.Concat((e.Children ?? new()).Select(Row)) : new[] { Row(e) }).ToList();
         if (Filter.Length == 0) return candidates;
         candidates.RemoveAll(r => r.IsSeparator);
-        // A short form ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
+        // An abbreviation ("c1" → "console 1") leads with the hits for what it stands for, then the plain hits.
         if (SearchTuning.Expand(Filter, config.SearchAliases) is not { } expanded) return SearchRows(Filter, candidates);
         var lead = SearchRows(expanded, candidates);
         var shown = new HashSet<string>(lead.Select(r => r.UsageKey), Text.Canonical);
@@ -234,12 +234,15 @@ public sealed class PanelState
     public List<PanelRow> FolderRows(Guid folderID)
     {
         var folder = CategoryEntries.FirstOrDefault(e => e.Id == folderID);
-        return (folder?.Children ?? new()).Select(e => Placed(Row(e), folder)).ToList();
+        return Placed(folder?.Children ?? new(), folder);
     }
 
-    /// <summary>The row with the ticks of the place it is picked from. Search hits don't get them: they come from the search.</summary>
-    PanelRow Placed(PanelRow row, Entry? folder) =>
-        row with { PlaceStyle = new InsertStyle().Union(CurrentCategory?.InsertStyle).Union(folder?.InsertStyle) };
+    /// <summary>Rows with the ticks of the place they are picked from. Search hits don't get them: they come from the search.</summary>
+    List<PanelRow> Placed(IEnumerable<Entry> entries, Entry? folder)
+    {
+        var style = new InsertStyle().Union(CurrentCategory?.InsertStyle).Union(folder?.InsertStyle);
+        return entries.Select(e => style.IsEmpty ? Row(e) : Row(e) with { PlaceStyle = style }).ToList();
+    }
 
     public string? OpenFolderName => openFolderID is { } id ? CategoryEntries.FirstOrDefault(e => e.Id == id)?.Title : null;
 

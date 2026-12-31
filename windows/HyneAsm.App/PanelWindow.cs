@@ -72,7 +72,7 @@ sealed class PanelWindow : Overlay
     public PanelWindow(AppModel model)
     {
         this.model = model;
-        // The scrolling list (Customize → Scroll) scrolls itself; otherwise the wheel turns pages.
+        // The scrolling list (Appearance → Scroll) scrolls itself; otherwise the wheel turns pages.
         MouseWheel += (_, e) => { if (!Scrolls) TurnPage(e.Delta < 0 ? 1 : -1); };
         flyout = new FolderFlyout(this);
         flyout.MouseEnter += (_, _) => flyoutLeftAt = null;
@@ -311,7 +311,7 @@ sealed class PanelWindow : Overlay
         root.Children.Add(body);
         root.Children.Add(Footer());
         if (!left) { Content = Theme.Chrome(root, Compact ? 9 : 12); return; }
-        // Categories as a column on the left (Behavior → Categories: Left).
+        // Categories as a column on the left (Appearance → Categories: Left).
         var column = new StackPanel { Width = 132, Margin = new Thickness(Inset, Inset, 6, Inset) };
         for (var i = 0; i < state.Tabs.Count; i++)
         {

@@ -6,12 +6,12 @@ import HMLauncherCore
 @MainActor
 final class OnboardingWindowController: NSObject, NSWindowDelegate {
     private let model: AppModel
-    private let onOpenSettings: (Int?) -> Void
+    private let onOpenSettings: (SettingsTarget?) -> Void
     private var window: NSWindow?
     var isVisible: Bool { window?.isVisible ?? false }
 
-    /// `onOpenSettings(page)` opens Settings, on that page if given (2 = LES Import).
-    init(model: AppModel, onOpenSettings: @escaping (Int?) -> Void) {
+    /// `onOpenSettings(target)` opens Settings, there if given.
+    init(model: AppModel, onOpenSettings: @escaping (SettingsTarget?) -> Void) {
         self.model = model
         self.onOpenSettings = onOpenSettings
     }
@@ -19,7 +19,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     func show(step: OnboardingStep = .welcome) {
         window?.close()
         let view = OnboardingView(model: model, step: step,
-                                  onOpenSettings: { [weak self] page in self?.onOpenSettings(page) },
+                                  onOpenSettings: { [weak self] target in self?.onOpenSettings(target) },
                                   onClose: { [weak self] in self?.window?.close() })
         let w = NSWindow(contentViewController: NSHostingController(rootView: view))
         w.styleMask = [.titled, .closable, .fullSizeContentView]
@@ -69,7 +69,7 @@ struct PermissionSteps: View {
 struct OnboardingView: View {
     @ObservedObject var model: AppModel
     @State var step: OnboardingStep
-    let onOpenSettings: (Int?) -> Void
+    let onOpenSettings: (SettingsTarget?) -> Void
     let onClose: () -> Void
 
     @State private var permission = Permissions.isTrusted
@@ -304,7 +304,7 @@ struct OnboardingView: View {
                     choice("square.and.arrow.down", Loc.t("Aus LES übernehmen", "Import from LES"),
                            Loc.t("Dein Menü aus Live Enhancement Suite, mit Vorschau.", "Your Live Enhancement Suite menu, with a preview.")) {
                         menuChosen = true
-                        onOpenSettings(2)
+                        onOpenSettings(.lesImport)
                     }
                 }
                 choice("star", Loc.t("Startset", "Starter set"),

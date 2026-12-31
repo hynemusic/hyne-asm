@@ -113,7 +113,7 @@ struct Palette {
     nonisolated(unsafe) static private(set) var colors: ThemeColors?
 
     /// Switches the palette and the window appearance (menus, alerts, text fields follow light/dark).
-    /// `colors` are the base colours the user changed (Settings → Customize); the rest is mixed from them.
+    /// `colors` are the base colours the user changed (Settings → Appearance); the rest is mixed from them.
     @MainActor static func apply(_ theme: AppTheme, colors: ThemeColors? = nil) {
         guard theme != self.theme || colors != self.colors || NSApp.appearance == nil else { return }
         self.theme = theme
