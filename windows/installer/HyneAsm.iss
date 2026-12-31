@@ -59,6 +59,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\HYNE ASM.exe"; Description: "{cm:StartApp}"; Flags: nowait postinstall skipifsilent
+; An update from inside the app installs silently: start the app again.
+Filename: "{app}\HYNE ASM.exe"; Parameters: "--background"; Flags: nowait; Check: WizardSilent
 
 [Code]
 var

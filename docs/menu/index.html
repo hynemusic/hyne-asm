@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<!-- The menu is in the part of the address after "#", which browsers never send. This page loads nothing else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta property="og:title" content="A HYNE ASM menu for you">
+<meta property="og:description" content="Open it in HYNE ASM to see the plugins in it and add them to your menu for Ableton Live.">
+<title>A menu for HYNE ASM</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #15161a; color: #eceef2; font: 16px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 56px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; overflow-wrap: anywhere; }
+  p { color: #a9aeb9; margin: 0 0 20px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 12px; }
+  a.button, button { font: inherit; font-weight: 600; border-radius: 8px; padding: 11px 18px; border: 1px solid #3b3f4a; background: #23252c; color: #eceef2; text-decoration: none; cursor: pointer; }
+  a.main { background: #3f63f0; border-color: #3f63f0; color: #fff; }
+  a.button:hover, button:hover { filter: brightness(1.12); }
+  :focus-visible { outline: 2px solid #ff8a70; outline-offset: 2px; }
+  .small { font-size: 14px; }
+  .small a { color: #ff9d86; }
+  section { border-top: 1px solid #2b2e37; padding: 16px 0; }
+  h2 { font-size: 16px; margin: 0 0 6px; overflow-wrap: anywhere; }
+  ul { margin: 0; padding: 0; list-style: none; columns: 2 220px; column-gap: 24px; }
+  li { color: #c4c8d1; font-size: 15px; break-inside: avoid; overflow-wrap: anywhere; }
+  li.in { padding-left: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">A menu for HYNE ASM</h1>
+  <p id="text">Somebody shared their plugin menu for Ableton Live with you. The app shows what's in it before anything changes.</p>
+  <div class="actions" id="actions">
+    <a class="button main" id="open" href="hyneasm://panel">Open in HYNE ASM</a>
+    <button id="copy" type="button">Copy Link</button>
+  </div>
+  <p class="small" id="hint">Nothing happens? Copy the link, then choose “Open Copied Link” in HYNE ASM under Profiles (version 1.4.0 or newer).
+    <br>No HYNE ASM yet? <a href="https://github.com/hynemusic/hyne-asm#install">Get it for free</a>, for Mac and Windows.</p>
+  <div id="menu"></div>
+</main>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const data = location.hash.slice(1);
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(location.href); $("copy").textContent = "Copied"; }
+    catch { $("copy").textContent = "Copy it from the address bar"; }
+  };
+  const broken = () => {
+    $("title").textContent = "This link isn't complete";
+    $("text").textContent = "Some chat apps cut off long links. Ask for the link again, or for the menu file.";
+    $("actions").hidden = true; $("actions").style.display = "none";
+  };
+  if (!/^[A-Za-z0-9_-]+$/.test(data)) return broken();
+  $("open").href = "hyneasm://menu?d=" + data;
+  if (!("DecompressionStream" in window)) return;
+  let menu;
+  try {
+    const bytes = Uint8Array.from(atob(data.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    menu = JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());
+    if (menu.v !== 1 || !menu.c.length) return broken();
+  } catch { return broken(); }
+  // Only as text: what's in a link can come from anybody.
+  if (menu.n) $("title").textContent = "“" + menu.n + "” for HYNE ASM";
+  const add = (parent, tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; };
+  for (const c of menu.c) {
+    const s = add($("menu"), "section", "");
+    add(s, "h2", c.n);
+    const ul = add(s, "ul", "");
+    for (const e of c.e) {
+      if (e.l) continue;
+      add(ul, "li", e.d || e.n);
+      for (const k of e.k || []) if (!k.l) add(ul, "li", k.d || k.n, "in");
+    }
+  }
+})();
+</script>
+</body>
+</html>

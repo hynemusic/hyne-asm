@@ -33,7 +33,7 @@ public enum Updates {
             let prefix = platform == .mac ? "v" : "win-v"
             guard !r.draft, !r.prerelease, r.tag_name.hasPrefix(prefix) else { return nil }
             let version = String(r.tag_name.dropFirst(prefix.count))
-            let file = platform == .mac ? "HYNE-ASM-\(version).dmg" : "HYNE-ASM-Windows-Setup-\(version).exe"
+            let file = platform == .mac ? "HYNE-ASM-\(version).zip" : "HYNE-ASM-Windows-Setup-\(version).exe"
             guard isNewer(version, than: current), let asset = r.assets.first(where: { $0.name == file }),
                   let digest = asset.digest, digest.hasPrefix("sha256:"), asset.browser_download_url == downloads + r.tag_name + "/" + file,
                   let url = URL(string: asset.browser_download_url), let page = URL(string: r.html_url) else { return nil }

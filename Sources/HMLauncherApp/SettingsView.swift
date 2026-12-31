@@ -108,6 +108,17 @@ struct SettingsView: View {
             go(request)
             DispatchQueue.main.async { model.settingsRequest = nil }
         }
+        .onReceive(model.$trackReading) { reading in
+            guard let reading else { return }
+            go(.page(.library))
+            DispatchQueue.main.async {
+                model.trackReading = nil
+                chainEditor = ChainEditTarget(entryID: nil, isTrack: true, reading: reading)
+            }
+        }
+        .sheet(item: $model.sharedMenu) { shared in
+            SharedMenuSheet(model: model, catalog: catalog, menu: shared.menu) { model.sharedMenu = nil }
+        }
         .onAppear { if let id = Dev.env("HM_SETTINGS_SETTING").flatMap(SettingID.init) { go(.setting(id)) } } // developer aid
     }
 
@@ -231,12 +242,14 @@ struct SettingsView: View {
         let existing = target.entryID.flatMap { id in category?.entries.flatMap { [$0] + ($0.children ?? []) }.first { $0.id == id } }
         return ChainBuilderSheet(items: catalog.items, name: existing?.title ?? "", steps: existing?.chain ?? [],
                                  styles: existing?.chainStyles ?? [],
+                                 track: existing.map(\.track) ?? (target.isTrack ? TrackTemplate(kind: .midi) : nil), reading: target.reading,
+                                 onRead: { await model.readSelectedTrack() },
                                  ownStyle: { model.config.insertStyle(uri: $0.uri, index: model.searchIndex) },
-                                 onSave: { name, draft in
+                                 onSave: { name, draft, track in
                                      if let id = target.entryID {
-                                         model.config.updateChain(id, in: categoryID, name: name, steps: draft.steps, styles: draft.styles)
+                                         model.config.updateChain(id, in: categoryID, name: name, steps: draft.steps, styles: draft.styles, track: track)
                                      } else {
-                                         model.config.addChain(named: name, steps: draft.steps, styles: draft.styles, to: categoryID)
+                                         model.config.addChain(named: name, steps: draft.steps, styles: draft.styles, track: track, to: categoryID)
                                      }
                                      chainEditor = nil
                                  },
@@ -728,6 +741,9 @@ struct SettingsView: View {
         return lines + [
             .separator,
             .submenu(Loc.t("Automatisch öffnen bei", "Open Automatically For"), "bolt", types),
+            .action(Loc.t("Link zu dieser Kategorie kopieren", "Copy Link to This Category"), "link", enabled: entryCount(c) > 0) {
+                model.showMessage(model.copyMenuLink(name: c.name, categories: [c]).text)
+            },
             .separator,
             .action(entryCount(c) > 0 ? Loc.t("Löschen …", "Delete …") : Loc.t("Löschen", "Delete"), "trash", destructive: true, enabled: !c.isFavorites) {
                 if entryCount(c) > 0 { deletingCategory = c } else { delete(c) }
@@ -778,7 +794,10 @@ struct SettingsView: View {
     private var entryList: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
             ColumnHeader(title: category?.name ?? "", count: category?.entries.filter { !$0.isSeparator }.count) {
-                Label(Loc.t("Panel-Vorschau", "Panel preview"), systemImage: "eye")
+                ViewThatFits(in: .horizontal) {
+                    Label(Loc.t("Panel-Vorschau", "Panel preview"), systemImage: "eye").fixedSize()
+                    Image(systemName: "eye").accessibilityLabel(Loc.t("Panel-Vorschau", "Panel preview"))
+                }
                     .font(DS.Font.caption).foregroundColor(DS.textTertiary)
                     .help(Loc.t("So erscheint die Kategorie im Panel in Live", "This is how the category looks in the panel in Live"))
                     .setting(.panelPreview)
@@ -786,6 +805,10 @@ struct SettingsView: View {
                     chainEditor = ChainEditTarget(entryID: nil)
                 }
                 .setting(.chains)
+                IconButton(symbol: "rectangle.stack.badge.plus", help: Loc.t("Neue Spur-Vorlage", "New track template")) {
+                    chainEditor = ChainEditTarget(entryID: nil, isTrack: true)
+                }
+                .setting(.trackTemplates)
                 IconButton(symbol: "folder.badge.plus", help: Loc.t("Neuer Ordner", "New folder")) { newFolder() }.setting(.folders)
                 IconButton(symbol: "rectangle.split.1x2", help: Loc.t("Neue Trennlinie (unter der Auswahl, sonst am Ende)", "New separator line (below the selection, else at the end)")) { newSeparator() }
             }
@@ -1565,6 +1588,9 @@ private enum BrowserSection: Equatable {
 struct ChainEditTarget: Identifiable {
     let id = UUID()
     let entryID: UUID?
+    /// A new entry: a track template instead of a chain, filled from the track selected in Live.
+    var isTrack = false
+    var reading: TrackReading?
 }
 
 /// Keyboard focus on the pad area (for ⌫ and the arrow keys) without the blue ring around the whole column.

@@ -428,6 +428,7 @@ struct VersionsPage: View {
         } content: {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
                 ProfilesCard(model: model).setting(.profiles)
+                ShareMenuCard(model: model).setting(.menuLink)
                 lesCard.setting(.lesImport)
                 SectionLabel(text: Loc.t("Verlauf aller Profile. Wiederherstellen ersetzt das aktive Profil.", "History of all profiles. Restoring one replaces the active profile.")).padding(.top, DS.Space.s)
                 saveCard.setting(.savedVersions)

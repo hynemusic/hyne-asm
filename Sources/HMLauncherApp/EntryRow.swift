@@ -174,7 +174,7 @@ struct EntryRow: View {
                 .action(Loc.t("Ordner löschen", "Delete Folder"), "trash", destructive: true, onRemove),
             ]
         }
-        if let onEditChain { lines.append(.action(Loc.t("Kette bearbeiten …", "Edit Chain …"), "link", onEditChain)) }
+        if let onEditChain { lines.append(.action(entry.track != nil ? Loc.t("Spur-Vorlage bearbeiten …", "Edit Track Template …") : Loc.t("Kette bearbeiten …", "Edit Chain …"), entry.track != nil ? "slider.horizontal.3" : "link", onEditChain)) }
         if onUpdateAction != nil, let kind = entry.action?.kind, kind.takesValue {
             lines.append(.action(kind == .setTempo ? Loc.t("Tempo ändern …", "Change Tempo …") : Loc.t("Taktart ändern …", "Change Time Signature …"), "metronome") { editingValue = true })
         }
@@ -212,6 +212,10 @@ struct EntryRow: View {
     private var subtitle: String? {
         if entry.isFolder { return Loc.t("Ordner", "Folder") }
         if entry.action != nil { return Loc.t("Live-Aktion", "Live action") }
+        if let track = entry.track {
+            guard available else { return Loc.t("Ein Plugin fehlt in Live", "A plugin is missing in Live") }
+            return ([track.kind.label] + (entry.chain ?? []).map(\.name)).joined(separator: " → ")
+        }
         if let steps = entry.chain {
             guard available else { return Loc.t("Ein Schritt fehlt in Live", "A step is missing in Live") }
             return Loc.t("Kette", "Chain") + " · " + steps.map(\.name).joined(separator: " → ")

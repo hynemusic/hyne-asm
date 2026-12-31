@@ -29,6 +29,7 @@ struct ConnectionPage: View {
                     SettingsCard(Loc.t("Live verbinden", "Connect Live"), symbol: "link", setting: .liveScript) { steps }
                     SettingsCard(Loc.t("Klicks in Live", "Clicks in Live"), symbol: "cursorarrow.click.2", setting: .clickPermission) { clicks }
                 }
+                UpdatesCard(model: model, updater: model.updater)
                 SettingsCard(Loc.t("Klappt es nicht?", "Not working?"), symbol: "questionmark.circle", setting: .help) { help }
                 streamDeckCard
             }

@@ -63,9 +63,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          sh scripts/whats-new.sh "$VERSION" > notes.md
+          cat >> notes.md <<NOTES
+          ## Download
+
+          \`HYNE-ASM-Windows-Setup-$VERSION.exe\` below. Start it and click Install. If Microsoft's .NET Desktop Runtime is missing, the setup downloads and installs it (Windows asks once for admin rights). The first time, Windows may show "Windows protected your PC": click More info → Run anyway.
+          NOTES
           gh release create "$TAG" "HYNE-ASM-Windows-Setup-$VERSION.exe" "HYNE-ASM-Windows-Setup-$VERSION.exe.sha256" \
-            --title "HYNE ASM for Windows $VERSION" --latest=false \
-            --notes "Windows version. Download HYNE-ASM-Windows-Setup-$VERSION.exe, start it and click Install. If Microsoft's .NET Desktop Runtime is missing, the setup downloads and installs it (Windows asks once for admin rights). The first time, Windows may show \"Windows protected your PC\": click More info → Run anyway. To update, run the new setup."
+            --title "HYNE ASM for Windows $VERSION" --latest=false --notes-file notes.md
 
       # The README's Windows link points at one release (GitHub's "latest" link is the Mac app's): move it and its version.
       - name: Point the README at this release

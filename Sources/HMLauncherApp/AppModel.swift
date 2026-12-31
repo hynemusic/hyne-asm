@@ -35,6 +35,11 @@ final class AppModel: ObservableObject {
     let configExistedAtLaunch: Bool
     /// Settings should go there (set by the welcome window and the quick search, read by the Settings view).
     @Published var settingsRequest: SettingsTarget?
+    /// A track read from Live, for the Settings view to open as a new template.
+    @Published var trackReading: TrackReading?
+    /// A menu from a link, for the Settings view to show.
+    @Published var sharedMenu: SharedMenuPreview?
+    let updater = Updater()
     let catalog: PluginCatalog
     private var catalogWatch: AnyCancellable?
     private var usageWatch: AnyCancellable?
@@ -186,7 +191,8 @@ final class AppModel: ObservableObject {
         if let action = row.action {
             run(action, usageKey: row.usageKey)
         } else {
-            insert(uris: row.chain ?? [row.uri], usageKey: row.usageKey, styles: config.insertStyles(for: row, index: searchIndex))
+            insert(uris: row.chain ?? [row.uri], usageKey: row.usageKey, styles: config.insertStyles(for: row, index: searchIndex),
+                   track: row.track.map { ($0, row.title) })
         }
     }
 
@@ -217,7 +223,8 @@ final class AppModel: ObservableObject {
 
     /// One plugin or a chain, where the settings say (end of chain / after the selected device,
     /// selected track / all selected tracks).
-    private func insert(uris: [String], usageKey: String, styles: [InsertStyle]) {
+    /// `track`: creates this track (with this name) for them first.
+    private func insert(uris: [String], usageKey: String, styles: [InsertStyle], track: (template: TrackTemplate, name: String)? = nil) {
         let client = client, usage = usage, hud = hud, options = config.insert
         let version = scriptVersion.flatMap { Int($0) } ?? 4, oldScript = version < 4
         let fold = styles.map(\.fold)
@@ -227,7 +234,9 @@ final class AppModel: ObservableObject {
         Task { @MainActor in
             do {
                 let watch = await Task.detached { pid.flatMap { WindowCloser.Watch(pid: $0) } }.value
-                if oldScript, uris.count > 1 {
+                if let track {
+                    try await client.newTrack(track.template, name: track.name, uris: uris, fold: fold)
+                } else if oldScript, uris.count > 1 {
                     // Scripts before version 4 load one item per request: send a chain step by step.
                     for uri in uris { try await client.load(uris: [uri], options: options) }
                 } else {
@@ -235,7 +244,7 @@ final class AppModel: ObservableObject {
                 }
                 usage.record(usageKey)
                 if let watch {
-                    Task.detached { await watch.closeNew(items, allTracks: options.allSelectedTracks) }
+                    Task.detached { await watch.closeNew(items, allTracks: track == nil && options.allSelectedTracks) }
                 }
                 if fold.contains(true), version < 9, !toldAboutFolding {
                     toldAboutFolding = true
@@ -246,10 +255,33 @@ final class AppModel: ObservableObject {
                 hud.show(Loc.t("Nicht mit Live verbunden", "Not connected to Live"))
             } catch BridgeError.remote(let code) where code.hasPrefix("not_found") {
                 hud.show(Loc.t("Plugin nicht gefunden", "Plugin not found"))
+            } catch BridgeError.remote(let code) where track != nil && !code.hasPrefix("load_failed") {
+                hud.show(Self.trackProblem(code))
             } catch {
                 hud.show(Loc.t("Laden fehlgeschlagen", "Loading failed"))
             }
         }
+    }
+
+    private static func trackProblem(_ code: String) -> String {
+        if code == "unknown_cmd" {
+            return Loc.t("Für Spur-Vorlagen das Live-Script aktualisieren und Live neu starten (Einstellungen → Verbindung)",
+                         "For track templates, update the Live script and restart Live (Settings → Connection)")
+        }
+        if code == "unknown_kind" { return Loc.t("Wähl in Live eine MIDI-, Audio- oder Return-Spur aus", "Select a MIDI, audio or return track in Live") }
+        return Loc.t("Live konnte die Spur nicht anlegen", "Live couldn't create the track")
+    }
+
+    /// The track selected in Live; nil when it can't be read (a short message says why).
+    func readSelectedTrack() async -> TrackReading? {
+        do { return try await client.readTrack() } catch BridgeError.notConnected {
+            hud.show(Loc.t("Nicht mit Live verbunden", "Not connected to Live"))
+        } catch BridgeError.remote(let code) where code == "unknown_cmd" || code == "unknown_kind" {
+            hud.show(Self.trackProblem(code))
+        } catch {
+            hud.show(Loc.t("Die Spur ließ sich nicht lesen", "The track couldn't be read"))
+        }
+        return nil
     }
 
     func showMessage(_ text: String) { hud.show(text) }

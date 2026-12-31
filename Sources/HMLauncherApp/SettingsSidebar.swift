@@ -166,6 +166,7 @@ struct SettingsSidebar: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
+            UpdateNote(updater: model.updater) { go(.setting(.updates)) }
             Button { go(.page(.connection)) } label: { status }.buttonStyle(.plain)
                 .tooltip(Loc.t("Verbindung und Hilfe", "Connection and help"))
             Picker(selection: $model.config.language) {
@@ -210,6 +211,26 @@ struct SettingsSidebar: View {
 
     /// Nil when the app runs outside its bundle (development).
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+}
+
+/// "Update to 1.5.0" at the bottom of the sidebar, only while there is one.
+private struct UpdateNote: View {
+    @ObservedObject var updater: Updater
+    let open: () -> Void
+
+    var body: some View {
+        if let update = updater.update {
+            Button(action: open) {
+                Label(Loc.t("Update auf \(update.version)", "Update to \(update.version)"), systemImage: "arrow.down.circle.fill")
+                    .font(DS.Font.bodyStrong).foregroundColor(.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, DS.Space.s).frame(height: 32)
+                    .background(RoundedRectangle(cornerRadius: DS.Radius.m).fill(Color.accent.opacity(0.12)))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
 }
 
 /// A tiny picture of a theme: its panel with two rows, a highlighted one and the accents.

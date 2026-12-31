@@ -40,6 +40,7 @@ public enum MenuLink {
     static let maxRead = 60_000
 
     public struct NotAMenuLink: LocalizedError {
+        public init() {}
         public var errorDescription: String? {
             Loc.t("Das ist kein vollständiger HYNE-ASM-Menülink. Kopiere ihn noch einmal ganz.", "This isn't a complete HYNE ASM menu link. Copy the whole link again.")
         }

@@ -67,8 +67,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          **Download:** \`HYNE-ASM-$VERSION.dmg\` below. Open it and drag the app into Applications.
+          scripts/whats-new.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cat >> "$RUNNER_TEMP/notes.md" <<NOTES
+          ## Download
+
+          \`HYNE-ASM-$VERSION.dmg\` below. Open it and drag the app into Applications. (The zip is for updates from inside the app.)
 
           First launch: macOS asks you to allow the app once ("Open Anyway"). Step by step:
           https://github.com/${{ github.repository }}#install
@@ -76,7 +79,7 @@ jobs:
           Built and signed by GitHub Actions from this exact commit (${{ github.sha }}):
           ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           NOTES
-          gh release create "$TAG" "build/HYNE-ASM-$VERSION.dmg" "build/HYNE-ASM-$VERSION.dmg.sha256" \
+          gh release create "$TAG" "build/HYNE-ASM-$VERSION.dmg" "build/HYNE-ASM-$VERSION.dmg.sha256" "build/HYNE-ASM-$VERSION.zip" \
             --title "HYNE ASM $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
 
       - name: Name this version in the README

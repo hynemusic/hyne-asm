@@ -13,31 +13,31 @@ final class UpdatesTests: XCTestCase {
     }
 
     func testPicksTheNewestForThePlatform() throws {
-        let list = [release("win-v1.6.0", "HYNE-ASM-Windows-Setup-1.6.0.exe"), release("v1.4.1", "HYNE-ASM-1.4.1.dmg"), release("v1.10.0", "HYNE-ASM-1.10.0.dmg"), release("v1.5.0", "HYNE-ASM-1.5.0.dmg")]
+        let list = [release("win-v1.6.0", "HYNE-ASM-Windows-Setup-1.6.0.exe"), release("v1.4.1", "HYNE-ASM-1.4.1.zip"), release("v1.10.0", "HYNE-ASM-1.10.0.zip"), release("v1.5.0", "HYNE-ASM-1.5.0.zip")]
         XCTAssertEqual(try newest(list)?.version, "1.10.0")
         XCTAssertEqual(try newest(list)?.sha256, String(repeating: "a", count: 64))
         XCTAssertEqual(try newest(list, .windows)?.version, "1.6.0")
     }
 
     func testNothingNew() throws {
-        XCTAssertNil(try newest([release("v1.4.0", "HYNE-ASM-1.4.0.dmg"), release("v1.3.9", "HYNE-ASM-1.3.9.dmg")]))
+        XCTAssertNil(try newest([release("v1.4.0", "HYNE-ASM-1.4.0.zip"), release("v1.3.9", "HYNE-ASM-1.3.9.zip")]))
         XCTAssertNil(try newest([]))
         XCTAssertThrowsError(try Updates.newest(in: Data("{\"message\":\"rate limit\"}".utf8), for: .mac, current: "1.4.0"))
     }
 
     func testSkipsWhatCantBeTrusted() throws {
-        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.dmg", digest: nil)]), "no checksum")
-        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.dmg", digest: "sha256:12")]), "damaged checksum")
-        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.dmg", draft: true), release("v1.5.0", "HYNE-ASM-1.5.0.dmg", pre: true)]))
-        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.dmg", host: "https://example.com")]), "other address")
-        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.4.9.dmg")]), "file of another version")
-        XCTAssertNil(try newest([release("v1.5", "HYNE-ASM-1.5.dmg"), release("test", "HYNE-ASM-9.0.0.dmg")]))
+        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.zip", digest: nil)]), "no checksum")
+        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.zip", digest: "sha256:12")]), "damaged checksum")
+        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.zip", draft: true), release("v1.5.0", "HYNE-ASM-1.5.0.zip", pre: true)]))
+        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.zip", host: "https://example.com")]), "other address")
+        XCTAssertNil(try newest([release("v1.5.0", "HYNE-ASM-1.4.9.zip")]), "file of another version")
+        XCTAssertNil(try newest([release("v1.5", "HYNE-ASM-1.5.zip"), release("test", "HYNE-ASM-9.0.0.zip")]))
     }
 
     func testNotes() throws {
         let body = "## What's new\r\n- Track templates\r\n* Share a menu\r\n\r\n## Download\r\nOpen the file"
-        XCTAssertEqual(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.dmg", body: body)])?.notes, ["Track templates", "Share a menu"])
-        XCTAssertEqual(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.dmg", body: "**Download:** x")])?.notes, [])
+        XCTAssertEqual(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.zip", body: body)])?.notes, ["Track templates", "Share a menu"])
+        XCTAssertEqual(try newest([release("v1.5.0", "HYNE-ASM-1.5.0.zip", body: "**Download:** x")])?.notes, [])
     }
 
     func testCompare() {

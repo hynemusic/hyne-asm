@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         model.livePID = { [weak self] in self?.monitor.livePID }
         model.start()
+        model.updater.start { [weak self] in self?.model.config.checksForUpdates ?? false }
         #if DEBUG
         if Dev.env("HM_BENCH") != nil { runBenchmark(); return } // before asking for Accessibility
         #endif
@@ -205,6 +206,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .nextProfile:
             model.config.switchToNextProfile()
             model.showMessage(Loc.t("Profil: ", "Profile: ") + model.config.activeProfile.name)
+        case .sharedMenu(let data):
+            if model.openSharedMenu(data) { settings.show() } else { model.showMessage(MenuLink.NotAMenuLink().errorDescription ?? "") }
         case .closePluginWindows:
             if let pid = monitor.livePID { WindowCloser.closeAll(pid: pid) }
         }

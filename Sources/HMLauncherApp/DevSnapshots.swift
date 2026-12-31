@@ -17,7 +17,7 @@ enum Dev {
     /// invisible windows, no menu bar icon.
     static let quiet = env("HM_BENCH") != nil || env("HM_SNAPSHOT") != nil || env("HM_ONBOARDING_SNAPSHOT") != nil
         || env("HM_SNAPSHOT_PANEL") != nil || env("HM_SNAPSHOT_KNOWN") != nil || env("HM_SNAPSHOT_LOCATIONS") != nil
-        || env("HM_SNAPSHOT_COLORPICKER") != nil || env("HM_SNAPSHOT_CHAIN") != nil
+        || env("HM_SNAPSHOT_COLORPICKER") != nil || env("HM_SNAPSHOT_CHAIN") != nil || env("HM_SNAPSHOT_SHARED") != nil
 
     /// Shows a window of the app and puts the app into the Dock while it is open.
     @MainActor static func present(_ window: NSWindow?) {
@@ -94,13 +94,9 @@ extension AppDelegate {
                 NSApp.terminate(nil)
             }
         }
-        // Developer aid: HM_SNAPSHOT_CHAIN=<file.png> saves the chain editor with the menu's first chain, then quits.
-        if let path = Dev.env("HM_SNAPSHOT_CHAIN"),
-           let chain = model.config.categories.flatMap(\.entries).first(where: { $0.chain != nil }) {
-            let model: AppModel = model
-            let host = NSHostingView(rootView: ChainBuilderSheet(
-                items: [], name: chain.title, steps: chain.chain ?? [], styles: chain.chainStyles ?? [],
-                ownStyle: { model.config.insertStyle(uri: $0.uri, index: model.searchIndex) }, onSave: { _, _ in }, onCancel: {}))
+        /// Shows the view in a hidden window, saves its picture and quits.
+        func save<V: View>(_ view: V, to path: String) {
+            let host = NSHostingView(rootView: view)
             host.frame.size = host.fittingSize
             let w = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             w.contentView = host
@@ -113,6 +109,20 @@ extension AppDelegate {
                 }
                 NSApp.terminate(nil)
             }
+        }
+        // Developer aid: HM_SNAPSHOT_CHAIN=<file.png> saves the chain editor with the menu's first chain, then quits.
+        // HM_CHAIN_TRACK=1: with the first track template.
+        if let path = Dev.env("HM_SNAPSHOT_CHAIN"),
+           let chain = model.config.categories.flatMap(\.entries).first(where: { $0.chain != nil && ($0.track != nil) == (Dev.env("HM_CHAIN_TRACK") != nil) }) {
+            let model: AppModel = model
+            save(ChainBuilderSheet(
+                items: [], name: chain.title, steps: chain.chain ?? [], styles: chain.chainStyles ?? [], track: chain.track, onRead: { nil },
+                ownStyle: { model.config.insertStyle(uri: $0.uri, index: model.searchIndex) }, onSave: { _, _, _ in }, onCancel: {}), to: path)
+        }
+        // Developer aid: HM_SNAPSHOT_SHARED=<file.png> saves the preview of the menu in HM_SHARED_LINK, then quits.
+        if let path = Dev.env("HM_SNAPSHOT_SHARED"), let menu = try? MenuLink.read(Dev.env("HM_SHARED_LINK") ?? "") {
+            model.catalog.loadCache()
+            save(SharedMenuSheet(model: model, catalog: model.catalog, menu: menu, onDone: {}), to: path)
         }
         // Developer aid: HM_SNAPSHOT_KNOWN=<dir> saves the shortcut overview (plain and with a hovered shortcut), then quits.
         if let dir = Dev.env("HM_SNAPSHOT_KNOWN") {

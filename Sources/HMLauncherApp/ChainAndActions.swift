@@ -9,42 +9,68 @@ struct ChainBuilderSheet: View {
     let initialSteps: [PluginItem]
     /// The plugin's own ticks: they apply in every chain.
     let ownStyle: (PluginItem) -> InsertStyle
-    let onSave: (String, ChainDraft) -> Void
+    /// Reads the track selected in Live into a template; nil when it couldn't (the user has been told why).
+    var onRead: (() async -> TrackReading?)?
+    let onSave: (String, ChainDraft, TrackTemplate?) -> Void
     let onCancel: () -> Void
+    /// Nil: a plain chain.
+    @State private var track: TrackTemplate?
+    /// Devices on the track that aren't in the plugin list.
+    @State private var missing: [String] = []
+    @State private var reading = false
     @State private var name: String
     @State private var draft: ChainDraft
     @State private var picking = false
 
     init(items: [PluginItem], name: String = "", steps: [PluginItem] = [], styles: [InsertStyle] = [],
-         ownStyle: @escaping (PluginItem) -> InsertStyle, onSave: @escaping (String, ChainDraft) -> Void, onCancel: @escaping () -> Void) {
+         track: TrackTemplate? = nil, reading: TrackReading? = nil, onRead: (() async -> TrackReading?)? = nil,
+         ownStyle: @escaping (PluginItem) -> InsertStyle, onSave: @escaping (String, ChainDraft, TrackTemplate?) -> Void, onCancel: @escaping () -> Void) {
         self.items = items
         initialName = name
         initialSteps = steps
         self.ownStyle = ownStyle
         self.onSave = onSave
         self.onCancel = onCancel
-        _name = State(initialValue: name)
-        _draft = State(initialValue: ChainDraft(steps: steps, styles: styles))
+        self.onRead = onRead
+        let found = reading?.steps(in: items)
+        _name = State(initialValue: reading?.name ?? name)
+        _track = State(initialValue: reading?.template ?? track)
+        _missing = State(initialValue: found?.missing ?? [])
+        _draft = State(initialValue: ChainDraft(steps: found?.steps ?? steps, styles: styles))
     }
 
     private var steps: [PluginItem] { draft.steps }
 
-    private var canSave: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && !steps.isEmpty }
+    private var canSave: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && (track != nil || !steps.isEmpty) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.l) {
             VStack(alignment: .leading, spacing: DS.Space.xs) {
-                Text(initialSteps.isEmpty ? Loc.t("Neue Kette", "New Chain") : Loc.t("Kette bearbeiten", "Edit Chain"))
+                Text(heading)
                     .font(DS.Font.title).foregroundColor(DS.textPrimary)
-                Text(Loc.t("Eine Taste fügt diese Einträge der Reihe nach ein.",
-                           "One key inserts these items in order."))
+                Text(track == nil ? Loc.t("Eine Taste fügt diese Einträge der Reihe nach ein.", "One key inserts these items in order.")
+                     : Loc.t("Ein Klick legt eine Spur mit diesem Namen, dieser Farbe und diesen Plugins an.", "One click creates a track with this name, color and these plugins."))
                     .font(DS.Font.secondary).foregroundColor(DS.textTertiary)
             }
-            TextField(Loc.t("Name, z. B. „Vocal Basic“", "Name, e.g. “Vocal Basic”"), text: $name)
-                .textFieldStyle(.roundedBorder)
+            HStack {
+                TextField(track == nil ? Loc.t("Name, z. B. „Vocal Basic“", "Name, e.g. “Vocal Basic”") : Loc.t("Name der Spur, z. B. „Vocal“", "Name of the track, e.g. “Vocal”"), text: $name)
+                    .textFieldStyle(.roundedBorder)
+                if track != nil, let onRead {
+                    Button(Loc.t("Ausgewählte Spur lesen", "Read Selected Track")) {
+                        reading = true
+                        Task { if let r = await onRead() { take(r) }; reading = false }
+                    }
+                    .disabled(reading)
+                    .help(Loc.t("Übernimmt Name, Farbe, Sends und Plugins der Spur, die in Live ausgewählt ist.", "Takes name, color, sends and plugins of the track selected in Live."))
+                }
+            }
+            if let track { TrackTemplateFields(track: Binding(get: { self.track ?? track }, set: { self.track = $0 })) }
+            if !missing.isEmpty {
+                SettingsWarning(Loc.t("Nicht in deiner Plugin-Liste gefunden: ", "Not found in your plugin list: ") + missing.joined(separator: ", "))
+            }
             VStack(spacing: 0) {
                 if steps.isEmpty {
-                    Text(Loc.t("Noch keine Schritte", "No steps yet"))
+                    Text(track == nil ? Loc.t("Noch keine Schritte", "No steps yet") : Loc.t("Keine Plugins: nur eine leere Spur", "No plugins: just an empty track"))
                         .font(DS.Font.body).foregroundColor(DS.textTertiary)
                         .frame(maxWidth: .infinity, minHeight: 90)
                 }
@@ -54,17 +80,21 @@ struct ChainBuilderSheet: View {
                 }
             }
             .plate(lit: false, radius: DS.Radius.l, filled: true)
-            Button { picking = true } label: { Label(Loc.t("Schritt hinzufügen …", "Add Step …"), systemImage: "plus") }
+            Button { picking = true } label: { Label(track == nil ? Loc.t("Schritt hinzufügen …", "Add Step …") : Loc.t("Plugin hinzufügen …", "Add Plugin …"), systemImage: "plus") }
                 .popover(isPresented: $picking, arrowEdge: .bottom) {
                     ItemPicker(items: items, title: Loc.t("Schritt hinzufügen", "Add step")) { item in
                         draft.append(item)
                         picking = false
                     }
                 }
+            if track != nil {
+                SettingsCaption(Loc.t("Live verrät nur die Namen der Geräte, nicht ihre Einstellungen. Für einen fertigen Sound sicher das Rack in Live und nimm es hier als Plugin.",
+                                      "Live only tells the names of the devices, not their settings. For a finished sound, save the rack in Live and add it here as a plugin."))
+            }
             HStack {
                 Spacer()
                 Button(Loc.t("Abbrechen", "Cancel"), action: onCancel).keyboardShortcut(.cancelAction)
-                Button(Loc.t("Sichern", "Save")) { onSave(name.trimmingCharacters(in: .whitespaces), draft) }
+                Button(Loc.t("Sichern", "Save")) { onSave(name.trimmingCharacters(in: .whitespaces), draft, cleanTrack) }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent).tint(.brandBlue)
                     .disabled(!canSave)
@@ -74,6 +104,27 @@ struct ChainBuilderSheet: View {
         .frame(width: 500)
         .background(DS.canvas)
         .themedColorScheme()
+    }
+
+    private var heading: String {
+        let isNew = initialName.isEmpty
+        if track != nil { return isNew ? Loc.t("Neue Spur-Vorlage", "New Track Template") : Loc.t("Spur-Vorlage bearbeiten", "Edit Track Template") }
+        return isNew ? Loc.t("Neue Kette", "New Chain") : Loc.t("Kette bearbeiten", "Edit Chain")
+    }
+
+    /// Without sends that have no name.
+    private var cleanTrack: TrackTemplate? {
+        guard var t = track else { return nil }
+        t.sends = t.kind == .return ? [] : t.sends.map { TrackSend(name: $0.name.trimmingCharacters(in: .whitespaces), level: $0.level) }.filter { !$0.name.isEmpty }
+        return t
+    }
+
+    private func take(_ r: TrackReading) {
+        let found = r.steps(in: items)
+        name = r.name
+        track = r.template
+        draft = ChainDraft(steps: found.steps)
+        missing = found.missing
     }
 
     private func stepRow(_ i: Int, _ step: PluginItem) -> some View {

@@ -24,7 +24,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         profilesItem.submenu = NSMenu()
         menu.addItem(profilesItem)
         menu.addItem(.separator())
+        menu.addItem(updateItem)
         menu.addItem(item({ Loc.t("Einstellungen …", "Settings …") }, #selector(openSettings), ","))
+        menu.addItem(item({ Loc.t("Ausgewählte Spur als Vorlage sichern …", "Save Selected Track as Template …") }, #selector(saveTrack)))
         menu.addItem(item({ Loc.t("Live-Script installieren …", "Install Live Script …") }, #selector(installScript)))
         menu.addItem(item({ Loc.t("Plugin-Liste neu laden", "Reload Plugin List") }, #selector(reload)))
         menu.addItem(item({ Loc.t("Einführung zeigen …", "Show Introduction …") }, #selector(showIntroduction)))
@@ -57,10 +59,15 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         return image
     }
 
+    private lazy var updateItem = item({ [weak self] in
+        let version = self?.model.updater.update?.version ?? ""
+        return Loc.t("Update auf \(version) …", "Update to \(version) …")
+    }, #selector(showUpdate))
     private let profilesItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         for (item, title) in localized { item.title = title() }
+        updateItem.isHidden = model.updater.update == nil
         // Profiles: the active one ticked; choosing another switches the menu.
         profilesItem.title = Loc.t("Profil: ", "Profile: ") + model.config.activeProfile.name
         profilesItem.submenu?.removeAllItems()
@@ -93,6 +100,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func openSettings() { onOpenSettings?() }
+    @objc private func showUpdate() { model.settingsRequest = .setting(.updates); onOpenSettings?() }
+    @objc private func saveTrack() {
+        Task { @MainActor in
+            guard let reading = await model.readSelectedTrack() else { return }
+            model.trackReading = reading
+            onOpenSettings?()
+        }
+    }
     @objc private func showIntroduction() { onShowIntroduction?() }
     @objc private func reload() { model.refreshCatalog() }
     @objc private func quit() { NSApp.terminate(nil) }
