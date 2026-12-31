@@ -6,6 +6,16 @@ class _DeviceView:
         self.is_collapsed = False
 
 
+class FakeParameter:
+    def __init__(self, value=0.0):
+        self.value, self.min, self.max = value, 0.0, 1.0
+
+
+class _Mixer:
+    def __init__(self):
+        self.sends = []
+
+
 class FakeDevice:
     def __init__(self, name):
         self.name = name
@@ -23,6 +33,8 @@ class FakeTrack:
         self.devices = [FakeDevice(d) for d in devices]
         self.view = _TrackView()
         self.is_part_of_selection = selected
+        self.mixer_device = _Mixer()
+        self.color = None
 
 
 class _SongView:
@@ -53,14 +65,28 @@ class FakeSong:
         target.devices.remove(device)
         target.devices.insert(index, device)
 
+    def _new_track(self):
+        track = FakeTrack("new")
+        track.mixer_device.sends = [FakeParameter() for _ in self.return_tracks]
+        return track
+
     def create_midi_track(self, index):
         self.calls.append(("create_midi_track", index))
+        self.tracks.insert(index, self._new_track())
 
     def create_audio_track(self, index):
         self.calls.append(("create_audio_track", index))
+        self.tracks.insert(index, self._new_track())
 
     def create_return_track(self):
         self.calls.append(("create_return_track",))
+        self.return_tracks.append(self._new_track())
+
+    def begin_undo_step(self):
+        self.calls.append(("begin_undo_step",))
+
+    def end_undo_step(self):
+        self.calls.append(("end_undo_step",))
 
     def create_scene(self, index):
         self.calls.append(("create_scene", index))

@@ -1,12 +1,14 @@
 from .actions import ActionError, run_action
 from .track_type import has_instrument, track_type
+from .tracks import TrackError, new_track, read_track
 
 # 5: the plugin list skips the presets under plugins and devices (fast with big libraries).
 # 6: tells which kind of track is selected (in "hello", then as an event line without id on every change).
 # 7: lists the presets that ship with Live ("live_presets"), read in small steps.
 # 8: also tells whether the selected MIDI track has an instrument ("instrument" next to the kind of track).
 # 9: folds the devices ticked in "fold" right after loading them.
-SCRIPT_VERSION = "9"
+# 10: creates a track from a template ("new_track") and reads the selected one ("read_track").
+SCRIPT_VERSION = "10"
 
 # Returned instead of a reply when the answer follows later.
 LATER = object()
@@ -47,6 +49,20 @@ def handle_request(req, index, browser, live_version, loader=None, song=None, li
         except Exception as e:  # Live raises plain RuntimeErrors
             return _reply(req_id, False, error="action_failed: %s" % e)
         return _reply(req_id, True)
+    if cmd in ("new_track", "read_track") and song is not None and loader is not None:
+        try:
+            if cmd == "read_track":
+                return _reply(req_id, True, read_track(song))
+            items, missing = _find(req.get("uris") or [], index, live_presets)
+            if missing:
+                return _reply(req_id, False, error="not_found: %s" % missing)
+            new_track(song, loader, items, req.get("kind"), name=req.get("name"), color=req.get("color"),
+                      sends=req.get("sends"), fold=_fold(req))
+        except TrackError as e:
+            return _reply(req_id, False, error=str(e))
+        except Exception as e:  # Live raises plain RuntimeErrors
+            return _reply(req_id, False, error="track_failed: %s" % e)
+        return _reply(req_id, True)
     if cmd == "browse":
         children = index.browse(req.get("path") or [])
         if children is None:
@@ -64,10 +80,12 @@ def poll_live_presets(live_presets):
     return [(reply_to, _reply(req_id, True, {"items": items})) for reply_to, req_id in waiting]
 
 
-def _load(req, req_id, index, browser, loader, live_presets=None):
-    """`uri` (one item, the original request) or `uris` (a chain, loaded in order). Every item is looked up first,
-    so a chain with a missing item loads nothing."""
-    uris = req.get("uris") or ([req.get("uri")] if req.get("uri") else [])
+def _fold(req):
+    return req["fold"] if isinstance(req.get("fold"), list) else ()
+
+
+def _find(uris, index, live_presets):
+    """The browser items for `uris`, and the first URI that isn't there (None = all found)."""
     items = []
     for uri in uris:
         # Live's presets before `index.find`, which walks the whole browser for a URI it doesn't know.
@@ -77,14 +95,24 @@ def _load(req, req_id, index, browser, loader, live_presets=None):
         if item is None:
             item = index.find(uri)
         if item is None:
-            return _reply(req_id, False, error="not_found" if len(uris) == 1 else "not_found: %s" % uri)
+            return [], uri
         items.append(item)
+    return items, None
+
+
+def _load(req, req_id, index, browser, loader, live_presets=None):
+    """`uri` (one item, the original request) or `uris` (a chain, loaded in order). Every item is looked up first,
+    so a chain with a missing item loads nothing."""
+    uris = req.get("uris") or ([req.get("uri")] if req.get("uri") else [])
+    items, missing = _find(uris, index, live_presets)
+    if missing:
+        return _reply(req_id, False, error="not_found" if len(uris) == 1 else "not_found: %s" % missing)
     if not items:
         return _reply(req_id, False, error="not_found")
     try:
         if loader is not None:
             loader.load(items, position=req.get("position") or "end", all_selected=bool(req.get("all_selected")),
-                        fold=req["fold"] if isinstance(req.get("fold"), list) else ())
+                        fold=_fold(req))
         else:
             for item in items:
                 browser.load_item(item)

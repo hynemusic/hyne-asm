@@ -9,7 +9,7 @@ public static class LiveScript
     public const string Name = "ASMbridge";
 
     /// <summary>The version of the script that comes with this app.</summary>
-    public const int Version = 9;
+    public const int Version = 10;
     /// <summary>Live still runs an older script than this app's: after an update until Live is restarted. Null = not known yet.</summary>
     public static bool IsOutdated(string? running) => running != null && (int.TryParse(running, out var v) ? v : 0) < Version;
 
