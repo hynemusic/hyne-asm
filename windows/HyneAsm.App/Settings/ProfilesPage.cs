@@ -13,8 +13,42 @@ namespace HyneAsm.App.Settings;
 sealed class ProfilesPage : Page
 {
     TextBox? versionName;
+    /// <summary>How copying or opening a menu link went; gone when the page is left.</summary>
+    (string Text, bool Warning)? linkResult;
 
     public ProfilesPage(AppModel model, SettingsWindow window) : base(model, window) { }
+
+    public override void Shown() => linkResult = null;
+
+    UIElement ShareCard()
+    {
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        buttons.Children.Add(UI.SmallButton(Loc.T("Kopierten Link öffnen", "Open Copied Link"), () =>
+        {
+            linkResult = null;
+            string text;
+            try { text = Clipboard.GetText(); } catch (System.Runtime.InteropServices.ExternalException) { text = ""; }
+            if (!SharedMenuDialog.Open(Window, Model, text))
+                linkResult = (Loc.T("In der Zwischenablage ist kein HYNE-ASM-Menülink. Kopier den Link ganz und versuch es noch einmal.",
+                    "There is no HYNE ASM menu link on the clipboard. Copy the whole link and try again."), true);
+            Window.Redraw();
+        }));
+        buttons.Children.Add(UI.Primary(Loc.T("Link kopieren", "Copy Link"), () => { linkResult = Model.CopyMenuLink(Model.Config.ActiveProfile.Name, Model.Config.Categories); Window.Redraw(); }));
+        var stack = new StackPanel();
+        stack.Children.Add(UI.Row(Loc.T("Menü per Link teilen", "Share the Menu by Link"),
+            Loc.T("Das Menü steckt im Link, nichts wird hochgeladen. Eine einzelne Kategorie: Rechtsklick auf sie in der Bibliothek.",
+                  "The menu is inside the link, nothing is uploaded. For a single category, right-click it in the Library."),
+            buttons, UI.IconTile("\uE71B", Theme.Accent), 68));
+        if (linkResult is { } r)
+        {
+            var note = UI.Text((r.Warning ? "" : "✓ ") + r.Text, 12.5, r.Warning ? SettingMarks.Warning : SharedMenuDialog.Success, wrap: true);
+            note.Margin = new Thickness(0, 0, 0, 12);
+            stack.Children.Add(note);
+        }
+        var card = UI.Card(stack);
+        card.Margin = new Thickness(0, 26, 0, 0);
+        return card;
+    }
 
     public override UIElement Build()
     {
@@ -75,11 +109,13 @@ sealed class ProfilesPage : Page
         tip.Children.Add(tipText);
         panel.Children.Add(tip);
 
+        panel.Children.Add(((FrameworkElement)ShareCard()).Setting(SettingID.MenuLink));
+
         var les = UI.Row(Loc.T("Aus Live Enhancement Suite übernehmen", "Bring Over from Live Enhancement Suite"),
             Loc.T("Liest menuconfig.ini und zeigt, was zugeordnet wird, bevor sich etwas ändert.", "Reads menuconfig.ini and shows what gets matched before anything changes."),
             UI.SmallButton(Loc.T("LES-Import …", "LES Import …"), () => TrayIcon.ImportLES(Model)), UI.IconTile("", Theme.Accent), 68);
         var lesCard = UI.Card(les);
-        lesCard.Margin = new Thickness(0, 26, 0, 0);
+        lesCard.Margin = new Thickness(0, 12, 0, 0);
         panel.Children.Add(lesCard.Setting(SettingID.LesImport));
 
         var history = UI.Text(Loc.T("Verlauf aller Profile. Wiederherstellen ersetzt das aktive Profil.", "History of all profiles. Restoring one replaces the active profile."), 13, Theme.TextSecondary, FontWeights.SemiBold);

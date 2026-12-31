@@ -41,7 +41,8 @@ sealed class SettingsWindow : Window
         Grid.SetColumn(content, 1);
         Content = root;
         model.Changed += OnModelChanged;
-        Closed += (_, _) => model.Changed -= OnModelChanged;
+        model.Updater.Changed += OnUpdaterChanged;
+        Closed += (_, _) => { model.Changed -= OnModelChanged; model.Updater.Changed -= OnUpdaterChanged; };
         Activated += (_, _) => { if (NeedsYou != drawnNeedsYou) Redraw(); };   // Live was opened or closed meanwhile
         PreviewKeyDown += (_, e) =>
         {
@@ -67,6 +68,22 @@ sealed class SettingsWindow : Window
     Page Page => made.TryGetValue(current, out var p) ? p : made[current] = Look(current).Make(model, this);
 
     void OnModelChanged() => Redraw();
+
+    string? drawnUpdate;
+
+    /// <summary>A new version also shows in the sidebar; everything else only changes its card.</summary>
+    void OnUpdaterChanged()
+    {
+        if (model.Updater.Update?.Version != drawnUpdate) Redraw();
+        else if (Page is ConnectionPage page) page.RefreshUpdates();
+    }
+
+    /// <summary>A track read in Live: opens the editor for a new template in the Library.</summary>
+    public void NewTemplate(TrackReading reading)
+    {
+        Select(SettingsPage.Library);
+        ((LibraryPage)Page).NewTemplate(reading);
+    }
 
     public void Select(SettingsPage page) { hint = null; current = page; Redraw(); }
 
@@ -203,6 +220,17 @@ sealed class SettingsWindow : Window
         status.Background = Brushes.Transparent;   // clickable between the words too
         status.Cursor = Cursors.Hand;
         status.MouseLeftButtonUp += (_, _) => Select(SettingsPage.Connection);
+        drawnUpdate = model.Updater.Update?.Version;
+        if (drawnUpdate != null)
+        {
+            var update = new Border
+            {
+                Child = UI.Text(Loc.T($"Update auf {drawnUpdate}", $"Update to {drawnUpdate}"), 13.5, Theme.Accent, FontWeights.SemiBold), Background = UI.AccentTint(0.12),
+                CornerRadius = new CornerRadius(Theme.Radius(8)), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 12), Cursor = Cursors.Hand,
+            };
+            update.MouseLeftButtonUp += (_, _) => Go(SettingID.Updates);
+            bottom.Children.Add(update);
+        }
         bottom.Children.Add(status);
         bottom.Children.Add(LanguagePicker().Setting(SettingID.Language));
         var version = UI.Text("Version " + typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3), 12, Theme.TextTertiary);

@@ -17,6 +17,7 @@ sealed class ConnectionPage : Page
     public ConnectionPage(AppModel model, SettingsWindow window) : base(model, window) { }
 
     bool showSteps;
+    ContentControl? updates;
 
     public override void Reveal(SettingID setting) { if (setting == SettingID.LiveScript) showSteps = true; }
 
@@ -94,6 +95,10 @@ sealed class ConnectionPage : Page
                 Buttons(UI.Button(Loc.T("Anleitung öffnen", "Open the guide"), () => Open(Help)),
                         UI.Button(Loc.T("Problem melden", "Report a problem"), () => Open(Feedback))))).Setting(SettingID.Help));
 
+        updates = new ContentControl { Content = UpdatesCard(), Focusable = false };
+        panel.Children.Add(UI.GroupHeader("\uE896", "Updates"));
+        panel.Children.Add(updates.Setting(SettingID.Updates));
+
         // Stream Deck
         panel.Children.Add(UI.GroupHeader("\uE80A", "Stream Deck"));
         var server = Model.StreamDeck;
@@ -135,6 +140,49 @@ sealed class ConnectionPage : Page
         panel.Children.Add(UI.Card(UI.Row(Loc.T("Mit Windows starten", "Start with Windows"), Loc.T("Startet still im Infobereich.", "Starts quietly in the notification area."),
             UI.Toggle(WindowsDefaults.StartsWithWindows, v => { WindowsDefaults.StartsWithWindows = v; Window.Redraw(); })).Setting(SettingID.StartWithWindows)));
         return UI.PageColumn(panel);
+    }
+
+    /// <summary>Only the card, so a running download doesn't redraw the page.</summary>
+    public void RefreshUpdates() { if (updates != null) updates.Content = UpdatesCard(); }
+
+    UIElement UpdatesCard()
+    {
+        var u = Model.Updater;
+        var title = u.Update is { } next ? Loc.T($"Version {next.Version} ist da", $"Version {next.Version} is here")
+            : u.State == UpdateState.UpToDate ? Loc.T("Du hast die neueste Version", "You have the newest version") : "HYNE ASM " + Updater.Version;
+        var detail = u.State switch
+        {
+            UpdateState.Checking => Loc.T("Suche nach Updates …", "Looking for updates …"),
+            UpdateState.Downloading => Loc.T($"Wird geladen … {u.Percent} %", $"Downloading … {u.Percent} %"),
+            UpdateState.Installing => Loc.T("Wird geprüft und installiert …", "Checking and installing …"),
+            _ when u.Update != null => Loc.T("HYNE ASM startet dabei kurz neu. Dein Menü bleibt, wie es ist.", "HYNE ASM restarts for a moment. Your menu stays as it is."),
+            UpdateState.UpToDate => "Version " + Updater.Version,
+            _ => null,
+        };
+        var button = u.Update == null ? UI.Button(Loc.T("Jetzt suchen", "Check Now"), () => _ = u.Check(byHand: true))
+            : UI.Primary(Loc.T("Jetzt aktualisieren", "Update Now"), () => _ = u.Install());
+        button.IsEnabled = !u.IsBusy;
+        button.Opacity = u.IsBusy ? 0.45 : 1;
+        var rows = new List<UIElement> { UI.Row(title, detail, button) };
+        if (u.Update is { Notes.Count: > 0 } update)
+        {
+            var notes = new StackPanel { Margin = new Thickness(0, 12, 0, 12) };
+            notes.Children.Add(UI.Text(Loc.T("Was ist neu", "What's new"), 13, weight: FontWeights.SemiBold));
+            foreach (var note in update.Notes)
+            {
+                var line = UI.Text("•  " + note, 13, Theme.TextSecondary, wrap: true);
+                line.Margin = new Thickness(0, 4, 0, 0);
+                notes.Children.Add(line);
+            }
+            rows.Add(notes);
+        }
+        if (u.State == UpdateState.Failed)
+            rows.Add(UI.Row(Loc.T("Das hat nicht geklappt", "That didn't work"), u.Problem,
+                UI.SmallButton(Loc.T("Download-Seite öffnen", "Open Download Page"), () => Open(u.Update?.Page.AbsoluteUri ?? Updater.Releases))));
+        rows.Add(UI.Row(Loc.T("Einmal am Tag nach Updates suchen", "Look for updates once a day"),
+            Loc.T("Fragt GitHub nach der neuesten Version. Über dich wird nichts gesendet.", "Asks GitHub for the newest version. Nothing about you is sent."),
+            UI.Toggle(Model.Config.ChecksForUpdates, v => { Model.Config.ChecksForUpdates = v; Changed(); })));
+        return UI.Card(rows.ToArray());
     }
 
     static UIElement Buttons(params FrameworkElement[] buttons)

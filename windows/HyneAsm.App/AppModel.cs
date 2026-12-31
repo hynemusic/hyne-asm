@@ -35,6 +35,7 @@ sealed class AppModel
     public event Action? Changed;
     public Hud Hud { get; } = new();
     public StreamDeckServer StreamDeck { get; } = new();
+    public Updater Updater { get; } = new();
     /// <summary>The sets of the project folders, for the quick search.</summary>
     public ProjectStore Projects { get; }
 
@@ -158,7 +159,8 @@ sealed class AppModel
     public void Insert(PanelRow row)
     {
         if (row.Action is { } action) Run(action, row.UsageKey);
-        else InsertUris(row.Chain ?? new[] { row.Uri }, row.UsageKey, Config.InsertStylesFor(row, SearchIndex));
+        else InsertUris(row.Chain ?? new[] { row.Uri }, row.UsageKey, Config.InsertStylesFor(row, SearchIndex),
+            row.Track is { } track ? (track, row.Title) : null);
     }
 
     public async void Run(LiveAction action, string usageKey)
@@ -213,8 +215,8 @@ sealed class AppModel
     public bool RunsOldScript => IsConnected && LiveScript.IsOutdated(Hello?.ScriptVersion);
     bool toldAboutFolding;
 
-    /// <summary>One plugin or a chain, where the settings say.</summary>
-    async void InsertUris(IReadOnlyList<string> uris, string usageKey, IReadOnlyList<InsertStyle> styles)
+    /// <summary>One plugin or a chain, where the settings say; with <paramref name="track"/> on a new track.</summary>
+    async void InsertUris(IReadOnlyList<string> uris, string usageKey, IReadOnlyList<InsertStyle> styles, (TrackTemplate Template, string Name)? track = null)
     {
         var options = Config.Insert;
         var version = int.TryParse(Hello?.ScriptVersion, out var v) ? v : 4;
@@ -229,10 +231,11 @@ sealed class AppModel
                 items = uris.Zip(styles, (u, s) => new NewWindows.Item(SearchIndex.NameOf(u), s.KeepClosed)).ToList();
                 watch = new WindowCloser.Watch(pid);
             }
-            if (oldScript && uris.Count > 1) foreach (var uri in uris) await Client.Load(new[] { uri }, options);
+            if (track is { } t) await Client.NewTrack(t.Template, t.Name, uris, fold);
+            else if (oldScript && uris.Count > 1) foreach (var uri in uris) await Client.Load(new[] { uri }, options);
             else await Client.Load(uris, options, fold);
             Usage.Record(usageKey);
-            if (watch != null) _ = watch.CloseNew(items, options.AllSelectedTracks);
+            if (watch != null) _ = watch.CloseNew(items, track == null && options.AllSelectedTracks);
             if (fold.Contains(true) && version < 9 && !toldAboutFolding)
             {
                 toldAboutFolding = true;
@@ -242,7 +245,24 @@ sealed class AppModel
         }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.NotConnected) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }
         catch (BridgeError e) when (e.Kind == BridgeErrorKind.Remote && e.Message.StartsWith("not_found")) { Hud.Show(Loc.T("Plugin nicht gefunden", "Plugin not found")); }
+        catch (BridgeError e) when (track != null && e.Kind == BridgeErrorKind.Remote && !e.Message.StartsWith("load_failed")) { Hud.Show(TrackProblem(e.Message)); }
         catch (Exception) { Hud.Show(Loc.T("Laden fehlgeschlagen", "Loading failed")); }
+    }
+
+    static string TrackProblem(string code) =>
+        code == "unknown_cmd" ? Loc.T("Für Spur-Vorlagen das Live-Script aktualisieren und Live neu starten (Einstellungen → Verbindung)",
+            "For track templates, update the Live script and restart Live (Settings → Connection)")
+        : code == "unknown_kind" ? Loc.T("Wähl in Live eine MIDI-, Audio- oder Return-Spur aus", "Select a MIDI, audio or return track in Live")
+        : Loc.T("Live konnte die Spur nicht anlegen", "Live couldn't create the track");
+
+    /// <summary>The track selected in Live; null when it can't be read (a short message says why).</summary>
+    public async Task<TrackReading?> ReadSelectedTrack()
+    {
+        try { return await Client.ReadTrack(); }
+        catch (BridgeError e) when (e.Kind == BridgeErrorKind.NotConnected) { Hud.Show(Loc.T("Nicht mit Live verbunden", "Not connected to Live")); }
+        catch (BridgeError e) when (e.Kind == BridgeErrorKind.Remote && e.Message is "unknown_cmd" or "unknown_kind") { Hud.Show(TrackProblem(e.Message)); }
+        catch (Exception) { Hud.Show(Loc.T("Die Spur ließ sich nicht lesen", "The track couldn't be read")); }
+        return null;
     }
 
     /// <summary>A plugin shortcut: insert straight into the selected track (best format, like the panel).</summary>
@@ -302,6 +322,28 @@ sealed class AppModel
         Backup(Loc.T($"Vor Import von „{doc.Name}“", $"Before importing “{doc.Name}”"));
         Config.RestoreMenu(doc.Categories);
         ConfigChanged();
+    }
+
+    /// <summary>Takes over a shared menu; the own one is saved as a version first.</summary>
+    public void Take(SharedMenu menu, bool replace)
+    {
+        Backup(Loc.T($"Vor geteiltem Menü „{menu.Name}“", $"Before shared menu “{menu.Name}”"));
+        if (replace) Config.ReplaceMenu(menu, Catalog.Index); else Config.Add(menu, Catalog.Index);
+        ConfigChanged();
+    }
+
+    /// <summary>Puts a link to these categories on the clipboard and says how it went.</summary>
+    public (string Text, bool Warning) CopyMenuLink(string name, IReadOnlyList<Category> categories)
+    {
+        var link = MenuLink.Url(name, categories);
+        try { System.Windows.Clipboard.SetText(link); }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            return (Loc.T("Die Zwischenablage ist gerade von einem anderen Programm belegt. Versuch es noch einmal.", "Another program is using the clipboard right now. Try again."), true);
+        }
+        return link.Length <= MenuLink.ComfortableLength ? (Loc.T("Link kopiert.", "Link copied."), false)
+            : (Loc.T($"Link kopiert. Er hat {Loc.Number(link.Length)} Zeichen, Discord schneidet ihn ab. Schick lieber eine Kategorie oder die Datei aus „Exportieren …“.",
+                     $"Link copied. It has {Loc.Number(link.Length)} characters, and Discord cuts it off. Better send one category, or the file from “Export …”."), true);
     }
 
     public void RestoreVersion(MenuVersion version)

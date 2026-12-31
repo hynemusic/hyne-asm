@@ -438,6 +438,7 @@ sealed class LibraryPage : Page
             {
                 UI.Separator,
                 new(Loc.T("Automatisch öffnen bei", "Open automatically for"), Submenu: TrackTypeItems(c), Glyph: "\uE945"),
+                new(Loc.T("Link zu dieser Kategorie kopieren", "Copy link to this category"), () => Model.Hud.Show(Model.CopyMenuLink(c.Name, new[] { c }).Text), Glyph: "\uE71B"),
                 new(Loc.T("Nach oben", "Move up"), index > 0 ? () => { Model.Config.MoveCategory(index, index - 1); Changed(); } : null, Glyph: ""),
                 new(Loc.T("Nach unten", "Move down"), index < count - 1 ? () => { Model.Config.MoveCategory(index, index + 1); Changed(); } : null, Glyph: ""),
             });
@@ -526,9 +527,10 @@ sealed class LibraryPage : Page
             new UI.MenuItem(k.Title(), () => Add(new List<object> { k }, category.Id, null), Glyph: IconGlyphs.Glyph(k.IconID()))).ToList(), atMouse: false),
             Loc.T("Live-Befehl hinzufügen", "Add a Live command"));
         var chain = UI.IconButton("", () => ChainEditor.Create(Window, Model, category.Id, browserSelection.OfType<PluginItem>().ToList()), Loc.T("Neue Kette …", "New chain …"));
+        var template = UI.IconButton("\uE9E9", () => ChainEditor.CreateTrack(Window, Model, category.Id), Loc.T("Neue Spur-Vorlage …", "New track template …"));
         var line = UI.IconButton("\uE738", () => NewSeparator(category), Loc.T("Neue Trennlinie (unter der Auswahl, sonst am Ende)", "New separator line (below the selection, else at the end)"));
         var head = new StackPanel();
-        head.Children.Add(Head(folder?.Title ?? category.Name, entries.Count(x => !x.IsSeparator).ToString(), toggle.Setting(SettingID.PanelPreview), chain.Setting(SettingID.Chains), live, line, folderButton.Setting(SettingID.Folders)));
+        head.Children.Add(Head(folder?.Title ?? category.Name, entries.Count(x => !x.IsSeparator).ToString(), toggle.Setting(SettingID.PanelPreview), chain.Setting(SettingID.Chains), template.Setting(SettingID.TrackTemplates), live, line, folderButton.Setting(SettingID.Folders)));
         var hints = new WrapPanel { Margin = new Thickness(0, -4, 0, 14) };
         foreach (var (key, text) in new[] { (Loc.T("Umschalt", "Shift"), Loc.T("Bereich", "range")), (Loc.T("Strg", "Ctrl"), Loc.T("einzeln", "single")), (Loc.T("Strg/Win+G", "Ctrl/Win+G"), Loc.T("Ordner", "group")), (Loc.T("Strg+X Strg+V", "Ctrl+X Ctrl+V"), Loc.T("verschieben", "move")), (Loc.T("Entf", "Del"), Loc.T("entfernen", "remove")) })
         {
@@ -587,6 +589,9 @@ sealed class LibraryPage : Page
         entryAnchor = id;
         Changed();
     }
+
+    /// <summary>A track read in Live becomes a template in the open category.</summary>
+    public void NewTemplate(TrackReading reading) { if (Selected is { } c) ChainEditor.CreateTrack(Window, Model, c.Id, reading); }
 
     static Border KeyChip(string key) => new()
     {
@@ -1074,7 +1079,7 @@ sealed class LibraryPage : Page
         if (!many && !e.IsFolder && !e.IsSeparator && e.Action == null && e.Chain == null)
             items.Add(new(Loc.T("Tastenkürzel …", "Shortcut …"), () => ShortcutDialog.Show(Window, Model, Item(e), e.Title), Glyph: ""));
         if (!many && e.IsFolder) items.Add(new(Loc.T("Öffnen", "Open"), () => FolderPopover(at, category, e), Glyph: "\uE8DA"));
-        if (!many && e.Chain != null) items.Add(new(Loc.T("Kette bearbeiten …", "Edit chain …"), () => ChainEditor.Edit(Window, Model, category.Id, e), Glyph: "\uE71B"));
+        if (!many && e.Chain != null) items.Add(new(e.Track != null ? Loc.T("Spur-Vorlage bearbeiten …", "Edit track template …") : Loc.T("Kette bearbeiten …", "Edit chain …"), () => ChainEditor.Edit(Window, Model, category.Id, e), Glyph: e.Track != null ? "\uE9E9" : "\uE71B"));
         items.AddRange(StyleItems(StyleTarget.Of(category.Entries.SelectMany(x => (x.Children ?? new()).Prepend(x)).Where(x => ids.Contains(x.Id)), Model.SearchIndex)));
         items.Add(UI.Separator);
         var folders = category.Entries.Where(x => x.IsFolder && x.Id != folder?.Id && !ids.Contains(x.Id)).ToList();

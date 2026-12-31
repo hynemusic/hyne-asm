@@ -16,7 +16,7 @@ sealed class TrayIcon : IDisposable
 {
     readonly AppModel model;
     readonly Forms.NotifyIcon icon;
-    public Action? OnShowIntroduction, OnQuit, OnOpenSettings;
+    public Action? OnShowIntroduction, OnQuit, OnOpenSettings, OnShowUpdate, OnSaveTrack;
     public Action<bool>? OnStreamDeckChanged;
 
     public TrayIcon(AppModel model)
@@ -51,7 +51,9 @@ sealed class TrayIcon : IDisposable
         m.Add(new Forms.ToolStripMenuItem(status) { Enabled = false });
         m.Add(new Forms.ToolStripMenuItem(Loc.T($"{model.Catalog.Items.Count} Plugins, Geräte und Presets", $"{model.Catalog.Items.Count} plugins, devices and presets")) { Enabled = false });
         m.Add(new Forms.ToolStripSeparator());
+        if (model.Updater.Update is { } update) m.Add(Item(Loc.T($"Update auf {update.Version} …", $"Update to {update.Version} …"), () => OnShowUpdate?.Invoke()));
         m.Add(Item(Loc.T("Einstellungen …", "Settings …"), () => OnOpenSettings?.Invoke()));
+        m.Add(Item(Loc.T("Ausgewählte Spur als Vorlage sichern …", "Save Selected Track as Template …"), () => OnSaveTrack?.Invoke()));
 
         if (model.Config.Profiles.Count > 1)
         {

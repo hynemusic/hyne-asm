@@ -11,11 +11,16 @@ using HyneAsm.Core;
 namespace HyneAsm.App.Settings;
 
 /// <summary>The chain creator (like the Mac's sheet): a name, the steps in order (reorder, remove), and
-/// "Add Step …" with a search over Live's plugins, devices and presets. One key then inserts them all.</summary>
+/// "Add Step …" with a search over Live's plugins, devices and presets. One key then inserts them all. With a track
+/// template it also has the track's fields and creates a track for the plugins.</summary>
 sealed class ChainEditor : Window
 {
     readonly AppModel model;
-    readonly ChainDraft draft;
+    ChainDraft draft;
+    /// <summary>Null: a plain chain.</summary>
+    readonly TrackFields? track;
+    readonly StackPanel missingNote = new();
+    bool reading;
     IReadOnlyList<PluginItem> steps => draft.Steps;
     readonly TextBox name;
     readonly StackPanel stepList = new();
@@ -34,16 +39,28 @@ sealed class ChainEditor : Window
         model.ConfigChanged();
     }
 
-    public static void Edit(Window owner, AppModel model, Guid category, Entry chain)
+    /// <summary>A new track template, filled from <paramref name="reading"/> when a track was read in Live.</summary>
+    public static void CreateTrack(Window owner, AppModel model, Guid category, TrackReading? reading = null)
     {
-        var editor = new ChainEditor(model, Loc.T("Kette bearbeiten", "Edit Chain"), chain.Title, new ChainDraft(chain.Chain, chain.ChainStyles)) { Owner = owner };
+        var editor = new ChainEditor(model, Loc.T("Neue Spur-Vorlage", "New Track Template"), "", new ChainDraft(), new TrackTemplate(TrackKind.Midi)) { Owner = owner };
+        if (reading != null) editor.Take(reading);
         editor.ShowDialog();
         if (!editor.saved) return;
-        model.Config.UpdateChain(chain.Id, category, editor.name.Text.Trim(), editor.steps, editor.draft.Styles);
+        model.Config.AddChain(editor.name.Text.Trim(), editor.steps, category, styles: editor.draft.Styles, track: editor.track!.Track);
         model.ConfigChanged();
     }
 
-    ChainEditor(AppModel model, string title, string initialName, ChainDraft draft)
+    public static void Edit(Window owner, AppModel model, Guid category, Entry chain)
+    {
+        var editor = new ChainEditor(model, chain.Track != null ? Loc.T("Spur-Vorlage bearbeiten", "Edit Track Template") : Loc.T("Kette bearbeiten", "Edit Chain"),
+            chain.Title, new ChainDraft(chain.Chain, chain.ChainStyles), chain.Track) { Owner = owner };
+        editor.ShowDialog();
+        if (!editor.saved) return;
+        model.Config.UpdateChain(chain.Id, category, editor.name.Text.Trim(), editor.steps, editor.draft.Styles, editor.track?.Track);
+        model.ConfigChanged();
+    }
+
+    ChainEditor(AppModel model, string title, string initialName, ChainDraft draft, TrackTemplate? template = null)
     {
         this.model = model;
         this.draft = draft;
@@ -58,21 +75,36 @@ sealed class ChainEditor : Window
 
         var root = new StackPanel { Width = 520 };
         root.Children.Add(UI.Text(title, 22, weight: FontWeights.Bold));
-        var sub = UI.Text(Loc.T("Eine Taste fügt diese Einträge der Reihe nach ein.", "One key inserts these items in order."), 14, Theme.TextSecondary);
+        var sub = UI.Text(template == null ? Loc.T("Eine Taste fügt diese Einträge der Reihe nach ein.", "One key inserts these items in order.")
+            : Loc.T("Ein Klick legt eine Spur mit diesem Namen, dieser Farbe und diesen Plugins an.", "One click creates a track with this name, color and these plugins."), 14, Theme.TextSecondary, wrap: true);
         sub.Margin = new Thickness(0, 4, 0, 16);
         root.Children.Add(sub);
-        name = UI.TextBox(initialName, Loc.T("Name, z. B. „Vocal Basic“", "Name, e.g. “Vocal Basic”"));
+        name = UI.TextBox(initialName, template == null ? Loc.T("Name, z. B. „Vocal Basic“", "Name, e.g. “Vocal Basic”") : Loc.T("Name der Spur, z. B. „Vocal“", "Name of the track, e.g. “Vocal”"));
         name.TextChanged += (_, _) => UpdateSave();
-        root.Children.Add(name);
+        if (template == null) root.Children.Add(name);
+        else
+        {
+            var line = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 14) };
+            var read = UI.SmallButton(Loc.T("Ausgewählte Spur lesen", "Read Selected Track"), ReadTrack);
+            read.ToolTip = Loc.T("Übernimmt Name, Farbe, Sends und Plugins der Spur, die in Live ausgewählt ist.", "Takes name, color, sends and plugins of the track selected in Live.");
+            read.VerticalAlignment = VerticalAlignment.Center;
+            DockPanel.SetDock(read, Dock.Right);
+            line.Children.Add(read);
+            line.Children.Add(name);
+            root.Children.Add(line);
+            track = new TrackFields(template);
+            root.Children.Add(track);
+            root.Children.Add(missingNote);
+        }
         var list = new Border
         {
-            Margin = new Thickness(0, 16, 0, 14), MinHeight = 160, CornerRadius = new CornerRadius(Theme.Radius(12)), Background = UI.Raised,
+            Margin = new Thickness(0, 16, 0, 14), MinHeight = template == null ? 160 : 70, CornerRadius = new CornerRadius(Theme.Radius(12)), Background = UI.Raised,
             BorderBrush = Theme.Stroke, BorderThickness = new Thickness(1), Padding = new Thickness(10),
-            Child = new ScrollViewer { Content = stepList, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            Child = new ScrollViewer { Content = stepList, MaxHeight = template == null ? 300 : 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
         };
         root.Children.Add(list);
 
-        var add = UI.SmallButton(Loc.T("Schritt hinzufügen …", "Add Step …"), TogglePicker, "");
+        var add = UI.SmallButton(template == null ? Loc.T("Schritt hinzufügen …", "Add Step …") : Loc.T("Plugin hinzufügen …", "Add Plugin …"), TogglePicker, "");
         add.Margin = new Thickness(0);
         add.HorizontalAlignment = HorizontalAlignment.Left;
         root.Children.Add(add);
@@ -83,6 +115,13 @@ sealed class ChainEditor : Window
         picker.Children.Add(field);
         picker.Children.Add(new ScrollViewer { Content = results, MaxHeight = 240, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         root.Children.Add(picker);
+        if (template != null)
+        {
+            var note = UI.Caption(Loc.T("Live verrät nur die Namen der Geräte, nicht ihre Einstellungen. Für einen fertigen Sound sicher das Rack in Live und nimm es hier als Plugin.",
+                "Live only tells the names of the devices, not their settings. For a finished sound, save the rack in Live and add it here as a plugin."));
+            note.Margin = new Thickness(0, 12, 0, 0);
+            root.Children.Add(note);
+        }
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         buttons.Children.Add(UI.Button(Loc.T("Abbrechen", "Cancel"), Close));
@@ -97,11 +136,31 @@ sealed class ChainEditor : Window
             Effect = new DropShadowEffect { BlurRadius = 26, ShadowDepth = 6, Opacity = 0.5, Color = Colors.Black },
         };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
-        Loaded += (_, _) => { name.Focus(); if (steps.Count == 0) TogglePicker(); };
+        Loaded += (_, _) => { name.Focus(); if (track == null && steps.Count == 0) TogglePicker(); };
         FillSteps();
     }
 
-    bool CanSave => name.Text.Trim().Length > 0 && steps.Count > 0;
+    bool CanSave => name.Text.Trim().Length > 0 && (track != null || steps.Count > 0);
+
+    async void ReadTrack()
+    {
+        if (reading) return;
+        reading = true;
+        if (await model.ReadSelectedTrack() is { } r) Take(r);
+        reading = false;
+    }
+
+    void Take(TrackReading r)
+    {
+        var (found, missing) = r.StepsIn(model.Catalog.Items);
+        name.Text = r.Name;
+        track!.Track = r.Template;
+        draft = new ChainDraft(found);
+        missingNote.Children.Clear();
+        if (missing.Count > 0)
+            missingNote.Children.Add(UI.Text(Loc.T("Nicht in deiner Plugin-Liste gefunden: ", "Not found in your plugin list: ") + string.Join(", ", missing), 12.5, SettingMarks.Warning, wrap: true));
+        FillSteps();
+    }
 
     void UpdateSave() => save.Opacity = CanSave ? 1 : 0.45;
 
@@ -116,9 +175,9 @@ sealed class ChainEditor : Window
         stepList.Children.Clear();
         if (steps.Count == 0)
         {
-            var empty = UI.Text(Loc.T("Noch keine Schritte", "No steps yet"), 15, Theme.TextTertiary);
+            var empty = UI.Text(track == null ? Loc.T("Noch keine Schritte", "No steps yet") : Loc.T("Keine Plugins: nur eine leere Spur", "No plugins: just an empty track"), 15, Theme.TextTertiary);
             empty.HorizontalAlignment = HorizontalAlignment.Center;
-            empty.Margin = new Thickness(0, 50, 0, 50);
+            empty.Margin = track == null ? new Thickness(0, 50, 0, 50) : new Thickness(0, 14, 0, 14);
             stepList.Children.Add(empty);
         }
         for (var i = 0; i < steps.Count; i++)

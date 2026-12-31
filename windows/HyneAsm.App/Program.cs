@@ -81,7 +81,8 @@ sealed class Shell : IDisposable
         model.LivePid = () => monitor.LivePid;
         panel = new PanelWindow(model);
         quickSearch = new QuickSearchWindow(model) { OnChooseProjectFolder = () => ShowSettings(SettingID.ProjectFolders) };
-        tray = new TrayIcon(model) { OnShowIntroduction = ShowIntro, OnOpenSettings = () => ShowSettings(), OnQuit = () => Application.Current.Shutdown() };
+        tray = new TrayIcon(model) { OnShowIntroduction = ShowIntro, OnOpenSettings = () => ShowSettings(), OnQuit = () => Application.Current.Shutdown(),
+            OnShowUpdate = () => ShowSettings(SettingID.Updates), OnSaveTrack = SaveTrack };
         panel.OnOpenSettings = () => { panel.Hide(); ShowSettings(); };
         tray.OnStreamDeckChanged = on => streamDeck.SetEnabled(on);
         hook = new InputHook(monitor)
@@ -149,6 +150,7 @@ sealed class Shell : IDisposable
         streamDeck.OnCommand = c => ui.BeginInvoke(() => Perform(c));
         streamDeck.SetEnabled(model.Config.StreamDeckEnabled);
         model.Changed += () => { streamDeck.Token = model.Config.StreamDeckToken; streamDeck.SetEnabled(model.Config.StreamDeckEnabled); };
+        model.Updater.Start(() => model.Config.ChecksForUpdates);
         // Once the app is idle: lay out the panel and the quick search off screen, so the first use is instant.
         ui.BeginInvoke(DispatcherPriority.ApplicationIdle, () => { panel.Warm(); quickSearch.Warm(); });
         Program.ListenForForwards(line => ui.BeginInvoke(() => Handle(line)), stop.Token);
@@ -176,6 +178,14 @@ sealed class Shell : IDisposable
         }
         settings.Activate();
         if (setting is { } id) settings.Go(id);
+    }
+
+    /// <summary>Tray menu: the track selected in Live as a new template.</summary>
+    async void SaveTrack()
+    {
+        if (await model.ReadSelectedTrack() is not { } reading) return;
+        ShowSettings();
+        settings!.NewTemplate(reading);
     }
 
     void ShowIntro()
@@ -312,6 +322,12 @@ sealed class Shell : IDisposable
                 break;
             case RemoteCommandKind.ClosePluginWindows:
                 if (monitor.LivePid is { } pid) WindowCloser.CloseAll(pid);
+                break;
+            case RemoteCommandKind.SharedMenu:
+                try { MenuLink.Read(command.Name ?? ""); }
+                catch (NotAMenuLinkException e) { model.Hud.Show(e.Message, 4); break; }
+                ShowSettings();
+                Settings.SharedMenuDialog.Open(settings!, model, command.Name!);
                 break;
         }
     }
