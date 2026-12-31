@@ -17,7 +17,7 @@ enum Dev {
     /// invisible windows, no menu bar icon.
     static let quiet = env("HM_BENCH") != nil || env("HM_SNAPSHOT") != nil || env("HM_ONBOARDING_SNAPSHOT") != nil
         || env("HM_SNAPSHOT_PANEL") != nil || env("HM_SNAPSHOT_KNOWN") != nil || env("HM_SNAPSHOT_LOCATIONS") != nil
-        || env("HM_SNAPSHOT_COLORPICKER") != nil
+        || env("HM_SNAPSHOT_COLORPICKER") != nil || env("HM_SNAPSHOT_CHAIN") != nil
 
     /// Shows a window of the app and puts the app into the Dock while it is open.
     @MainActor static func present(_ window: NSWindow?) {
@@ -75,6 +75,26 @@ extension AppDelegate {
             let host = NSHostingView(rootView: SimpleColorPicker(initial: "#3CABF7", recent: ["#FF0000", "#FFB901", "#3CABF7", "#22C55E", "#A855F7", "#333333"],
                                                                  onChange: { _ in }, onDone: {})
                 .themedColorScheme().foregroundColor(DS.textPrimary))
+            host.frame.size = host.fittingSize
+            let w = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            w.contentView = host
+            w.center()
+            w.orderFrontRegardless()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                }
+                NSApp.terminate(nil)
+            }
+        }
+        // Developer aid: HM_SNAPSHOT_CHAIN=<file.png> saves the chain editor with the menu's first chain, then quits.
+        if let path = Dev.env("HM_SNAPSHOT_CHAIN"),
+           let chain = model.config.categories.flatMap(\.entries).first(where: { $0.chain != nil }) {
+            let model: AppModel = model
+            let host = NSHostingView(rootView: ChainBuilderSheet(
+                items: [], name: chain.title, steps: chain.chain ?? [], styles: chain.chainStyles ?? [],
+                ownStyle: { model.config.insertStyle(uri: $0.uri, index: model.searchIndex) }, onSave: { _, _ in }, onCancel: {}))
             host.frame.size = host.fittingSize
             let w = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             w.contentView = host

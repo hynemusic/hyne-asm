@@ -48,7 +48,7 @@ struct ChainStepTicks: View {
     let hasWindow: Bool
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 3) {
             tick(InsertStyle.foldSymbol, InsertStyle.foldTitle, \.fold)
             // Keeps its place, so the buttons of all steps line up.
             tick(InsertStyle.closedSymbol, InsertStyle.closedTitle, \.keepClosed).opacity(hasWindow ? 1 : 0).disabled(!hasWindow)
